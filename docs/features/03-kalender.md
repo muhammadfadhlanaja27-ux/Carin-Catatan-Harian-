@@ -1,0 +1,57 @@
+# 03-kalender.md — Kalender Interaktif
+
+Dokumen ini mendefinisikan spesifikasi fitur **Kalender Interaktif** pada aplikasi PWA **Carin**. Acuan global, *design system*, zona waktu (`Asia/Jakarta` / WIB), serta skema data merujuk pada `AGENTS.md` dan `SCHEMA_API.md` (`db_carin`).
+
+---
+
+## 1. Tujuan Fitur
+Menyediakan tampilan kalender bulanan yang membantu memantau konsistensi pengisian jurnal harian serta jadwal *deadline* tugas secara visual, sekaligus memudahkan pengisian jurnal pada tanggal tertentu.
+
+---
+
+## 2. Komponen & Tampilan UI
+Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#E6E4DD` border, `#1A2421` / `#222624` aksen utama):
+
+1. **Header Navigasi Bulan:**
+   - Menampilkan bulan dan tahun aktif (dalam bahasa Indonesia, dengan zona waktu `Asia/Jakarta`), tombol navigasi bulan sebelumnya dan berikutnya, serta tombol pintas **"Hari Ini"** untuk kembali ke bulan/tanggal berjalan.
+2. **Grid Kalender Bulanan:**
+   - Menampilkan hari dalam sepekan (Senin s.d. Minggu) dan tanggal-tanggal pada bulan terpilih.
+   - Menyorot tanggal yang sedang dipilih dan tanggal hari ini (`today_wib`).
+   - **Indikator Visual pada Tanggal:**
+     - **Sudah ada jurnal (`has_journal = true`):** Ditandai indikator titik/badge yang jelas bahwa catatan jurnal pada tanggal tersebut sudah terisi.
+     - **Ada *deadline* tugas (`deadlines` tidak kosong):** Ditandai indikator titik/badge berbeda atau terpisah agar jadwal *deadline* mudah dikenali.
+     - **Belum terisi jurnal:** Tanggal tanpa indikator jurnal (terutama pada hari kerja / tanggal yang sudah lewat atau sedang berjalan) tampil bersih sehingga mudah terlihat mana yang belum dicatat.
+3. **Panel / Modal Detail Tanggal Terpilih:**
+   - Saat sebuah tanggal diklik, tampilkan ringkasan untuk tanggal tersebut:
+     - Daftar entri jurnal pada tanggal tersebut (judul, tag, dan tautan untuk melihat/mengedit detail).
+     - Daftar tugas dengan `deadline_date` pada tanggal tersebut (judul, status, prioritas).
+     - Tombol pintas **"Buat Jurnal Tanggal Ini"** yang mengarahkan ke form jurnal dengan `activity_date` terisi otomatis sesuai tanggal yang dipilih.
+
+---
+
+## 3. Aturan Logika & Perhitungan (WIB)
+1. **Pengelompokan Data Bulanan:**
+   - Seluruh pengelompokan tanggal pada bulan `YYYY-MM` mengacu pada zona waktu `Asia/Jakarta` (WIB).
+   - Satu tanggal dapat memiliki lebih dari satu jurnal maupun lebih dari satu tugas yang jatuh tempo pada hari yang sama.
+2. **Keterkaitan dengan Fitur Lain:**
+   - Klik **"Buat Jurnal Tanggal Ini"** meneruskan tanggal terpilih (`YYYY-MM-DD`) ke Form Pencatatan Harian (`02-jurnal-harian.md`).
+   - Menyimpan atau menghapus jurnal maupun mengubah *deadline* tugas pada Manajemen Tugas (`04-manajemen-tugas.md`) wajib tercermin saat data kalender dimuat ulang.
+
+---
+
+## 4. Endpoint API Terkait
+- `GET /api/v1/calendar?month=YYYY-MM`
+- `GET /api/v1/journals/{id}` (saat membuka detail jurnal dari panel tanggal)
+
+---
+
+## 5. Kriteria Selesai (Acceptance Criteria)
+- Navigasi antarbulan berjalan lancar dan memuat indikator jurnal serta *deadline* tugas sesuai bulan terpilih.
+- Tanggal yang memiliki jurnal dan tanggal dengan *deadline* tugas dapat dibedakan secara visual dengan jelas.
+- Mengklik tanggal menampilkan jurnal dan *deadline* pada tanggal tersebut serta tombol pintas buat jurnal dengan tanggal yang sudah terpilih.
+- Tampilan kalender dan panel detail tetap rapi dan mudah diakses di layar HP maupun laptop.
+
+---
+
+## 6. Log Perubahan
+- **v1.0:** Spesifikasi awal Kalender Interaktif (navigasi bulan, indikator tanggal terisi jurnal & *deadline* tugas, panel detail tanggal, dan pintas buat jurnal per tanggal) untuk **Carin**.

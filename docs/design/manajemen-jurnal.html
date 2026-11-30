@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catat Jurnal Harian — Jurnal PKL</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'urgent': '#BA1A1A',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FEEAE6',
+        'on-urgent-container': '#8C1D18',
+        'soon': '#8A5A00',
+        'on-soon': '#FFFFFF',
+        'soon-container': '#FEF4D6',
+        'on-soon-container': '#5C3C00',
+        'scheduled-container': '#EEF2EB',
+        'on-scheduled-container': '#374B41',
+        'success': '#2B6A4A',
+        'on-success': '#FFFFFF',
+        'success-container': '#DFF6E8',
+        'on-success-container': '#1B4730',
+        'light-primary': '#1A2421',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#222624',
+        'light-on-primary-container': '#E8F3EE',
+        'light-secondary': '#4E6358',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EEF2EB',
+        'light-on-secondary-container': '#21342B',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F6F2',
+        'light-on-background': '#1A2421',
+        'light-surface': '#F7F6F2',
+        'light-on-surface': '#1A2421',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EEF2EB',
+        'light-surface-container': '#EFEEEA',
+        'light-surface-container-high': '#E6E4DD',
+        'light-surface-variant': '#E6E4DD',
+        'light-on-surface-variant': '#434846',
+        'light-outline': '#737876',
+        'light-outline-variant': '#E6E4DD',
+        'dark-primary': '#BEC9C4',
+        'dark-on-primary': '#1A2421',
+        'dark-primary-container': '#28332F',
+        'dark-on-primary-container': '#E8F3EE',
+        'dark-secondary': '#B5CCBF',
+        'dark-on-secondary': '#21342B',
+        'dark-secondary-container': '#374B41',
+        'dark-on-secondary-container': '#DFF6E8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121412',
+        'dark-on-background': '#E3E2DF',
+        'dark-surface': '#121412',
+        'dark-on-surface': '#E3E2DF',
+        'dark-surface-container-lowest': '#1B1C1A',
+        'dark-surface-container-low': '#212623',
+        'dark-surface-container': '#262825',
+        'dark-surface-container-high': '#30312E',
+        'dark-surface-variant': '#373B39',
+        'dark-on-surface-variant': '#C3C8C5',
+        'dark-outline': '#8D928F',
+        'dark-outline-variant': '#373B39',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"PT Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'note': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'note-hand': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;family=Instrument+Sans:wght@500;600;700&amp;family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Task Flow Header (Back button, no root tabs) -->
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-page-margin py-gutter-md lg:px-gutter-xl">
+      <div class="max-w-2xl mx-auto flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-3">
+          <a href="../dashboard/Dashboard.html" aria-label="Kembali ke Dashboard" class="w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+          </a>
+          <div>
+            <h1 class="font-headline text-headline-md text-light-on-surface">Jurnal Harian</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Catat progres kerja hari ini dengan cepat</p>
+          </div>
+        </div>
+        <span class="font-note text-note-hand text-light-secondary hidden sm:inline">Satu langkah lagi!</span>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin py-gutter-lg lg:px-gutter-xl">
+      <form id="logbook-form" onsubmit="handleSave(event)" class="max-w-2xl mx-auto flex flex-col gap-gutter-md">
+        <!-- Required Fields Card -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Tanggal</span>
+              <input type="date" value="2026-11-29" required class="w-full rounded-md border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-0">
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-light-on-surface">Tautkan ke Tugas (Opsional)</span>
+              <select class="w-full rounded-md border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-0">
+                <option value>Tidak ditautkan</option>
+                <option value="task-1" selected>Finalisasi Halaman Rekap Absensi</option>
+                <option value="task-2">Revisi Endpoint Ekspor PDF</option>
+                <option value="task-3">Presentasi Progres Sprint 3</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-light-on-surface">Judul Aktivitas</span>
+            <input type="text" required placeholder="Contoh: Integrasi API Presensi Harian" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-0">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-light-on-surface">Deskripsi Pekerjaan / Catatan</span>
+            <textarea rows="4" required placeholder="Tuliskan ringkasan pekerjaan yang diselesaikan hari ini..." class="w-full rounded-md border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-0"></textarea>
+          </label>
+        </section>
+
+        <!-- Collapsible Optional Sections -->
+        <section class="flex flex-col gap-gutter-sm">
+          <!-- 1. Kendala & Solusi -->
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden">
+            <button type="button" onclick="toggleSection(&#39;sec-kendala&#39;, this)" aria-expanded="false" class="w-full px-gutter-lg py-3.5 flex items-center justify-between gap-3 text-left hover:bg-light-surface-container-low transition-colors duration-state-change">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-light-secondary text-headline-md" aria-hidden="true">build_circle</span>
+                <span class="font-headline text-title-md text-light-on-surface">Kendala &amp; Solusi</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">(Opsional)</span>
+              </div>
+              <span class="material-symbols-outlined text-light-on-surface-variant transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="sec-kendala" hidden class="px-gutter-lg pb-gutter-lg pt-1 flex flex-col gap-gutter-sm border-t border-light-outline-variant">
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Kendala yang ditemui</span>
+                <input type="text" placeholder="Contoh: Respons API lambat saat memuat riwayat" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-sm">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Solusi yang diterapkan</span>
+                <input type="text" placeholder="Contoh: Menambahkan paginasi dan caching lokal" class="w-full rounded-md border border-light-outline-variant bg-light-surface px-3 py-2 font-body text-body-sm">
+              </label>
+            </div>
+          </div>
+
+          <!-- 2. Bukti Dokumentasi -->
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden">
+            <button type="button" onclick="toggleSection(&#39;sec-foto&#39;, this)" aria-expanded="true" class="w-full px-gutter-lg py-3.5 flex items-center justify-between gap-3 text-left hover:bg-light-surface-container-low transition-colors duration-state-change">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-light-secondary text-headline-md" aria-hidden="true">add_photo_alternate</span>
+                <span class="font-headline text-title-md text-light-on-surface">Bukti Dokumentasi</span>
+                <span class="font-label text-label-sm text-light-on-surface-variant">(2 foto)</span>
+              </div>
+              <span class="material-symbols-outlined text-light-on-surface-variant rotate-180 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="sec-foto" class="px-gutter-lg pb-gutter-lg pt-3 flex flex-col gap-gutter-sm border-t border-light-outline-variant">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <div class="bg-light-surface-container-low rounded-lg p-2.5 flex items-center gap-3">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBnbsU5kQwzDugaJECYGBdK7J9aE_M2qP1IZKUxaLtMQMTMcVfBibq2_F0dUSpIeHY5geRJckMmb_Oj8wnEOCYcCCK-WJvi7jajY7WErchvdV-7mNiARivoXgkOcutG0dcGxBZaDB-yEoIaYgQ0q9QWBfVuqqW0FOlwGGtbjaOZnXIciPzjWq2FNOr6nYGWVqdCrcmqF4bOJhh7Vbla5QgeE1NOgUfdYClDwUX709TLDGiSXzCKUmsc" alt="Bukti frontend" class="w-14 h-12 rounded-sm object-cover shrink-0">
+                  <input type="text" value="Tampilan dashboard versi mobile" aria-label="Keterangan foto 1" class="w-full bg-transparent border-0 border-b border-light-outline-variant px-1 py-1 font-body text-body-sm focus:ring-0 focus:border-light-primary">
+                </div>
+                <div class="bg-light-surface-container-low rounded-lg p-2.5 flex items-center gap-3">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBEiJw0b3fWbKGFQwqGXznHB0Qf3kl1gAC21QgS7ifebhK9dej3oi62rkhfhHNtr2g3u7IfHFcEir8OhyVr_O92U_7i_Ra5QuxzkxW6nA2AREgalCLMe1GkK6ctVpaS9NUdy-5WSfJegS0cL-81L7Vz-mubUr33K2R2htOte3XWEuNf7Z5_Wq-cnGHtr6KhmY7g8mntpcaOqjQNnClOmd7ls-7U5veGkyCq_aQr6TLnOkBoU7bHz-qR" alt="Bukti catatan" class="w-14 h-12 rounded-sm object-cover shrink-0">
+                  <input type="text" value="Catatan diskusi mentor" aria-label="Keterangan foto 2" class="w-full bg-transparent border-0 border-b border-light-outline-variant px-1 py-1 font-body text-body-sm focus:ring-0 focus:border-light-primary">
+                </div>
+              </div>
+              <button type="button" class="inline-flex items-center justify-center gap-2 border border-dashed border-light-outline-variant rounded-lg py-2.5 font-label text-label-md text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload</span>
+                <span>Tambah Foto / Screenshot</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Tag / Kategori -->
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden">
+            <button type="button" onclick="toggleSection(&#39;sec-tag&#39;, this)" aria-expanded="false" class="w-full px-gutter-lg py-3.5 flex items-center justify-between gap-3 text-left hover:bg-light-surface-container-low transition-colors duration-state-change">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-light-secondary text-headline-md" aria-hidden="true">label</span>
+                <span class="font-headline text-title-md text-light-on-surface">Tag / Kategori</span>
+              </div>
+              <span class="material-symbols-outlined text-light-on-surface-variant transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="sec-tag" hidden class="px-gutter-lg pb-gutter-lg pt-3 flex flex-wrap gap-2 border-t border-light-outline-variant">
+              <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;text-light-on-primary&#39;);" class="px-3.5 py-1.5 rounded-full bg-light-primary text-light-on-primary border border-light-outline-variant font-label text-label-sm">Frontend</button>
+              <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;text-light-on-primary&#39;);" class="px-3.5 py-1.5 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-sm">Backend</button>
+              <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;text-light-on-primary&#39;);" class="px-3.5 py-1.5 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-sm">Debugging</button>
+              <button type="button" onclick="this.classList.toggle(&#39;bg-light-primary&#39;); this.classList.toggle(&#39;text-light-on-primary&#39;);" class="px-3.5 py-1.5 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-sm">Meeting</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Submit Action -->
+        <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm">
+          <a href="../dashboard/Dashboard.html" class="px-gutter-lg py-3 rounded-full border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low">Batal</a>
+          <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-xl py-3 rounded-full font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check</span>
+            <span data-design-text-token="label-lg">Simpan Jurnal</span>
+          </button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <div id="save-toast" role="status" aria-live="polite" class="hidden fixed bottom-6 right-6 z-50 bg-light-primary text-light-on-primary px-gutter-lg py-3 rounded-full shadow-lg font-label text-label-md">Jurnal harian tersimpan!</div>
+
+  <script>
+    function toggleSection(id, btn) {
+      var el = document.getElementById(id);
+      var expanded = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+      el.toggleAttribute('hidden', expanded);
+      var icon = btn.querySelector('.material-symbols-outlined:last-child');
+      icon.classList.toggle('rotate-180', !expanded);
+    }
+
+    function handleSave(e) {
+      e.preventDefault();
+      var toast = document.getElementById('save-toast');
+      toast.classList.remove('hidden');
+      setTimeout(function() { toast.classList.add('hidden'); }, 2500);
+    }
+  </script>
+
+
+</body></html>

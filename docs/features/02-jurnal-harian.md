@@ -1,0 +1,69 @@
+# 02-jurnal-harian.md — Form Pencatatan Harian & Riwayat Jurnal
+
+Dokumen ini mendefinisikan spesifikasi fitur **Form Pencatatan Harian & Riwayat Jurnal** pada aplikasi PWA **Carin**. Acuan global, *design system*, zona waktu (`Asia/Jakarta` / WIB), serta skema data merujuk pada `AGENTS.md` dan `SCHEMA_API.md` (`db_carin`).
+
+---
+
+## 1. Tujuan Fitur
+Menyediakan alur pencatatan kegiatan harian PKL yang cepat, ringkas, dan tidak membebani saat diisi rutin di HP maupun laptop, sekaligus memudahkan penelusuran riwayat catatan lama.
+
+---
+
+## 2. Komponen & Tampilan UI
+Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#E6E4DD` border, `#1A2421` / `#222624` aksen utama):
+
+1. **Form Pencatatan Harian (Wajib di Depan + Opsional *Collapsible*):**
+   - **Bagian Wajib (tampil langsung sejak form dibuka):**
+     - **Tanggal Kegiatan (`activity_date`):** *Default* ke tanggal hari ini (`Asia/Jakarta`), bisa diubah (misalnya saat mengisi dari Kalender Interaktif atau mengisi jurnal yang tertinggal).
+     - **Judul Kegiatan (`title`):** Ringkasan singkat fokus pekerjaan hari itu.
+     - **Rincian Pekerjaan (`description`):** Uraian poin atau narasi pekerjaan yang dilakukan.
+     - **Tautkan ke Tugas (`task_id` — opsional cepat):** *Dropdown* pilihan tugas aktif (`status != 'done'`) agar catatan terhubung dengan progres tugas tertentu.
+   - **Bagian Opsional (*Collapsible* / *Accordion* tertutup secara *default*):**
+     - **Kendala & Solusi (`issue` & `solution`):** Dapat dibuka saat ada kendala teknis/non-teknis dan solusi yang diterapkan.
+     - **Bukti Dokumentasi (`attachments[]` & `captions[]`):** Mendukung unggah satu atau beberapa file gambar (*screenshot*/foto) beserta keterangan singkat (*caption*) opsional per gambar dan *preview* sebelum disimpan.
+     - **Tag / Kategori (`tags[]`):** Pilihan *chip*/label kategori (seperti `Frontend`, `Backend`, `Meeting`, `Debugging`, `Revisi`) atau input tag baru.
+2. **Daftar Riwayat Jurnal:**
+   - Menampilkan entri jurnal yang sudah tersimpan secara kronologis terbaru (`activity_date DESC, id DESC`), lengkap dengan tanggal, judul, cuplikan rincian, *badge* tugas terkait, *tag*, dan jumlah/thumbnail dokumentasi.
+   - Dilengkapi kolom pencarian kata kunci, filter rentang tanggal (`from` – `to`), dan filter berdasarkan `tag`.
+   - Mendukung aksi buka detail/edit dan hapus entri jurnal.
+
+---
+
+## 3. Aturan Validasi & Logika
+1. **Validasi Wajib:**
+   - `activity_date`: wajib, format tanggal valid (`YYYY-MM-DD`).
+   - `title`: wajib, maksimal `200` karakter.
+   - `description`: wajib, berupa teks rincian pekerjaan.
+2. **Validasi Opsional:**
+   - `task_id`: opsional, harus merujuk ke `tasks.id` yang valid jika diisi.
+   - `issue` & `solution`: opsional (`nullable`).
+   - `attachments[]`: opsional, format gambar (`jpg`, `jpeg`, `png`, `webp`) dengan batas ukuran wajar per file (misalnya maksimal `5MB` per file).
+   - `captions[]`: opsional, maksimal `255` karakter per keterangan gambar.
+   - `tags[]`: opsional, dapat memilih tag yang sudah ada atau menambahkan tag baru.
+3. **Perilaku Form:**
+   - Menjaga bagian opsional tetap terlipat secara *default* agar form cepat diisi harian tanpa *scroll* berlebihan.
+   - Saat dibuka dari tombol **"Catat Jurnal"** pada suatu tugas atau dari tanggal tertentu di Kalender, nilai `task_id` atau `activity_date` otomatis terisi sesuai konteks tersebut.
+
+---
+
+## 4. Endpoint API Terkait
+- `GET /api/v1/journals?search=&tag=&from=&to=`
+- `GET /api/v1/journals/{id}`
+- `POST /api/v1/journals` (`multipart/form-data`)
+- `POST /api/v1/journals/{id}` (`_method=PUT`, `multipart/form-data`)
+- `DELETE /api/v1/journals/{id}`
+- `DELETE /api/v1/journal-attachments/{id}`
+
+---
+
+## 5. Kriteria Selesai (Acceptance Criteria)
+- Jurnal baru dapat disimpan hanya dengan mengisi tanggal, judul, dan rincian pekerjaan tanpa harus mengisi kendala/solusi, dokumentasi, maupun tag.
+- Bagian kendala & solusi, bukti dokumentasi, dan tag dapat dibuka/ditutup dengan mulus (*collapsible/accordion*).
+- Unggahan satu atau beberapa foto dokumentasi beserta *caption* tersimpan dan tampil kembali saat riwayat/detail jurnal dibuka.
+- Pencarian dan filter (kata kunci, tag, rentang tanggal) menyaring daftar riwayat jurnal dengan tepat.
+- Edit dan hapus jurnal berjalan lancar serta menghapus file lampiran terkait jika jurnal atau lampiran dihapus.
+
+---
+
+## 6. Log Perubahan
+- **v1.0:** Spesifikasi awal Form Pencatatan Harian (bagian wajib di depan, bagian opsional *collapsible* untuk kendala/solusi, bukti dokumentasi, dan tag) serta Riwayat Jurnal untuk **Carin**.

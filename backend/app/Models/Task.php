@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Models;
+
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Task extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'title',
+        'description',
+        'deadline_date',
+        'priority',
+        'status',
+        'completed_at',
+    ];
+
+    protected $casts = [
+        'deadline_date' => 'date:Y-m-d',
+        'completed_at' => 'datetime',
+    ];
+
+    protected $appends = [
+        'urgency',
+        'diff_days',
+        'urgency_label',
+    ];
+
+    public function journals(): HasMany
+    {
+        return $this->hasMany(Journal::class);
+    }
+
+    public function getDiffDaysAttribute(): ?int
+    {
+        if (!$this->deadline_date) {
+            return null;
+        }
+
+        $today = Carbon::now('Asia/Jakarta')->startOfDay();
+        $deadline = Carbon::parse($this->deadline_date, 'Asia/Jakarta')->startOfDay();
+
+        return (int) $today->diffInDays($deadline, false);
+    }
+
+    public function getUrgencyAttribute(): string
+    {
+        $diff = $this->diff_days;
+
+        if ($this->deadline_date !== null && $diff <= 2) {
+            return 'urgent';
+        }
+
+        if ($this->deadline_date !== null && $diff >= 3 && $diff <= 7) {
+            return 'soon';
+        }
+
+        return 'scheduled';
+    }
+
+    public function getUrgencyLabelAttribute(): string
+    {
+        $diff = $this->diff_days;
+
+        if ($this->deadline_date === null) {
+            return 'Terjadwal · Tanpa tenggat';
+        }
+
+        if ($diff < 0) {
+            return 'Mendesak · Terlewat ' . abs($diff) . ' hari';
+        }
+
+        if ($diff === 0) {
+            return 'Mendesak · Hari ini';
+        }
+
+        if ($diff === 1) {
+            return 'Mendesak · Besok';
+        }
+
+        if ($diff === 2) {
+            return 'Mendesak · 2 hari lagi';
+        }
+
+        if ($diff <= 7) {
+            return 'Segera · ' . $diff . ' hari lagi';
+        }
+
+        return 'Terjadwal · ' . $diff . ' hari lagi';
+    }
+
+    public function scopeOrderByUrgency(Builder $query, ?string $todayWib = null): Builder
+    {
+        $today = $todayWib ?: Carbon::now('Asia/Jakarta')->toDateString();
+
+        $diffSql = config('database.default') === 'sqlite'
+            ? 'CAST(julianday(deadline_date) - julianday(?) AS INTEGER)'
+            : 'DATEDIFF(deadline_date, ?)';
+
+        return $query
+            ->orderByRaw("
+                CASE
+                    WHEN deadline_date IS NOT NULL AND {$diffSql} <= 2 THEN 1
+                    WHEN deadline_date IS NOT NULL AND {$diffSql} <= 7 THEN 2
+                    ELSE 3
+                END ASC
+            ", [$today, $today])
+            ->orderByRaw("CASE WHEN deadline_date IS NULL THEN 1 ELSE 0 END ASC")
+            ->orderBy('deadline_date', 'asc')
+            ->orderByRaw("
+                CASE priority
+                    WHEN 'high' THEN 1
+                    WHEN 'medium' THEN 2
+                    WHEN 'low' THEN 3
+                    ELSE 4
+                END ASC
+            ");
+    }
+}

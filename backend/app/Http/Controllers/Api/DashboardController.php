@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Journal;
+use App\Models\Task;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class DashboardController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $period = $request->query('period', 'daily');
+        if (!in_array($period, ['daily', 'weekly', 'monthly'])) {
+            $period = 'daily';
+        }
+
+        $dateParam = $request->query('date');
+        $baseDate = $dateParam
+            ? Carbon::parse($dateParam, 'Asia/Jakarta')->startOfDay()
+            : Carbon::now('Asia/Jakarta')->startOfDay();
+
+        $todayWib = Carbon::now('Asia/Jakarta')->toDateString();
+
+        // 1. Data rekap periode terpilih
+        $recap = match ($period) {
+            'weekly' => $this->getWeeklyRecap($baseDate),
+            'monthly' => $this->getMonthlyRecap($baseDate),
+            default => $this->getDailyRecap($baseDate),
+        };
+
+        // 2. Daftar tugas aktif prioritas (status != 'done')
+        $priorityTasks = Task::query()
+            ->where('status', '!=', 'done')
+            ->orderByUrgency($todayWib)
+            ->limit(10)
+            ->get();
+
+        // 3. Ringkasan umum progres tugas
+        $totalActiveTasks = Task::where('status', '!=', 'done')->count();
+        $totalCompletedTasks = Task::where('status', 'done')->count();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data dashboard berhasil dimuat',
+            'data' => [
+                'period' => $period,
+                'reference_date' => $baseDate->toDateString(),
+                'recap' => $recap,
+                'priority_tasks' => $priorityTasks,
+                'tasks_overview' => [
+                    'active_count' => $totalActiveTasks,
+                    'completed_count' => $totalCompletedTasks,
+                    'total_count' => $totalActiveTasks + $totalCompletedTasks,
+                ],
+            ],
+        ]);
+    }
+
+    private function getDailyRecap(Carbon $date): array
+    {
+        $dateStr = $date->toDateString();
+        $journals = Journal::with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id,file_path,caption'])
+            ->whereDate('activity_date', $dateStr)
+            ->orderBy('id', 'desc')
+            ->get();
+
+        $hasJournal = $journals->isNotEmpty();
+        $latestJournal = $journals->first();
+
+        return [
+            'type' => 'daily',
+            'date' => $dateStr,
+            'has_journal' => $hasJournal,
+            'journal_count' => $journals->count(),
+            'latest_journal' => $latestJournal,
+            'journals' => $journals,
+        ];
+    }
+
+    private function getWeeklyRecap(Carbon $date): array
+    {
+        $startOfWeek = $date->copy()->startOfWeek(Carbon::MONDAY);
+        $endOfWeek = $date->copy()->endOfWeek(Carbon::SUNDAY);
+
+        $journals = Journal::with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id,file_path,caption'])
+            ->whereBetween('activity_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
+            ->orderBy('activity_date', 'asc')
+            ->get();
+
+        $activeDays = $journals->pluck('activity_date')->map(fn($d) => Carbon::parse($d)->toDateString())->unique()->count();
+        $totalAttachments = $journals->sum(fn($j) => $j->attachments->count());
+
+        return [
+            'type' => 'weekly',
+            'start_date' => $startOfWeek->toDateString(),
+            'end_date' => $endOfWeek->toDateString(),
+            'label' => $startOfWeek->translatedFormat('d M') . ' – ' . $endOfWeek->translatedFormat('d M Y'),
+            'active_days' => $activeDays,
+            'target_days' => 5,
+            'journal_count' => $journals->count(),
+            'attachments_count' => $totalAttachments,
+            'journals' => $journals,
+        ];
+    }
+
+    private function getMonthlyRecap(Carbon $date): array
+    {
+        $startOfMonth = $date->copy()->startOfMonth();
+        $endOfMonth = $date->copy()->endOfMonth();
+
+        $journals = Journal::with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id,file_path,caption'])
+            ->whereBetween('activity_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
+            ->orderBy('activity_date', 'asc')
+            ->get();
+
+        $activeDays = $journals->pluck('activity_date')->map(fn($d) => Carbon::parse($d)->toDateString())->unique()->count();
+        $totalAttachments = $journals->sum(fn($j) => $j->attachments->count());
+
+        return [
+            'type' => 'monthly',
+            'start_date' => $startOfMonth->toDateString(),
+            'end_date' => $endOfMonth->toDateString(),
+            'label' => $date->translatedFormat('F Y'),
+            'month_number' => (int) $date->format('m'),
+            'year' => (int) $date->format('Y'),
+            'active_days' => $activeDays,
+            'journal_count' => $journals->count(),
+            'attachments_count' => $totalAttachments,
+            'journals' => $journals,
+        ];
+    }
+}

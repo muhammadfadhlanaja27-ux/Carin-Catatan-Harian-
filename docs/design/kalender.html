@@ -1,0 +1,384 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kalender — Jurnal PKL</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'urgent': '#BA1A1A',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FEEAE6',
+        'on-urgent-container': '#8C1D18',
+        'soon': '#8A5A00',
+        'on-soon': '#FFFFFF',
+        'soon-container': '#FEF4D6',
+        'on-soon-container': '#5C3C00',
+        'scheduled-container': '#EEF2EB',
+        'on-scheduled-container': '#374B41',
+        'success': '#2B6A4A',
+        'on-success': '#FFFFFF',
+        'success-container': '#DFF6E8',
+        'on-success-container': '#1B4730',
+        'light-primary': '#1A2421',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#222624',
+        'light-on-primary-container': '#E8F3EE',
+        'light-secondary': '#4E6358',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EEF2EB',
+        'light-on-secondary-container': '#21342B',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F6F2',
+        'light-on-background': '#1A2421',
+        'light-surface': '#F7F6F2',
+        'light-on-surface': '#1A2421',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EEF2EB',
+        'light-surface-container': '#EFEEEA',
+        'light-surface-container-high': '#E6E4DD',
+        'light-surface-variant': '#E6E4DD',
+        'light-on-surface-variant': '#434846',
+        'light-outline': '#737876',
+        'light-outline-variant': '#E6E4DD',
+        'dark-primary': '#BEC9C4',
+        'dark-on-primary': '#1A2421',
+        'dark-primary-container': '#28332F',
+        'dark-on-primary-container': '#E8F3EE',
+        'dark-secondary': '#B5CCBF',
+        'dark-on-secondary': '#21342B',
+        'dark-secondary-container': '#374B41',
+        'dark-on-secondary-container': '#DFF6E8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121412',
+        'dark-on-background': '#E3E2DF',
+        'dark-surface': '#121412',
+        'dark-on-surface': '#E3E2DF',
+        'dark-surface-container-lowest': '#1B1C1A',
+        'dark-surface-container-low': '#212623',
+        'dark-surface-container': '#262825',
+        'dark-surface-container-high': '#30312E',
+        'dark-surface-variant': '#373B39',
+        'dark-on-surface-variant': '#C3C8C5',
+        'dark-outline': '#8D928F',
+        'dark-outline-variant': '#373B39',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"PT Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'note': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'note-hand': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;family=Instrument+Sans:wght@500;600;700&amp;family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Desktop Sidebar Rail (shared shell) -->
+    <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:w-64 lg:shrink-0 min-h-[884px] bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-lg sticky top-0" data-stitch-vh="min-h-[884px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <div>
+          <p class="font-note text-note-hand text-light-secondary">Langkah kecil, hasil besar</p>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Jurnal PKL</h2>
+        </div>
+        <nav aria-label="Navigasi utama desktop" class="flex flex-col gap-gutter-xs">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../kalender/Kalender.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+            <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Kalender</span>
+          </a>
+          <a href="../jurnal-tugas/JurnalTugas.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
+            <span data-design-text-token="label-lg">Jurnal &amp; Tugas</span>
+          </a>
+          <a href="../profil/Profil.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">Profil</span>
+          </a>
+        </nav>
+      </div>
+      <div class="flex flex-col gap-gutter-md">
+        <a href="../catat-jurnal/CatatJurnal.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-lg py-3 rounded-full font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Catat Jurnal</span>
+        </a>
+        <div class="flex items-center gap-3 pt-gutter-md border-t border-light-outline-variant">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAAAcxcFpOHhf818XjvNhrPVUP0cjdvjkK11U6PLGhFoTJwuDWlgipPMgv1hxPhzMyc_jl1o18OovNcYL0FyKP_RUpZls8RYHxHKCRfpOWvmu11Xd-3raG1mqYI9_9xOGmXTBOYe1Gxcz7CPbsolSep5hcReJpAZWf9shZirmwlh7GYQsAApXlGksfug6-7VTBcV7sVecS9ZbrYrUd0Ay7G0MXk3lGeVNpTPgwGA0jeKUJoQM-Mu3E" alt="Foto Raka Pratama" class="w-10 h-10 rounded-full object-cover border border-light-outline-variant">
+          <div class="min-w-0">
+            <p class="font-headline text-label-lg text-light-on-surface truncate">Raka Pratama</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant truncate">PT Sinar Digital</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 bg-light-surface px-page-margin pt-gutter-md pb-gutter-sm lg:px-gutter-xl lg:pt-gutter-lg">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface">Kalender</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Rencanakan hari ini, dokumentasikan progres.</p>
+          </div>
+          <span class="font-note text-note-hand text-light-secondary">Hari yang baik :)</span>
+        </div>
+      </header>
+
+      <main class="flex-1 px-page-margin pb-28 lg:px-gutter-xl lg:pb-gutter-xl">
+        <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <!-- Calendar Card -->
+          <section class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-2 shrink-0">
+                <h2 class="font-headline text-headline-md text-light-on-surface whitespace-nowrap">November 2026</h2>
+              </div>
+              <div class="inline-flex p-1 rounded-full bg-light-surface-container border border-light-outline-variant shrink-0">
+                <button type="button" id="view-month" onclick="setCalMode(&#39;month&#39;)" class="px-3 py-1 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Bulanan</button>
+                <button type="button" id="view-week" onclick="setCalMode(&#39;week&#39;)" class="px-3 py-1 rounded-full text-light-on-surface-variant font-label text-label-sm">Mingguan</button>
+              </div>
+            </div>
+
+            <!-- Day headers -->
+            <div class="grid grid-cols-7 text-center font-label text-label-sm text-light-on-surface-variant">
+              <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+            </div>
+
+            <!-- Calendar Grid -->
+            <div id="cal-grid" class="grid grid-cols-7 gap-1.5 text-center tabular-nums">
+              <!-- Week 1 (Nov 2026 starts on Sunday Nov 1; show trailing Oct 26-31 muted) -->
+              <span class="py-2 text-body-sm text-light-on-surface-variant">26</span>
+              <span class="py-2 text-body-sm text-light-on-surface-variant">27</span>
+              <span class="py-2 text-body-sm text-light-on-surface-variant">28</span>
+              <span class="py-2 text-body-sm text-light-on-surface-variant">29</span>
+              <span class="py-2 text-body-sm text-light-on-surface-variant">30</span>
+              <span class="py-2 text-body-sm text-light-on-surface-variant">31</span>
+              <button type="button" onclick="selectDate(1)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">1</span></button>
+
+              <!-- Week 2 -->
+              <button type="button" onclick="selectDate(2)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">2</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(3)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">3</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(4)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">4</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(5)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">5</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(6)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">6</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(7)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">7</span></button>
+              <button type="button" onclick="selectDate(8)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">8</span></button>
+
+              <!-- Week 3 -->
+              <button type="button" onclick="selectDate(9)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">9</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(10)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">10</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(11)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 bg-light-surface-container border border-dashed border-light-outline-variant" title="Hari kerja belum diisi"><span class="font-label text-label-md">11</span></button>
+              <button type="button" onclick="selectDate(12)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">12</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(13)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">13</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(14)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">14</span></button>
+              <button type="button" onclick="selectDate(15)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">15</span></button>
+
+              <!-- Week 4 -->
+              <button type="button" onclick="selectDate(16)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">16</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(17)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">17</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(18)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">18</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(19)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">19</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(20)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">20</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(21)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">21</span></button>
+              <button type="button" onclick="selectDate(22)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">22</span></button>
+
+              <!-- Week 5 (Current Week) -->
+              <button type="button" onclick="selectDate(23)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">23</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(24)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">24</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(25)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 bg-light-surface-container border border-dashed border-light-outline-variant" title="Hari kerja belum diisi"><span class="font-label text-label-md">25</span></button>
+              <button type="button" onclick="selectDate(26)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">26</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(27)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">27</span><span class="w-1.5 h-1.5 rounded-full bg-success"></span></button>
+              <button type="button" onclick="selectDate(28)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low"><span class="font-label text-label-md">28</span></button>
+              <button type="button" id="day-29" onclick="selectDate(29)" class="cal-day py-2 rounded-lg bg-light-primary text-light-on-primary flex flex-col items-center gap-1">
+                <span class="font-label text-label-md">29</span>
+                <span class="flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-success-container"></span>
+                  <span class="w-1.5 h-1.5 rounded-full bg-urgent-container"></span>
+                </span>
+              </button>
+
+              <!-- Next month preview -->
+              <button type="button" onclick="selectDate(30)" class="cal-day py-2 rounded-lg flex flex-col items-center gap-1 hover:bg-light-surface-container-low">
+                <span class="font-label text-label-md">30</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-urgent"></span>
+              </button>
+            </div>
+
+            <!-- Legend -->
+            <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm border-t border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-success"></span> Jurnal terisi</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-urgent"></span> Deadline tugas</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-light-surface-container border border-dashed border-light-outline-variant"></span> Hari kerja kosong</span>
+            </div>
+          </section>
+
+          <!-- Selected Date Detail Panel -->
+          <section class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <article class="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <div class="min-w-0">
+                  <p class="font-label text-label-md text-light-on-surface-variant">Ringkasan Tanggal</p>
+                  <h2 id="selected-date-title" class="font-headline text-headline-md text-light-on-surface">Minggu, 29 Nov 2026</h2>
+                </div>
+                <a href="../catat-jurnal/CatatJurnal.html" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">add</span>
+                  <span>Buat Jurnal</span>
+                </a>
+              </header>
+
+              <div id="selected-date-body" class="flex flex-col gap-gutter-sm">
+                <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-sm text-on-success-container bg-success-container px-2.5 py-0.5 rounded-full">Jurnal Harian</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant">Frontend</span>
+                  </div>
+                  <h3 class="font-headline text-title-md text-light-on-surface mt-1">Integrasi API Presensi</h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Menyelesaikan validasi token JWT dan penyesuaian tampilan responsif.</p>
+                </div>
+
+                <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-sm text-on-urgent-container bg-urgent-container px-2.5 py-0.5 rounded-full">Persiapan Deadline</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant">Besok, 30 Nov</span>
+                  </div>
+                  <h3 class="font-headline text-title-md text-light-on-surface mt-1">Finalisasi Halaman Rekap Absensi</h3>
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Pill + Floating (+) Button -->
+  <div class="fixed bottom-4 inset-x-0 px-page-margin z-30 flex items-center justify-between gap-3 pointer-events-none lg:hidden">
+    <nav aria-label="Navigasi bawah" class="pointer-events-auto flex-1 max-w-xs bg-light-surface-container-lowest border border-light-outline-variant rounded-full px-3 py-2 shadow-md flex items-center justify-around">
+      <a href="../dashboard/Dashboard.html" aria-label="Dashboard" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low flex items-center justify-center transition-colors duration-state-change">
+        <span class="material-symbols-outlined" aria-hidden="true">home</span>
+      </a>
+      <a href="../kalender/Kalender.html" aria-label="Kalender" aria-current="page" class="w-10 h-10 rounded-full bg-light-surface-container-low text-light-primary flex items-center justify-center">
+        <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">calendar_month</span>
+      </a>
+      <a href="../jurnal-tugas/JurnalTugas.html" aria-label="Jurnal dan Tugas" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low flex items-center justify-center transition-colors duration-state-change">
+        <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
+      </a>
+      <a href="../profil/Profil.html" aria-label="Profil" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low flex items-center justify-center transition-colors duration-state-change">
+        <span class="material-symbols-outlined" aria-hidden="true">person</span>
+      </a>
+    </nav>
+    <a href="../catat-jurnal/CatatJurnal.html" aria-label="Tambah jurnal harian" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="pointer-events-auto w-14 h-14 rounded-full bg-light-primary text-light-on-primary shadow-lg flex items-center justify-center hover:bg-light-primary-container transition-transform duration-state-change hover:scale-105">
+      <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">add</span>
+    </a>
+  </div>
+
+  <script>
+    var dateEntries = {
+      25: {
+        title: 'Rabu, 25 Nov 2026',
+        html: '<div class="bg-light-surface-container-lowest border border-dashed border-light-outline-variant rounded-lg p-gutter-md text-center flex flex-col gap-2"><p class="font-body text-body-md text-light-on-surface-variant">Belum ada jurnal harian untuk hari kerja ini.</p><a href="../catat-jurnal/CatatJurnal.html" class="font-label text-label-md text-light-primary underline">Lengkapi jurnal 25 Nov</a></div>'
+      },
+      29: {
+        title: 'Minggu, 29 Nov 2026',
+        html: '<div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1"><div class="flex items-center justify-between gap-2"><span class="font-label text-label-sm text-on-success-container bg-success-container px-2.5 py-0.5 rounded-full">Jurnal Harian</span><span class="font-body text-body-sm text-light-on-surface-variant">Frontend</span></div><h3 class="font-headline text-title-md text-light-on-surface mt-1">Integrasi API Presensi</h3><p class="font-body text-body-sm text-light-on-surface-variant">Menyelesaikan validasi token JWT dan penyesuaian tampilan responsif.</p></div>'
+      },
+      30: {
+        title: 'Senin, 30 Nov 2026',
+        html: '<div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1"><div class="flex items-center justify-between gap-2"><span class="font-label text-label-sm text-on-urgent-container bg-urgent-container px-2.5 py-0.5 rounded-full">Deadline Tugas</span><span class="font-body text-body-sm text-light-on-surface-variant">Besok</span></div><h3 class="font-headline text-title-md text-light-on-surface mt-1">Finalisasi Halaman Rekap Absensi</h3><p class="font-body text-body-sm text-light-on-surface-variant">Pastikan validasi filter tanggal dan ekspor CSV sudah diuji.</p></div>'
+      }
+    };
+
+    function selectDate(day) {
+      var titleEl = document.getElementById('selected-date-title');
+      var bodyEl = document.getElementById('selected-date-body');
+      var info = dateEntries[day];
+      if (info) {
+        titleEl.textContent = info.title;
+        bodyEl.innerHTML = info.html;
+      } else {
+        titleEl.textContent = day + ' Nov 2026';
+        bodyEl.innerHTML = '<div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1"><span class="font-label text-label-sm text-on-success-container bg-success-container px-2.5 py-0.5 rounded-full w-fit">Jurnal Terisi</span><h3 class="font-headline text-title-md text-light-on-surface mt-1">Aktivitas Harian PKL</h3><p class="font-body text-body-sm text-light-on-surface-variant">Implementasi komponen UI dan diskusi harian bersama mentor divisi.</p></div>';
+      }
+    }
+
+    function setCalMode(mode) {
+      var m = document.getElementById('view-month');
+      var w = document.getElementById('view-week');
+      if (mode === 'month') {
+        m.classList.add('bg-light-primary', 'text-light-on-primary');
+        w.classList.remove('bg-light-primary', 'text-light-on-primary');
+      } else {
+        w.classList.add('bg-light-primary', 'text-light-on-primary');
+        m.classList.remove('bg-light-primary', 'text-light-on-primary');
+      }
+    }
+  </script>
+
+
+</body></html>

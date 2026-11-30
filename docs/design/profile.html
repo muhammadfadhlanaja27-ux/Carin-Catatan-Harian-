@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil &amp; Pengaturan — Jurnal PKL</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'urgent': '#BA1A1A',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FEEAE6',
+        'on-urgent-container': '#8C1D18',
+        'soon': '#8A5A00',
+        'on-soon': '#FFFFFF',
+        'soon-container': '#FEF4D6',
+        'on-soon-container': '#5C3C00',
+        'scheduled-container': '#EEF2EB',
+        'on-scheduled-container': '#374B41',
+        'success': '#2B6A4A',
+        'on-success': '#FFFFFF',
+        'success-container': '#DFF6E8',
+        'on-success-container': '#1B4730',
+        'light-primary': '#1A2421',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#222624',
+        'light-on-primary-container': '#E8F3EE',
+        'light-secondary': '#4E6358',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EEF2EB',
+        'light-on-secondary-container': '#21342B',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F6F2',
+        'light-on-background': '#1A2421',
+        'light-surface': '#F7F6F2',
+        'light-on-surface': '#1A2421',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EEF2EB',
+        'light-surface-container': '#EFEEEA',
+        'light-surface-container-high': '#E6E4DD',
+        'light-surface-variant': '#E6E4DD',
+        'light-on-surface-variant': '#434846',
+        'light-outline': '#737876',
+        'light-outline-variant': '#E6E4DD',
+        'dark-primary': '#BEC9C4',
+        'dark-on-primary': '#1A2421',
+        'dark-primary-container': '#28332F',
+        'dark-on-primary-container': '#E8F3EE',
+        'dark-secondary': '#B5CCBF',
+        'dark-on-secondary': '#21342B',
+        'dark-secondary-container': '#374B41',
+        'dark-on-secondary-container': '#DFF6E8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121412',
+        'dark-on-background': '#E3E2DF',
+        'dark-surface': '#121412',
+        'dark-on-surface': '#E3E2DF',
+        'dark-surface-container-lowest': '#1B1C1A',
+        'dark-surface-container-low': '#212623',
+        'dark-surface-container': '#262825',
+        'dark-surface-container-high': '#30312E',
+        'dark-surface-variant': '#373B39',
+        'dark-on-surface-variant': '#C3C8C5',
+        'dark-outline': '#8D928F',
+        'dark-outline-variant': '#373B39',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"PT Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'note': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'note-hand': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;family=Instrument+Sans:wght@500;600;700&amp;family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Desktop Sidebar Rail (shared shell) -->
+    <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:w-64 lg:shrink-0 min-h-[884px] bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-lg sticky top-0" data-stitch-vh="min-h-[884px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <div>
+          <p class="font-note text-note-hand text-light-secondary">Langkah kecil, hasil besar</p>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Jurnal PKL</h2>
+        </div>
+        <nav aria-label="Navigasi utama desktop" class="flex flex-col gap-gutter-xs">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../kalender/Kalender.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Kalender</span>
+          </a>
+          <a href="../jurnal-tugas/JurnalTugas.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
+            <span data-design-text-token="label-lg">Jurnal &amp; Tugas</span>
+          </a>
+          <a href="../profil/Profil.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+            <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">Profil</span>
+          </a>
+        </nav>
+      </div>
+      <div class="flex flex-col gap-gutter-md">
+        <a href="../catat-jurnal/CatatJurnal.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-lg py-3 rounded-full font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Catat Jurnal</span>
+        </a>
+        <div class="flex items-center gap-3 pt-gutter-md border-t border-light-outline-variant">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAAAcxcFpOHhf818XjvNhrPVUP0cjdvjkK11U6PLGhFoTJwuDWlgipPMgv1hxPhzMyc_jl1o18OovNcYL0FyKP_RUpZls8RYHxHKCRfpOWvmu11Xd-3raG1mqYI9_9xOGmXTBOYe1Gxcz7CPbsolSep5hcReJpAZWf9shZirmwlh7GYQsAApXlGksfug6-7VTBcV7sVecS9ZbrYrUd0Ay7G0MXk3lGeVNpTPgwGA0jeKUJoQM-Mu3E" alt="Foto Raka Pratama" class="w-10 h-10 rounded-full object-cover border border-light-outline-variant">
+          <div class="min-w-0">
+            <p class="font-headline text-label-lg text-light-on-surface truncate">Raka Pratama</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant truncate">PT Sinar Digital</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 bg-light-surface px-page-margin pt-gutter-md pb-gutter-sm lg:px-gutter-xl lg:pt-gutter-lg">
+        <div class="max-w-3xl mx-auto flex items-center justify-between">
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Profil &amp; Pengaturan</h1>
+        </div>
+      </header>
+
+      <main class="flex-1 px-page-margin pb-28 lg:px-gutter-xl lg:pb-gutter-xl">
+        <div class="max-w-3xl mx-auto flex flex-col gap-gutter-lg">
+          <!-- Identity Card -->
+          <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col sm:flex-row sm:items-center gap-gutter-md">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAAAcxcFpOHhf818XjvNhrPVUP0cjdvjkK11U6PLGhFoTJwuDWlgipPMgv1hxPhzMyc_jl1o18OovNcYL0FyKP_RUpZls8RYHxHKCRfpOWvmu11Xd-3raG1mqYI9_9xOGmXTBOYe1Gxcz7CPbsolSep5hcReJpAZWf9shZirmwlh7GYQsAApXlGksfug6-7VTBcV7sVecS9ZbrYrUd0Ay7G0MXk3lGeVNpTPgwGA0jeKUJoQM-Mu3E" alt="Foto profil Raka Pratama" class="w-16 h-16 rounded-full object-cover border border-light-outline-variant shrink-0">
+            <div class="flex-1 min-w-0">
+              <h2 class="font-headline text-headline-md text-light-on-surface">Raka Pratama</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Teknik Informatika · Politeknik Negeri Bandung</p>
+              <p class="font-label text-label-sm text-light-secondary mt-1">Frontend Intern · PT Sinar Digital Nusantara</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-light-surface-container-low text-light-on-secondary-container font-label text-label-sm w-fit">Periode Okt–Des 2026</span>
+          </section>
+
+          <!-- PKL Progress -->
+          <section class="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-headline text-title-md text-light-on-secondary-container">Progres Masa PKL</h2>
+              <span class="font-label text-label-md text-light-on-surface tabular-nums">40 / 60 hari kerja</span>
+            </div>
+            <div class="h-2 rounded-full bg-light-surface-container-lowest overflow-hidden">
+              <div class="h-full w-2/3 bg-light-primary rounded-full"></div>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Pembimbing Lapangan: Ibu Nadia Kusuma</p>
+          </section>
+
+          <!-- Preferences -->
+          <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl divide-y divide-light-outline-variant">
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <div>
+                <h3 class="font-headline text-title-md text-light-on-surface">Pengingat Jurnal Harian</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Notifikasi setiap hari kerja pukul 16.30 WIB</p>
+              </div>
+              <input type="checkbox" checked aria-label="Aktifkan pengingat jurnal harian" class="w-5 h-5 rounded text-light-primary focus:ring-light-primary">
+            </div>
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <div>
+                <h3 class="font-headline text-title-md text-light-on-surface">Mode Offline PWA</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Simpan draf jurnal saat koneksi internet terputus</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Aktif</span>
+            </div>
+            <div class="p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <div>
+                <h3 class="font-headline text-title-md text-light-on-surface">Ekspor Rekap Lengkap</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Unduh seluruh entri jurnal selama masa PKL (.xlsx)</p>
+              </div>
+              <button type="button" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+                <span>Export Excel</span>
+              </button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Pill + Floating (+) Button -->
+  <div class="fixed bottom-4 inset-x-0 px-page-margin z-30 flex items-center justify-between gap-3 pointer-events-none lg:hidden">
+    <nav aria-label="Navigasi bawah" class="pointer-events-auto flex-1 max-w-xs bg-light-surface-container-lowest border border-light-outline-variant rounded-full px-3 py-2 shadow-md flex items-center justify-around">
+      <a href="../dashboard/Dashboard.html" aria-label="Dashboard" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low flex items-center justify-center transition-colors duration-state-change">
+        <span class="material-symbols-outlined" aria-hidden="true">home</span>
+      </a>
+      <a href="../kalender/Kalender.html" aria-label="Kalender" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low flex items-center justify-center transition-colors duration-state-change">
+        <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+      </a>
+      <a href="../jurnal-tugas/JurnalTugas.html" aria-label="Jurnal dan Tugas" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low flex items-center justify-center transition-colors duration-state-change">
+        <span class="material-symbols-outlined" aria-hidden="true">assignment</span>
+      </a>
+      <a href="../profil/Profil.html" aria-label="Profil" aria-current="page" class="w-10 h-10 rounded-full bg-light-surface-container-low text-light-primary flex items-center justify-center">
+        <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">person</span>
+      </a>
+    </nav>
+    <a href="../catat-jurnal/CatatJurnal.html" aria-label="Tambah jurnal harian" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="pointer-events-auto w-14 h-14 rounded-full bg-light-primary text-light-on-primary shadow-lg flex items-center justify-center hover:bg-light-primary-container transition-transform duration-state-change hover:scale-105">
+      <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">add</span>
+    </a>
+  </div>
+
+
+</body></html>

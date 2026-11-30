@@ -1,0 +1,75 @@
+# AGENTS.md — Carin (Pencatatan Harian)
+
+## 1. Gambaran Proyek
+**Carin** (singkatan dari **Pencatatan Harian**) adalah aplikasi **Progressive Web App (PWA)** pribadi untuk mencatat jurnal kegiatan harian PKL, memantau tugas ber-*deadline*, melihat rekapan harian–mingguan–bulanan beserta *export* Excel, dan memantau jadwal melalui kalender interaktif.
+
+- **Penggunaan:** Pribadi (single-user / tanpa sistem multi-role kompleks).
+- **Batasan Fitur (Scope Freeze):** Fokus pada 4 fitur utama:
+  1. Dashboard Rekapan (Harian – Mingguan – Bulanan) & Prioritas Tugas
+  2. Form Pencatatan Harian & Riwayat Jurnal
+  3. Kalender Interaktif
+  4. Manajemen Tugas & Deadline
+  - **Dilarang menambahkan fitur di luar 4 modul inti**, termasuk fitur generator draf laporan PKL otomatis.
+- **Perangkat Target:** Responsif untuk layar **HP (mobile-first)** dan **laptop/desktop**, serta dapat di-*install* sebagai PWA.
+
+---
+
+## 2. Tech Stack & Arsitektur
+- **Frontend PWA:** React (JavaScript atau TypeScript), Vite, Tailwind CSS, dan `vite-plugin-pwa` (*manifest* + *service worker*).
+- **Backend & Database:** Laravel REST API dengan database **`db_carin`** (database relasional) dan *storage* untuk file bukti dokumentasi.
+- **Export Spreadsheet:** Mendukung *export* rekap mingguan dan bulanan ke format Excel (`.xlsx` / `.csv`).
+- **Zona Waktu Acuan:** Seluruh perhitungan *"Hari Ini"*, indikator kalender, batas *deadline* tugas, dan rekap periode wajib menggunakan zona waktu **`Asia/Jakarta` (WIB)**.
+
+---
+
+## 3. Design System & Referensi Visual
+Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desain di folder `docs/design/`:
+- **Sumber Referensi UI/UX:**
+  - `docs/design/DESIGN.md` sebagai acuan *design tokens*, permukaan, dan gaya visual.
+  - `docs/design/dashboard-rekap.html`, `docs/design/jurnal-harian.html`, `docs/design/kalender.html`, dan `docs/design/manajemen-tugas.html` sebagai acuan tata letak dan komponen saat menerjemahkan ke React + Tailwind CSS (bukan disalin mentah tanpa penyesuaian *state*, validasi, dan API `db_carin`).
+- **Prioritas Sumber Kebenaran (Source of Truth):** Jika ada perbedaan antara aset di `docs/design/` dengan spesifikasi, acuan utama tetap berada pada `AGENTS.md`, `SCHEMA_API.md`, dan `docs/features/*.md` (termasuk batasan 4 fitur inti dan zona waktu `Asia/Jakarta`).
+- **Palet Warna:**
+  - Latar belakang utama (*canvas*): Warm cream / off-white (`#F7F6F2`).
+  - Permukaan kartu (*card*): Putih bersih (`#FFFFFF`) dan aksen lembut kehijauan/sage (`#EEF2EB`) untuk sorotan tertentu.
+  - Garis batas (*border*): Halus netral (`#E6E4DD`).
+  - Aksen utama / tombol aksi aktif / *floating action button* (`+`): Gelap charcoal/forest (`#1A2421` atau `#222624`).
+  - Indikator urgensi *deadline*: Mengikuti token urgensi (`urgent`, `soon`, `scheduled`) pada `DESIGN.md` dan aturan prioritas deadline di Bagian 4.
+- **Tata Letak & Navigasi:** *Bottom navigation bar* di tampilan HP, tata letak responsif yang lega di laptop, serta tombol pintas (`+`) untuk menambah jurnal harian secara cepat.
+- **Bahasa Antarmuka:** Gunakan bahasa Indonesia yang natural dan konsisten pada label UI, status, pesan validasi, dan dokumentasi.
+
+---
+
+## 4. Aturan Logika Inti
+1. **Prioritas Otomatis Deadline Tugas (`status != 'done'`):**
+  - Hitung selisih hari `diff_days = deadline_date - today_wib`:
+    - **Mendesak (`urgent`):** `deadline_date` tidak null dan `diff_days <= 2` (termasuk hari ini `0` dan lewat tenggat `< 0`).
+    - **Segera (`soon`):** `deadline_date` tidak null dan `3 <= diff_days <= 7`.
+    - **Terjadwal (`scheduled`):** `deadline_date` null atau `diff_days > 7`.
+  - Urutan tampil: `urgent` -> `soon` -> `scheduled`, lalu `deadline_date ASC` (null di akhir), lalu `priority` (`high` -> `medium` -> `low`).
+2. **Rentang Waktu Rekap (WIB):**
+  - **Hari Ini (`daily`):** `activity_date = today_wib`.
+  - **Minggu Ini (`weekly`):** Senin s.d. Minggu pada pekan tanggal acuan.
+  - **Bulan Ini (`monthly`):** Tanggal `1` s.d. akhir bulan pada bulan tanggal acuan.
+3. **Form Pencatatan Harian:**
+  - Bagian wajib tampil langsung di depan: tanggal kegiatan (default hari ini WIB), judul kegiatan, rincian pekerjaan, dan pilihan tautan tugas aktif.
+  - Bagian opsional *collapsible* / *accordion* (tertutup secara *default*): kendala & solusi, bukti dokumentasi (unggah gambar + *caption* opsional), dan tag/kategori.
+4. **Update Jurnal dengan Lampiran (`multipart/form-data`):**
+  - Pada endpoint `POST /api/v1/journals/{id}`, sertakan `_method=PUT` saat mengirim payload `multipart/form-data`.
+
+---
+
+## 5. Integrasi Skill OpenCode (`superpowers` & `ponytail`)
+- Gunakan *skill* dari **`superpowers`** untuk merencanakan, menyusun langkah implementasi per fitur, menguji, dan menjaga eksekusi tetap terstruktur.
+- Gunakan *skill* dari **`ponytail`** untuk meninjau kualitas kode, memeriksa *technical debt*, dan merapikan struktur setelah fitur selesai atau saat kode mulai menumpuk.
+- Seluruh *skill* wajib mengikuti aturan di `AGENTS.md`, `SCHEMA_API.md`, dan `docs/features/*.md`—tidak boleh menambah fitur di luar kesepakatan.
+
+---
+
+## 6. Aturan Modifikasi & Sinkronisasi Dokumen `.md`
+1. **Baca Konteks Dulu:** Selalu baca `AGENTS.md`, `SCHEMA_API.md`, `docs/design/DESIGN.md` (bila menyentuh UI), dan file fitur terkait di `docs/features/` sebelum menulis atau mengubah kode.
+2. **Kerjakan Per Fitur:** Fokus pada satu fitur sesuai spesifikasi aktif tanpa merombak bagian lain yang tidak diminta.
+3. **Wajib Update `.md` Saat Ada Perubahan:** Setiap kali ada perubahan fitur, alur, kolom, atau *endpoint*:
+  - Perbarui file fitur terkait di `docs/features/<nama-fitur>.md`.
+  - Perbarui `SCHEMA_API.md` jika struktur tabel `db_carin` atau *endpoint* berubah.
+  - Perbarui `AGENTS.md` jika aturan global, *tech stack*, *design system*, atau ruang lingkup berubah.
+  - Catat perubahan singkat pada bagian log perubahan dokumen agar kode dan dokumentasi tetap sejalan.

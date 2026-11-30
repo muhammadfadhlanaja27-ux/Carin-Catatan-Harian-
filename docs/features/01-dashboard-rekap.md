@@ -1,0 +1,65 @@
+# 01-dashboard-rekap.md — Dashboard Rekapan & Prioritas Tugas
+
+Dokumen ini mendefinisikan spesifikasi fitur **Dashboard Rekapan (Harian – Mingguan – Bulanan) & Prioritas Tugas** pada aplikasi PWA **Carin**. Acuan global, *design system*, zona waktu (`Asia/Jakarta` / WIB), serta skema data merujuk pada `AGENTS.md` dan `SCHEMA_API.md` (`db_carin`).
+
+---
+
+## 1. Tujuan Fitur
+Menyediakan halaman awal (Dashboard) yang ringkas dan cepat dibaca di layar **HP** maupun **laptop** agar dapat memantau:
+- Status pengisian jurnal harian dan rekap aktivitas per periode (**Hari Ini**, **Minggu Ini**, **Bulan Ini**).
+- Daftar tugas aktif (`status != 'done'`) yang diurutkan otomatis berdasarkan kedekatan *deadline*.
+- Aksi cepat untuk menandai tugas selesai, mencatat progres ke jurnal, dan *export* rekap mingguan/bulanan ke Excel.
+
+---
+
+## 2. Komponen & Tampilan UI
+Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#E6E4DD` border, `#1A2421` / `#222624` aksen utama) serta tata letak responsif:
+
+1. **Tab Switcher Rentang Waktu (`Hari Ini` | `Minggu Ini` | `Bulan Ini`):**
+   - Mengubah ringkasan statistik, daftar jurnal pada rentang tanggal terpilih, dan tombol *export* Excel tanpa memuat ulang seluruh aplikasi.
+2. **Kartu Ringkasan Rekapan:**
+   - **Hari Ini (`daily`):** Menampilkan indikator apakah jurnal hari ini sudah terisi atau belum, ringkasan entri jurnal hari ini, serta tombol pintas **"Isi Jurnal Sekarang"**.
+   - **Minggu Ini (`weekly`):** Menampilkan jumlah hari aktif mengisi jurnal pada pekan berjalan (Senin–Minggu), jumlah entri jurnal, progres tugas selesai vs aktif, dan tombol **"Export Excel"**.
+   - **Bulan Ini (`monthly`):** Menampilkan jumlah hari aktif, total entri jurnal, ringkasan aktivitas dalam bulan berjalan, dan tombol **"Export Excel"**.
+3. **Daftar Tugas & Prioritas Deadline:**
+   - Menampilkan tugas belum selesai (`status != 'done'`) yang sudah diurutkan otomatis berdasarkan sisa waktu *deadline*.
+   - Setiap item tugas menampilkan: judul, *badge* urgensi/sisa hari, tanggal *deadline* (jika ada), *checkbox* untuk menandai selesai (`done`), dan tombol/tautan **"Catat Jurnal"** yang membuka form jurnal dengan `task_id` tugas tersebut terpilih.
+   - Di layar HP, tampilkan ringkas dengan opsi melihat seluruh tugas aktif; di layar laptop, dapat disusun berdampingan dengan blok rekapan.
+
+---
+
+## 3. Aturan Logika & Perhitungan (WIB)
+1. **Prioritas Otomatis Berdasarkan Deadline (`status != 'done'`):**
+   - Hitung selisih hari `diff_days = deadline_date - today_wib`:
+     - **Mendesak (`urgent`):** `deadline_date` tidak null dan `diff_days <= 2` (termasuk hari ini `0` dan terlewat `< 0`).
+     - **Segera (`soon`):** `deadline_date` tidak null dan `3 <= diff_days <= 7`.
+     - **Terjadwal (`scheduled`):** `deadline_date` null atau `diff_days > 7`.
+   - Urutan tampil: `urgent` -> `soon` -> `scheduled`, kemudian `deadline_date ASC` (null di akhir), lalu `priority` (`high` -> `medium` -> `low`).
+2. **Rentang Waktu Rekap:**
+   - **Hari Ini:** `activity_date = today_wib`.
+   - **Minggu Ini:** Senin s.d. Minggu pada pekan tanggal acuan (`date`, default `today_wib`).
+   - **Bulan Ini:** Tanggal `1` s.d. akhir bulan pada bulan tanggal acuan.
+3. **Export Excel (`.xlsx`):**
+   - Tersedia untuk periode **Minggu Ini** dan **Bulan Ini** melalui `GET /api/v1/recaps/export?period=weekly|monthly&date=YYYY-MM-DD`.
+   - Memuat data jurnal (tanggal, judul, rincian, kendala, solusi, tag, tugas terkait) dan ringkasan tugas pada rentang periode tersebut.
+
+---
+
+## 4. Endpoint API Terkait
+- `GET /api/v1/dashboard?period=daily|weekly|monthly&date=YYYY-MM-DD`
+- `GET /api/v1/recaps/export?period=weekly|monthly&date=YYYY-MM-DD`
+- `PUT /api/v1/tasks/{id}` (untuk aksi cepat mengubah status tugas menjadi `done`)
+
+---
+
+## 5. Kriteria Selesai (Acceptance Criteria)
+- Perpindahan tab `Hari Ini`, `Minggu Ini`, dan `Bulan Ini` memperbarui data rekap sesuai rentang tanggal WIB.
+- Tugas yang jatuh tempo hari ini, sudah lewat *deadline*, atau bersisa `<= 2` hari selalu muncul paling atas pada daftar tugas prioritas di Dashboard.
+- Menandai tugas selesai dari Dashboard langsung memperbarui daftar tugas aktif dan status progres.
+- Tombol *export* Excel mengunduh file `.xlsx` sesuai periode mingguan atau bulanan yang dipilih.
+- Tata letak tetap nyaman dan tidak terpotong di layar HP maupun laptop.
+
+---
+
+## 6. Log Perubahan
+- **v1.0:** Spesifikasi awal Dashboard Rekapan (Harian–Mingguan–Bulanan), prioritas otomatis *deadline*, dan *export* Excel untuk **Carin**.

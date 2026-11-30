@@ -1,0 +1,428 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jurnal &amp; Tugas — Jurnal PKL</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'urgent': '#BA1A1A',
+        'on-urgent': '#FFFFFF',
+        'urgent-container': '#FEEAE6',
+        'on-urgent-container': '#8C1D18',
+        'soon': '#8A5A00',
+        'on-soon': '#FFFFFF',
+        'soon-container': '#FEF4D6',
+        'on-soon-container': '#5C3C00',
+        'scheduled-container': '#EEF2EB',
+        'on-scheduled-container': '#374B41',
+        'success': '#2B6A4A',
+        'on-success': '#FFFFFF',
+        'success-container': '#DFF6E8',
+        'on-success-container': '#1B4730',
+        'light-primary': '#1A2421',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#222624',
+        'light-on-primary-container': '#E8F3EE',
+        'light-secondary': '#4E6358',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#EEF2EB',
+        'light-on-secondary-container': '#21342B',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F6F2',
+        'light-on-background': '#1A2421',
+        'light-surface': '#F7F6F2',
+        'light-on-surface': '#1A2421',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EEF2EB',
+        'light-surface-container': '#EFEEEA',
+        'light-surface-container-high': '#E6E4DD',
+        'light-surface-variant': '#E6E4DD',
+        'light-on-surface-variant': '#434846',
+        'light-outline': '#737876',
+        'light-outline-variant': '#E6E4DD',
+        'dark-primary': '#BEC9C4',
+        'dark-on-primary': '#1A2421',
+        'dark-primary-container': '#28332F',
+        'dark-on-primary-container': '#E8F3EE',
+        'dark-secondary': '#B5CCBF',
+        'dark-on-secondary': '#21342B',
+        'dark-secondary-container': '#374B41',
+        'dark-on-secondary-container': '#DFF6E8',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121412',
+        'dark-on-background': '#E3E2DF',
+        'dark-surface': '#121412',
+        'dark-on-surface': '#E3E2DF',
+        'dark-surface-container-lowest': '#1B1C1A',
+        'dark-surface-container-low': '#212623',
+        'dark-surface-container': '#262825',
+        'dark-surface-container-high': '#30312E',
+        'dark-surface-variant': '#373B39',
+        'dark-on-surface-variant': '#C3C8C5',
+        'dark-outline': '#8D928F',
+        'dark-outline-variant': '#373B39',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"PT Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'note': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'note-hand': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&amp;family=Instrument+Sans:wght@500;600;700&amp;family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Desktop Sidebar Rail (shared shell) -->
+    <aside class="hidden lg:flex lg:flex-col lg:justify-between lg:w-64 lg:shrink-0 min-h-[884px] bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-lg sticky top-0" data-stitch-vh="min-h-[884px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <div>
+          <p class="font-note text-note-hand text-light-secondary">Langkah kecil, hasil besar</p>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Jurnal PKL</h2>
+        </div>
+        <nav aria-label="Navigasi utama desktop" class="flex flex-col gap-gutter-xs">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../kalender/Kalender.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Kalender</span>
+          </a>
+          <a href="../jurnal-tugas/JurnalTugas.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">
+            <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">assignment</span>
+            <span data-design-text-token="label-lg">Jurnal &amp; Tugas</span>
+          </a>
+          <a href="../profil/Profil.html" class="flex items-center gap-3 px-gutter-md py-3 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">Profil</span>
+          </a>
+        </nav>
+      </div>
+      <div class="flex flex-col gap-gutter-md">
+        <a href="../catat-jurnal/CatatJurnal.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-lg py-3 rounded-full font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Catat Jurnal</span>
+        </a>
+        <div class="flex items-center gap-3 pt-gutter-md border-t border-light-outline-variant">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAAAcxcFpOHhf818XjvNhrPVUP0cjdvjkK11U6PLGhFoTJwuDWlgipPMgv1hxPhzMyc_jl1o18OovNcYL0FyKP_RUpZls8RYHxHKCRfpOWvmu11Xd-3raG1mqYI9_9xOGmXTBOYe1Gxcz7CPbsolSep5hcReJpAZWf9shZirmwlh7GYQsAApXlGksfug6-7VTBcV7sVecS9ZbrYrUd0Ay7G0MXk3lGeVNpTPgwGA0jeKUJoQM-Mu3E" alt="Foto Raka Pratama" class="w-10 h-10 rounded-full object-cover border border-light-outline-variant">
+          <div class="min-w-0">
+            <p class="font-headline text-label-lg text-light-on-surface truncate">Raka Pratama</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant truncate">PT Sinar Digital</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 bg-light-surface px-page-margin pt-gutter-md pb-gutter-sm lg:px-gutter-xl lg:pt-gutter-lg">
+        <div class="max-w-5xl mx-auto flex flex-col gap-gutter-sm sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface">Jurnal &amp; Tugas</h1>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Riwayat logbook harian dan manajemen deadline</p>
+          </div>
+          <!-- Sub-view Switcher -->
+          <div role="tablist" aria-label="Pilih tampilan" class="inline-flex p-1 rounded-full bg-light-surface-container border border-light-outline-variant w-fit">
+            <button role="tab" id="subtab-jurnal" aria-selected="true" aria-controls="panel-jurnal" onclick="switchSubTab(&#39;jurnal&#39;)" class="px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md">Riwayat Jurnal</button>
+            <button role="tab" id="subtab-tugas" aria-selected="false" aria-controls="panel-tugas" onclick="switchSubTab(&#39;tugas&#39;)" class="px-gutter-md py-1.5 rounded-full text-light-on-surface-variant font-label text-label-md">Daftar Tugas</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 px-page-margin pb-28 lg:px-gutter-xl lg:pb-gutter-xl">
+        <div class="max-w-5xl mx-auto">
+          <!-- Panel 1: Logbook History -->
+          <section id="panel-jurnal" role="tabpanel" aria-labelledby="subtab-jurnal" class="flex flex-col gap-gutter-md">
+            <!-- Search & Category Filter -->
+            <div class="flex flex-col sm:flex-row gap-gutter-sm sm:items-center sm:justify-between">
+              <div class="relative flex-1 max-w-md">
+                <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-light-on-surface-variant text-title-md" aria-hidden="true">search</span>
+                <input type="search" id="search-jurnal" oninput="filterJurnal()" placeholder="Cari aktivitas atau catatan..." class="w-full pl-10 pr-4 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-0">
+              </div>
+              <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+                <button type="button" onclick="setTagFilter(&#39;all&#39;, this)" class="tag-chip px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm shrink-0">Semua</button>
+                <button type="button" onclick="setTagFilter(&#39;Frontend&#39;, this)" class="tag-chip px-3 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm shrink-0">Frontend</button>
+                <button type="button" onclick="setTagFilter(&#39;Debugging&#39;, this)" class="tag-chip px-3 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm shrink-0">Debugging</button>
+                <button type="button" onclick="setTagFilter(&#39;Meeting&#39;, this)" class="tag-chip px-3 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm shrink-0">Meeting</button>
+              </div>
+            </div>
+
+            <!-- Journal Entries -->
+            <div id="jurnal-list" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+              <article data-tag="Frontend" class="jurnal-item bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+                <header class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="font-label text-label-sm text-light-on-surface-variant">29 Nov 2026</p>
+                    <h2 class="font-headline text-title-md text-light-on-surface">Integrasi API Presensi &amp; Validasi Form</h2>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-scheduled-container text-on-scheduled-container font-label text-label-sm shrink-0">Frontend</span>
+                </header>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Menghubungkan endpoint presensi harian ke dashboard intern serta memperbaiki tampilan tabel pada layar ponsel.</p>
+                <div class="bg-light-surface-container-low rounded-lg p-3 flex flex-col gap-1">
+                  <p class="font-label text-label-sm text-light-on-secondary-container">Kendala &amp; Solusi</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Token kedaluwarsa saat idle; diatasi dengan interceptor refresh token otomatis.</p>
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBnbsU5kQwzDugaJECYGBdK7J9aE_M2qP1IZKUxaLtMQMTMcVfBibq2_F0dUSpIeHY5geRJckMmb_Oj8wnEOCYcCCK-WJvi7jajY7WErchvdV-7mNiARivoXgkOcutG0dcGxBZaDB-yEoIaYgQ0q9QWBfVuqqW0FOlwGGtbjaOZnXIciPzjWq2FNOr6nYGWVqdCrcmqF4bOJhh7Vbla5QgeE1NOgUfdYClDwUX709TLDGiSXzCKUmsc" alt="Tangkapan layar antarmuka dashboard" class="w-16 h-12 rounded-sm object-cover border border-light-outline-variant">
+                  <span class="font-body text-body-sm text-light-on-surface-variant">1 bukti dokumentasi terlampir</span>
+                </div>
+              </article>
+
+              <article data-tag="Meeting" class="jurnal-item bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+                <header class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="font-label text-label-sm text-light-on-surface-variant">27 Nov 2026</p>
+                    <h2 class="font-headline text-title-md text-light-on-surface">Review Desain Sprint 3 &amp; Penyesuaian Navigasi</h2>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-scheduled-container text-on-scheduled-container font-label text-label-sm shrink-0">Meeting</span>
+                </header>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Diskusi mingguan bersama mentor produk mengenai struktur navigasi bawah dan alur ekspor laporan Excel.</p>
+                <div class="flex items-center gap-2 pt-1">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBEiJw0b3fWbKGFQwqGXznHB0Qf3kl1gAC21QgS7ifebhK9dej3oi62rkhfhHNtr2g3u7IfHFcEir8OhyVr_O92U_7i_Ra5QuxzkxW6nA2AREgalCLMe1GkK6ctVpaS9NUdy-5WSfJegS0cL-81L7Vz-mubUr33K2R2htOte3XWEuNf7Z5_Wq-cnGHtr6KhmY7g8mntpcaOqjQNnClOmd7ls-7U5veGkyCq_aQr6TLnOkBoU7bHz-qR" alt="Catatan rapat sprint review" class="w-16 h-12 rounded-sm object-cover border border-light-outline-variant">
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Catatan rapat &amp; tindak lanjut</span>
+                </div>
+              </article>
+
+              <article data-tag="Debugging" class="jurnal-item bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+                <header class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="font-label text-label-sm text-light-on-surface-variant">26 Nov 2026</p>
+                    <h2 class="font-headline text-title-md text-light-on-surface">Perbaikan Bug Overflow Tabel di Safari Mobile</h2>
+                  </div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-scheduled-container text-on-scheduled-container font-label text-label-sm shrink-0">Debugging</span>
+                </header>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Menambahkan pembungkus scroll horizontal yang rapi serta merapikan padding sel agar tidak memotong label tanggal.</p>
+              </article>
+            </div>
+          </section>
+
+          <!-- Panel 2: Full Task & Deadline Management -->
+          <section id="panel-tugas" role="tabpanel" aria-labelledby="subtab-tugas" hidden class="flex flex-col gap-gutter-md">
+            <!-- Status & Urgency Filters -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-2 overflow-x-auto">
+                <button type="button" onclick="filterTasks(&#39;all&#39;, this)" class="task-filter px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm shrink-0">Semua (5)</button>
+                <button type="button" onclick="filterTasks(&#39;Todo&#39;, this)" class="task-filter px-3 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm shrink-0">Todo</button>
+                <button type="button" onclick="filterTasks(&#39;In Progress&#39;, this)" class="task-filter px-3 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm shrink-0">In Progress</button>
+                <button type="button" onclick="filterTasks(&#39;Done&#39;, this)" class="task-filter px-3 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm shrink-0">Done</button>
+              </div>
+              <a href="../catat-jurnal/CatatJurnal.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">edit_note</span>
+                <span>Catat Progres Tugas</span>
+              </a>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+              <article data-status="In Progress" class="task-card bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-urgent-container text-on-urgent-container font-label text-label-sm tabular-nums">Mendesak · Besok</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">In Progress</span>
+                </div>
+                <h2 class="font-headline text-title-md text-light-on-surface">Finalisasi Halaman Rekap Absensi</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Selesaikan filter rentang tanggal dan uji tampilan di layar mobile 390px.</p>
+                <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+                  <span>Deadline: 30 Nov 2026</span>
+                  <span>Prioritas Tinggi</span>
+                </div>
+              </article>
+
+              <article data-status="Todo" class="task-card bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-urgent-container text-on-urgent-container font-label text-label-sm tabular-nums">Mendesak · 2 hari lagi</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">Todo</span>
+                </div>
+                <h2 class="font-headline text-title-md text-light-on-surface">Revisi Endpoint Ekspor PDF</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Tambahkan header tanda tangan pembimbing lapangan pada template ekspor.</p>
+                <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+                  <span>Deadline: 1 Des 2026</span>
+                  <span>Prioritas Tinggi</span>
+                </div>
+              </article>
+
+              <article data-status="In Progress" class="task-card bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-soon-container text-on-soon-container font-label text-label-sm tabular-nums">Segera · 5 hari lagi</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">In Progress</span>
+                </div>
+                <h2 class="font-headline text-title-md text-light-on-surface">Presentasi Progres Sprint 3</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Siapkan slide demo fitur logbook dan metrik performa aplikasi.</p>
+                <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+                  <span>Deadline: 4 Des 2026</span>
+                  <span>Prioritas Sedang</span>
+                </div>
+              </article>
+
+              <article data-status="Todo" class="task-card bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-scheduled-container text-on-scheduled-container font-label text-label-sm tabular-nums">Terjadwal · 13 hari lagi</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">Todo</span>
+                </div>
+                <h2 class="font-headline text-title-md text-light-on-surface">Penyusunan Draf Laporan Akhir PKL</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Rangkum seluruh logbook bulan Oktober–November ke bab pelaksanaan.</p>
+                <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+                  <span>Deadline: 12 Des 2026</span>
+                  <span>Prioritas Normal</span>
+                </div>
+              </article>
+
+              <article data-status="Done" class="task-card bg-light-surface-container-low border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Selesai</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm">Done</span>
+                </div>
+                <h2 class="font-headline text-title-md text-light-on-surface">Setup Proyek PWA &amp; Service Worker</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Konfigurasi manifest.json dan cache offline dasar untuk input jurnal.</p>
+                <div class="flex items-center justify-between pt-2 border-t border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+                  <span>Selesai: 24 Nov 2026</span>
+                  <span>Prioritas Normal</span>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Pill + Floating (+) Button -->
+  <div class="fixed bottom-4 inset-x-0 px-page-margin z-30 flex items-center justify-between gap-3 pointer-events-none lg:hidden">
+    <nav aria-label="Navigasi bawah" class="pointer-events-auto flex-1 max-w-xs bg-light-surface-container-lowest border border-light-outline-variant rounded-full px-3 py-2 shadow-md flex items-center justify-around">
+      <a href="../dashboard/Dashboard.html" aria-label="Dashboard" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low flex items-center justify-center transition-colors duration-state-change">
+        <span class="material-symbols-outlined" aria-hidden="true">home</span>
+      </a>
+      <a href="../kalender/Kalender.html" aria-label="Kalender" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low flex items-center justify-center transition-colors duration-state-change">
+        <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+      </a>
+      <a href="../jurnal-tugas/JurnalTugas.html" aria-label="Jurnal dan Tugas" aria-current="page" class="w-10 h-10 rounded-full bg-light-surface-container-low text-light-primary flex items-center justify-center">
+        <span class="material-symbols-outlined" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">assignment</span>
+      </a>
+      <a href="../profil/Profil.html" aria-label="Profil" class="w-10 h-10 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low flex items-center justify-center transition-colors duration-state-change">
+        <span class="material-symbols-outlined" aria-hidden="true">person</span>
+      </a>
+    </nav>
+    <a href="../catat-jurnal/CatatJurnal.html" aria-label="Tambah jurnal harian" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="pointer-events-auto w-14 h-14 rounded-full bg-light-primary text-light-on-primary shadow-lg flex items-center justify-center hover:bg-light-primary-container transition-transform duration-state-change hover:scale-105">
+      <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">add</span>
+    </a>
+  </div>
+
+  <script>
+    var activeTag = 'all';
+
+    function switchSubTab(tab) {
+      var isJurnal = tab === 'jurnal';
+      document.getElementById('panel-jurnal').toggleAttribute('hidden', !isJurnal);
+      document.getElementById('panel-tugas').toggleAttribute('hidden', isJurnal);
+      var bJ = document.getElementById('subtab-jurnal');
+      var bT = document.getElementById('subtab-tugas');
+      bJ.setAttribute('aria-selected', isJurnal ? 'true' : 'false');
+      bT.setAttribute('aria-selected', isJurnal ? 'false' : 'true');
+      bJ.classList.toggle('bg-light-primary', isJurnal);
+      bJ.classList.toggle('text-light-on-primary', isJurnal);
+      bJ.classList.toggle('text-light-on-surface-variant', !isJurnal);
+      bT.classList.toggle('bg-light-primary', !isJurnal);
+      bT.classList.toggle('text-light-on-primary', !isJurnal);
+      bT.classList.toggle('text-light-on-surface-variant', isJurnal);
+    }
+
+    function setTagFilter(tag, btn) {
+      activeTag = tag;
+      document.querySelectorAll('.tag-chip').forEach(function(el) {
+        el.classList.remove('bg-light-primary', 'text-light-on-primary');
+        el.classList.add('bg-light-surface-container-lowest', 'border', 'border-light-outline-variant', 'text-light-on-surface-variant');
+      });
+      btn.classList.add('bg-light-primary', 'text-light-on-primary');
+      btn.classList.remove('bg-light-surface-container-lowest', 'border', 'border-light-outline-variant', 'text-light-on-surface-variant');
+      filterJurnal();
+    }
+
+    function filterJurnal() {
+      var q = document.getElementById('search-jurnal').value.toLowerCase();
+      document.querySelectorAll('.jurnal-item').forEach(function(item) {
+        var tagMatch = activeTag === 'all' || item.getAttribute('data-tag') === activeTag;
+        var textMatch = item.textContent.toLowerCase().indexOf(q) !== -1;
+        item.style.display = (tagMatch && textMatch) ? '' : 'none';
+      });
+    }
+
+    function filterTasks(status, btn) {
+      document.querySelectorAll('.task-filter').forEach(function(el) {
+        el.classList.remove('bg-light-primary', 'text-light-on-primary');
+        el.classList.add('bg-light-surface-container-lowest', 'border', 'border-light-outline-variant', 'text-light-on-surface-variant');
+      });
+      btn.classList.add('bg-light-primary', 'text-light-on-primary');
+      btn.classList.remove('bg-light-surface-container-lowest', 'border', 'border-light-outline-variant', 'text-light-on-surface-variant');
+      document.querySelectorAll('.task-card').forEach(function(card) {
+        var show = status === 'all' || card.getAttribute('data-status') === status;
+        card.style.display = show ? '' : 'none';
+      });
+    }
+  </script>
+
+
+</body></html>

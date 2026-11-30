@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Journal extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'task_id',
+        'activity_date',
+        'title',
+        'description',
+        'issue',
+        'solution',
+    ];
+
+    protected $casts = [
+        'activity_date' => 'date:Y-m-d',
+    ];
+
+    public function task(): BelongsTo
+    {
+        return $this->belongsTo(Task::class);
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(JournalAttachment::class);
+    }
+
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'journal_tag');
+    }
+}
