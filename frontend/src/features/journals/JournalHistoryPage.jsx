@@ -3,6 +3,7 @@ import { fetchJournals, deleteJournal, fetchTags } from '../../services/api';
 import JournalFilterBar from './components/JournalFilterBar';
 import JournalCard from './components/JournalCard';
 import TaskListView from '../tasks/TaskListView';
+import TagManagerModal from '../tags/TagManagerModal';
 
 export default function JournalHistoryPage({
   initialSubtab = 'jurnal',
@@ -16,6 +17,7 @@ export default function JournalHistoryPage({
   const [tags, setTags] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isTagModalOpen, setTagModalOpen] = useState(false);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -132,6 +134,7 @@ export default function JournalHistoryPage({
             to={to}
             onToChange={setTo}
             onResetFilters={handleResetFilters}
+            onManageTags={() => setTagModalOpen(true)}
           />
 
           {/* Journal Entries List */}
@@ -197,6 +200,11 @@ export default function JournalHistoryPage({
           />
         </section>
       )}
+      <TagManagerModal 
+        isOpen={isTagModalOpen} 
+        onClose={() => setTagModalOpen(false)} 
+        onTagsChanged={loadData}
+      />
     </div>
   );
 }

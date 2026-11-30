@@ -58,7 +58,7 @@ export default function JournalFormPage({ journalId, initialTaskId, initialActiv
       }
     }
     loadPrerequisites();
-  }, []);
+  }, [journalId, isEdit]); // Refetch when form opens or journal changes
 
   useEffect(() => {
     // If edit mode, load existing journal data

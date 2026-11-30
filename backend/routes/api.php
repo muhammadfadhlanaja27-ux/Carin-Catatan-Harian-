@@ -25,8 +25,7 @@ Route::prefix('v1')->group(function () {
 
     // Lampiran & Tag
     Route::delete('/journal-attachments/{id}', [JournalAttachmentController::class, 'destroy']);
-    Route::get('/tags', [TagController::class, 'index']);
-    Route::post('/tags', [TagController::class, 'store']);
+    Route::apiResource('tags', TagController::class);
 });
 
 

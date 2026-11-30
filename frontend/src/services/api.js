@@ -194,6 +194,54 @@ export async function fetchTags() {
   return json.data;
 }
 
+export async function createTag(name) {
+  const res = await fetch(`${API_BASE}/tags`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
+    body: JSON.stringify({ name }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || 'Gagal membuat tag');
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+export async function updateTag(id, name) {
+  const res = await fetch(`${API_BASE}/tags/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
+    body: JSON.stringify({ name }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || 'Gagal memperbarui tag');
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+export async function deleteTag(id) {
+  const res = await fetch(`${API_BASE}/tags/${id}`, {
+    method: 'DELETE',
+  });
+
+  if (!res.ok) {
+    throw new Error('Gagal menghapus tag');
+  }
+  const json = await res.json();
+  return json.data;
+}
+
 // Kalender Interaktif
 export async function fetchCalendarData(month = null) {
   const params = new URLSearchParams();

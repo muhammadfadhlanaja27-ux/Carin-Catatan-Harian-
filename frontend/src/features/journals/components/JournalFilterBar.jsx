@@ -11,6 +11,7 @@ export default function JournalFilterBar({
   to,
   onToChange,
   onResetFilters,
+  onManageTags,
 }) {
   const [showDateFilter, setShowDateFilter] = useState(false);
 
@@ -115,6 +116,15 @@ export default function JournalFilterBar({
             </button>
           );
         })}
+
+        <button
+          type="button"
+          onClick={onManageTags}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full font-label text-label-sm shrink-0 border border-dashed border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors"
+        >
+          <span className="material-symbols-outlined text-body-md">settings</span>
+          <span>Atur Tag</span>
+        </button>
       </div>
     </div>
   );

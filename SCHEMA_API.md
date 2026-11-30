@@ -281,7 +281,44 @@ Ketentuan:
 - File fisik terkait di Laravel Storage juga dihapus.
 - Entri jurnal utama tetap dipertahankan.
 
-### 3.4. Kalender Interaktif (`calendar`)
+### 3.4. Manajemen Tag (`tags`)
+
+**GET `/api/v1/tags`**
+
+Mengambil daftar tag beserta jumlah jurnal yang terhubung.
+
+Data yang dikembalikan:
+- `id`: ID tag.
+- `name`: Nama tag.
+- `slug`: Slug tag.
+- `journals_count`: Jumlah jurnal yang menggunakan tag ini.
+
+**POST `/api/v1/tags`**
+
+Membuat tag baru.
+
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `name` | `string` | Ya | Nama tag yang ingin dibuat |
+
+**PUT `/api/v1/tags/{id}`**
+
+Memperbarui nama tag.
+
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `name` | `string` | Ya | Nama baru untuk tag |
+
+**DELETE `/api/v1/tags/{id}`**
+
+Menghapus tag.
+
+Ketentuan:
+- Data tag dihapus dari database.
+- Relasi pada tabel pivot `journal_tag` dihapus secara otomatis.
+- Data jurnal utama **tetap dipertahankan**.
+
+### 3.5. Kalender Interaktif (`calendar`)
 
 **GET `/api/v1/calendar`**
 

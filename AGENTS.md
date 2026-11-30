@@ -4,12 +4,13 @@
 **Carin** (singkatan dari **Pencatatan Harian**) adalah aplikasi **Progressive Web App (PWA)** pribadi untuk mencatat jurnal kegiatan harian PKL, memantau tugas ber-*deadline*, melihat rekapan harian–mingguan–bulanan beserta *export* Excel, dan memantau jadwal melalui kalender interaktif.
 
 - **Penggunaan:** Pribadi (single-user / tanpa sistem multi-role kompleks).
-- **Batasan Fitur (Scope Freeze):** Fokus pada 4 fitur utama:
+- **Batasan Fitur (Scope Freeze):** Fokus pada 5 fitur utama:
   1. Dashboard Rekapan (Harian – Mingguan – Bulanan) & Prioritas Tugas
   2. Form Pencatatan Harian & Riwayat Jurnal
   3. Kalender Interaktif
   4. Manajemen Tugas & Deadline
-  - **Dilarang menambahkan fitur di luar 4 modul inti**, termasuk fitur generator draf laporan PKL otomatis.
+  5. CRUD Manajemen Tag
+  - **Dilarang menambahkan fitur di luar 5 modul inti**, termasuk fitur generator draf laporan PKL otomatis.
 - **Perangkat Target:** Responsif untuk layar **HP (mobile-first)** dan **laptop/desktop**, serta dapat di-*install* sebagai PWA.
 
 ---
