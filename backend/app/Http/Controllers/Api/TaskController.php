@@ -12,8 +12,15 @@ class TaskController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $status = $request->query('status');
-        $urgency = $request->query('urgency');
+        $validated = $request->validate([
+            'status' => 'nullable|in:todo,in_progress,done',
+            'urgency' => 'nullable|in:urgent,soon,scheduled',
+            'search' => 'nullable|string',
+        ]);
+
+        $status = $validated['status'] ?? null;
+        $urgency = $validated['urgency'] ?? null;
+        $search = $validated['search'] ?? null;
 
         $todayWib = Carbon::now('Asia/Jakarta')->toDateString();
 
@@ -21,6 +28,14 @@ class TaskController extends Controller
 
         if ($status) {
             $query->where('status', $status);
+        }
+
+        if (!empty($search)) {
+            $keyword = '%' . $search . '%';
+            $query->where(function ($q) use ($keyword) {
+                $q->where('title', 'like', $keyword)
+                  ->orWhere('description', 'like', $keyword);
+            });
         }
 
         $tasks = $query->orderByUrgency($todayWib)->get();

@@ -1,0 +1,109 @@
+import React from 'react';
+import { formatDayHeaderIndo } from '../../../utils/date';
+
+export default function CalendarDetailPanel({
+  selectedDate,
+  dayData,
+  onCreateJournal,
+  onEditJournal,
+}) {
+  const journals = dayData?.journals || [];
+  const deadlines = dayData?.deadlines || [];
+
+  const isEmpty = journals.length === 0 && deadlines.length === 0;
+
+  return (
+    <article className="bg-light-surface-container-low border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+      <header className="flex items-center justify-between gap-gutter-sm pb-1 border-b border-light-outline-variant/50">
+        <div className="min-w-0">
+          <p className="font-label text-label-md text-light-on-surface-variant">Ringkasan Tanggal</p>
+          <h2 className="font-headline text-headline-md text-light-on-surface truncate">
+            {formatDayHeaderIndo(selectedDate)}
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onCreateJournal(selectedDate)}
+          className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors duration-state-change shadow-sm"
+        >
+          <span className="material-symbols-outlined text-body-md">add</span>
+          <span>Buat Jurnal</span>
+        </button>
+      </header>
+
+      <div className="flex flex-col gap-gutter-sm">
+        {/* Journals on this date */}
+        {journals.map((journal) => (
+          <div
+            key={journal.id}
+            onClick={() => onEditJournal(journal)}
+            className="cursor-pointer bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1 transition-all duration-state-change hover:border-light-outline"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label text-label-sm text-on-success-container bg-success-container px-2.5 py-0.5 rounded-full">
+                Jurnal Harian
+              </span>
+              {journal.tags && journal.tags.length > 0 && (
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  {journal.tags.map((t) => t.name).join(', ')}
+                </span>
+              )}
+            </div>
+            <h3 className="font-headline text-title-md text-light-on-surface mt-1 truncate">
+              {journal.title}
+            </h3>
+            <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
+              {journal.description}
+            </p>
+          </div>
+        ))}
+
+        {/* Deadlines on this date */}
+        {deadlines.map((task) => (
+          <div
+            key={task.id}
+            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label text-label-sm text-on-urgent-container bg-urgent-container px-2.5 py-0.5 rounded-full">
+                Deadline Tugas
+              </span>
+              <span className="font-body text-body-sm text-light-on-surface-variant">
+                {task.priority ? `Prioritas ${task.priority.toUpperCase()}` : ''}
+              </span>
+            </div>
+            <h3 className="font-headline text-title-md text-light-on-surface mt-1 truncate">
+              {task.title}
+            </h3>
+            {task.description && (
+              <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
+                {task.description}
+              </p>
+            )}
+          </div>
+        ))}
+
+        {isEmpty && (
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg text-center flex flex-col items-center justify-center gap-2">
+            <span className="material-symbols-outlined text-headline-lg text-light-on-surface-variant">
+              event_available
+            </span>
+            <p className="font-headline text-title-md text-light-on-surface">Tidak ada aktivitas</p>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Belum ada catatan jurnal maupun tugas dengan deadline pada tanggal ini.
+            </p>
+            <button
+              type="button"
+              onClick={() => onCreateJournal(selectedDate)}
+              className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-high transition-colors"
+            >
+              <span className="material-symbols-outlined text-body-md">edit_note</span>
+              <span>Catat Jurnal Tanggal Ini</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}

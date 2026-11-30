@@ -58,3 +58,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 
 ## 6. Log Perubahan
 - **v1.0:** Spesifikasi awal Manajemen Tugas & Deadline (CRUD tugas, status `todo`/`in_progress`/`done`, urgensi *deadline* otomatis, filter, dan tautan ke jurnal harian) untuk **Carin**.
+- **v1.1:** Implementasi penuh backend REST API (`/api/v1/tasks` dengan filter `status`, `urgency`, dan `search`), pengurutan prioritas otomatis WIB (`urgent` -> `soon` -> `scheduled`, `deadline_date ASC`, `priority`), integrasi `completed_at`, cascade `ON DELETE SET NULL`, dan frontend React PWA (`TaskListView`, `TaskFilterBar`, `TaskCardFull`, `TaskFormModal`) terintegrasi pada subtab Jurnal & Tugas.

@@ -21,6 +21,11 @@ class Task extends Model
         'completed_at',
     ];
 
+    protected $attributes = [
+        'priority' => 'medium',
+        'status' => 'todo',
+    ];
+
     protected $casts = [
         'deadline_date' => 'date:Y-m-d',
         'completed_at' => 'datetime',
@@ -51,6 +56,10 @@ class Task extends Model
 
     public function getUrgencyAttribute(): string
     {
+        if ($this->status === 'done') {
+            return 'scheduled';
+        }
+
         $diff = $this->diff_days;
 
         if ($this->deadline_date !== null && $diff <= 2) {
@@ -66,6 +75,10 @@ class Task extends Model
 
     public function getUrgencyLabelAttribute(): string
     {
+        if ($this->status === 'done') {
+            return 'Selesai';
+        }
+
         $diff = $this->diff_days;
 
         if ($this->deadline_date === null) {
@@ -104,10 +117,11 @@ class Task extends Model
             : 'DATEDIFF(deadline_date, ?)';
 
         return $query
+            ->orderByRaw("CASE WHEN status = 'done' THEN 1 ELSE 0 END ASC")
             ->orderByRaw("
                 CASE
-                    WHEN deadline_date IS NOT NULL AND {$diffSql} <= 2 THEN 1
-                    WHEN deadline_date IS NOT NULL AND {$diffSql} <= 7 THEN 2
+                    WHEN status != 'done' AND deadline_date IS NOT NULL AND {$diffSql} <= 2 THEN 1
+                    WHEN status != 'done' AND deadline_date IS NOT NULL AND {$diffSql} <= 7 THEN 2
                     ELSE 3
                 END ASC
             ", [$today, $today])
@@ -120,6 +134,7 @@ class Task extends Model
                     WHEN 'low' THEN 3
                     ELSE 4
                 END ASC
-            ");
+            ")
+            ->orderBy('completed_at', 'desc');
     }
 }

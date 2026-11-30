@@ -1,0 +1,135 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Journal;
+use App\Models\Task;
+use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TaskManagerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_can_create_task_with_default_values(): void
+    {
+        $payload = [
+            'title' => 'Tugas Baru Otomatis',
+        ];
+
+        $response = $this->postJson('/api/v1/tasks', $payload);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('data.title', 'Tugas Baru Otomatis')
+            ->assertJsonPath('data.priority', 'medium')
+            ->assertJsonPath('data.status', 'todo');
+
+        $this->assertDatabaseHas('tasks', [
+            'title' => 'Tugas Baru Otomatis',
+            'priority' => 'medium',
+            'status' => 'todo',
+        ]);
+    }
+
+    public function test_can_filter_tasks_by_status_and_urgency(): void
+    {
+        $today = Carbon::now('Asia/Jakarta');
+
+        $tUrgent = Task::create([
+            'title' => 'Tugas Mendesak',
+            'deadline_date' => $today->copy()->addDay()->toDateString(),
+            'status' => 'in_progress',
+        ]);
+
+        $tSoon = Task::create([
+            'title' => 'Tugas Segera',
+            'deadline_date' => $today->copy()->addDays(5)->toDateString(),
+            'status' => 'todo',
+        ]);
+
+        $tDone = Task::create([
+            'title' => 'Tugas Selesai',
+            'status' => 'done',
+        ]);
+
+        // Filter status: in_progress
+        $resStatus = $this->getJson('/api/v1/tasks?status=in_progress');
+        $resStatus->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $tUrgent->id);
+
+        // Filter urgency: soon
+        $resUrgency = $this->getJson('/api/v1/tasks?urgency=soon');
+        $resUrgency->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $tSoon->id);
+    }
+
+    public function test_can_search_tasks_by_keyword(): void
+    {
+        Task::create([
+            'title' => 'Desain Antarmuka Mobile',
+            'description' => 'Gunakan Figma untuk layout HP',
+        ]);
+
+        Task::create([
+            'title' => 'Integrasi API Database',
+            'description' => 'Koneksikan controller dengan model',
+        ]);
+
+        $response = $this->getJson('/api/v1/tasks?search=figma');
+        $response->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Desain Antarmuka Mobile');
+    }
+
+    public function test_setting_status_done_sets_and_clears_completed_at(): void
+    {
+        $task = Task::create([
+            'title' => 'Pengujian Status Done',
+            'status' => 'todo',
+        ]);
+
+        $this->assertNull($task->completed_at);
+
+        $resDone = $this->putJson("/api/v1/tasks/{$task->id}", ['status' => 'done']);
+        $resDone->assertStatus(200)
+            ->assertJsonPath('data.status', 'done');
+
+        $task->refresh();
+        $this->assertNotNull($task->completed_at);
+
+        $resReopen = $this->putJson("/api/v1/tasks/{$task->id}", ['status' => 'in_progress']);
+        $resReopen->assertStatus(200)
+            ->assertJsonPath('data.status', 'in_progress');
+
+        $task->refresh();
+        $this->assertNull($task->completed_at);
+    }
+
+    public function test_deleting_task_sets_associated_journal_task_id_to_null(): void
+    {
+        $task = Task::create([
+            'title' => 'Tugas yang akan dihapus',
+        ]);
+
+        $journal = Journal::create([
+            'activity_date' => '2026-11-30',
+            'title' => 'Jurnal Terkait Tugas',
+            'description' => 'Deskripsi jurnal',
+            'task_id' => $task->id,
+        ]);
+
+        $this->assertEquals($task->id, $journal->task_id);
+
+        $response = $this->deleteJson("/api/v1/tasks/{$task->id}");
+        $response->assertStatus(200);
+
+        $this->assertDatabaseMissing('tasks', ['id' => $task->id]);
+
+        $journal->refresh();
+        $this->assertNull($journal->task_id);
+        $this->assertDatabaseHas('journals', ['id' => $journal->id]);
+    }
+}

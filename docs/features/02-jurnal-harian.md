@@ -67,3 +67,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 
 ## 6. Log Perubahan
 - **v1.0:** Spesifikasi awal Form Pencatatan Harian (bagian wajib di depan, bagian opsional *collapsible* untuk kendala/solusi, bukti dokumentasi, dan tag) serta Riwayat Jurnal untuk **Carin**.
+- **v1.1:** Implementasi penuh backend REST API (`/api/v1/journals`, `/api/v1/journal-attachments/{id}`, `/api/v1/tags`), penyimpanan berkas storage, controller & model relation cascade, update via `_method=PUT` (`multipart/form-data`), serta frontend React PWA (`JournalFormPage` dengan accordion opsional tertutup secara default, `JournalHistoryPage` dengan filter pencarian, tag, rentang tanggal, dan modal preview foto).

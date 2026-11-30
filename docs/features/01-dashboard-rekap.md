@@ -63,3 +63,4 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
 
 ## 6. Log Perubahan
 - **v1.0:** Spesifikasi awal Dashboard Rekapan (Harian–Mingguan–Bulanan), prioritas otomatis *deadline*, dan *export* Excel untuk **Carin**.
+- **v1.1:** Implementasi penuh backend REST API (`/api/v1/dashboard`, `/api/v1/recaps/export`, `PUT /api/v1/tasks/{id}`) dengan migrasi database `db_carin`, pengurutan otomatis urgensi deadline WIB, dan frontend PWA React + Tailwind CSS (switcher tab rekap, kartu rekap, dan daftar tugas prioritas).

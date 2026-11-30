@@ -13,12 +13,13 @@ class DashboardController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $period = $request->query('period', 'daily');
-        if (!in_array($period, ['daily', 'weekly', 'monthly'])) {
-            $period = 'daily';
-        }
+        $validated = $request->validate([
+            'period' => 'nullable|in:daily,weekly,monthly',
+            'date' => 'nullable|date',
+        ]);
 
-        $dateParam = $request->query('date');
+        $period = $validated['period'] ?? 'daily';
+        $dateParam = $validated['date'] ?? null;
         $baseDate = $dateParam
             ? Carbon::parse($dateParam, 'Asia/Jakarta')->startOfDay()
             : Carbon::now('Asia/Jakarta')->startOfDay();

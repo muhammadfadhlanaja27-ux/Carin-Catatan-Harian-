@@ -55,3 +55,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 
 ## 6. Log Perubahan
 - **v1.0:** Spesifikasi awal Kalender Interaktif (navigasi bulan, indikator tanggal terisi jurnal & *deadline* tugas, panel detail tanggal, dan pintas buat jurnal per tanggal) untuk **Carin**.
+- **v1.1:** Implementasi penuh backend REST API (`/api/v1/calendar`), agregasi jurnal dan deadline bulanan WIB, validasi format `YYYY-MM`, serta frontend React PWA (`CalendarPage`, `CalendarHeader`, `CalendarGrid`, `CalendarDetailPanel`) dengan integrasi navigasi hash dan prefill tanggal ke `JournalFormPage`.
