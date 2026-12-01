@@ -7,8 +7,8 @@
 - **Batasan Fitur (Scope Freeze):** Fokus pada 5 fitur utama:
   1. Dashboard Rekapan (Harian – Mingguan – Bulanan) & Prioritas Tugas
   2. Form Pencatatan Harian & Riwayat Jurnal
-  3. Kalender Interaktif
-  4. Manajemen Tugas & Deadline
+  3. Kalender Interaktif (termasuk integrasi opsional Google Calendar)
+  4. Manajemen Tugas & Deadline (termasuk jam deadline opsional `HH:MM` WIB)
   5. CRUD Manajemen Tag
   - **Dilarang menambahkan fitur di luar 5 modul inti**, termasuk fitur generator draf laporan PKL otomatis.
 - **Perangkat Target:** Responsif untuk layar **HP (mobile-first)** dan **laptop/desktop**, serta dapat di-*install* sebagai PWA.
@@ -35,7 +35,7 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
   - Garis batas (*border*): Halus netral (`#E6E4DD`).
   - Aksen utama / tombol aksi aktif / *floating action button* (`+`): Gelap charcoal/forest (`#1A2421` atau `#222624`).
   - Indikator urgensi *deadline*: Mengikuti token urgensi (`urgent`, `soon`, `scheduled`) pada `DESIGN.md` dan aturan prioritas deadline di Bagian 4.
-- **Tata Letak & Navigasi:** *Bottom navigation bar* di tampilan HP, tata letak responsif yang lega di laptop, serta tombol pintas (`+`) untuk menambah jurnal harian secara cepat.
+- **Tata Letak & Navigasi:** *Bottom navigation bar* di tampilan HP, tata letak responsif yang lega di laptop, serta tombol *floating action button* (`+`) dengan menu pilihan aksi cepat (**"Tambah Jurnal"** dan **"Tambah Tugas"**).
 - **Bahasa Antarmuka:** Gunakan bahasa Indonesia yang natural dan konsisten pada label UI, status, pesan validasi, dan dokumentasi.
 
 ---
@@ -74,3 +74,19 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
   - Perbarui `SCHEMA_API.md` jika struktur tabel `db_carin` atau *endpoint* berubah.
   - Perbarui `AGENTS.md` jika aturan global, *tech stack*, *design system*, atau ruang lingkup berubah.
   - Catat perubahan singkat pada bagian log perubahan dokumen agar kode dan dokumentasi tetap sejalan.
+
+
+### Pagination & Pengaturan `per_page` (Default `10`)
+- Seluruh endpoint daftar (*list*) pada REST API Laravel (`db_carin`) dan tampilan daftar di frontend React PWA wajib mendukung parameter `page` dan `per_page`.
+- Nilai bawaan (`default`) `per_page` adalah **`10`** (dan `page` bawaan adalah **`1`**).
+- Ukuran halaman (`per_page`) dapat diatur oleh pengguna dan divalidasi di backend (misalnya bilangan bulat minimal `1` dan maksimal `100`; nilai tidak valid ditolak dengan respons validasi yang jelas).
+- Mengubah nilai `per_page` atau mengubah filter/periode/pencarian harus mereset posisi halaman ke `page = 1`.
+- Respons pagination menyertakan metadata halaman (`current_page`, `per_page`, `total`, `last_page` / `from`–`to`) agar navigasi halaman dan informasi jumlah data konsisten di tampilan HP (*mobile-first*) maupun *desktop*.
+
+### Google OAuth Callback Redirect URL
+- Endpoint callback Google OAuth 2.0 (`GET /api/v1/google/callback`) melakukan redirect ke **`{FRONTEND_URL}/#kalender?google_connected=true`** setelah berhasil menyimpan token.
+- `FRONTEND_URL` dikonfigurasi via `services.google.frontend_url` di `config/services.php` (default: `http://localhost:5173`).
+- Bisa diubah via environment variable `FRONTEND_URL` di `.env` untuk mendukung akses via IP LAN (misal `http://192.168.1.101:5173`) atau domain production.
+- Saat gagal, redirect ke `{FRONTEND_URL}/#kalender?google_error={message}`.
+
+---

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\CalendarController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\GoogleCalendarController;
 use App\Http\Controllers\Api\JournalAttachmentController;
 use App\Http\Controllers\Api\JournalController;
 use App\Http\Controllers\Api\RecapExportController;
@@ -26,6 +27,11 @@ Route::prefix('v1')->group(function () {
     // Lampiran & Tag
     Route::delete('/journal-attachments/{id}', [JournalAttachmentController::class, 'destroy']);
     Route::apiResource('tags', TagController::class);
+
+    // Google Calendar Integration
+    Route::get('/google/status', [GoogleCalendarController::class, 'status']);
+    Route::get('/google/auth', [GoogleCalendarController::class, 'auth']);
+    Route::get('/google/callback', [GoogleCalendarController::class, 'callback']);
+    Route::post('/google/disconnect', [GoogleCalendarController::class, 'disconnect']);
+    Route::post('/google/sync-all', [GoogleCalendarController::class, 'syncAll']);
 });
-
-

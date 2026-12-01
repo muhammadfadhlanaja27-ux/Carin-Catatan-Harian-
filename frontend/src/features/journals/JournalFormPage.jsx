@@ -47,12 +47,12 @@ export default function JournalFormPage({ journalId, initialTaskId, initialActiv
     // Load active tasks & tags
     async function loadPrerequisites() {
       try {
-        const [loadedTasks, loadedTags] = await Promise.all([
+        const [loadedTasks, tagRes] = await Promise.all([
           fetchActiveTasks(),
-          fetchTags(),
+          fetchTags({ all: true }),
         ]);
         setTasks(loadedTasks);
-        setAllTags(loadedTags);
+        setAllTags(tagRes.data || []);
       } catch (err) {
         console.error('Error loading prerequisites:', err);
       }

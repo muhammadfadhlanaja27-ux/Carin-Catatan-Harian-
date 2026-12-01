@@ -235,4 +235,38 @@ class JournalTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['attachments.0']);
     }
+
+    public function test_journal_pagination_defaults_to_10_and_supports_custom_per_page(): void
+    {
+        for ($i = 1; $i <= 15; $i++) {
+            Journal::create([
+                'activity_date' => '2026-11-01',
+                'title' => "Jurnal Ke-{$i}",
+                'description' => "Rincian {$i}",
+            ]);
+        }
+
+        // Default pagination: 10 per page
+        $resDefault = $this->getJson('/api/v1/journals');
+        $resDefault->assertStatus(200)
+            ->assertJsonCount(10, 'data')
+            ->assertJsonPath('meta.per_page', 10)
+            ->assertJsonPath('meta.total', 15)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('meta.current_page', 1);
+
+        // Custom per_page: 5
+        $resCustom = $this->getJson('/api/v1/journals?per_page=5&page=2');
+        $resCustom->assertStatus(200)
+            ->assertJsonCount(5, 'data')
+            ->assertJsonPath('meta.per_page', 5)
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.from', 6)
+            ->assertJsonPath('meta.to', 10);
+
+        // Validation error on per_page > 100 or < 1
+        $resInvalid = $this->getJson('/api/v1/journals?per_page=150');
+        $resInvalid->assertStatus(422)
+            ->assertJsonValidationErrors(['per_page']);
+    }
 }

@@ -15,12 +15,15 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 1. **Form / Modal Tambah & Edit Tugas:**
    - **Judul Tugas (`title` — wajib):** Nama tugas yang jelas dan ringkas.
    - **Deskripsi (`description` — opsional):** Detail atau catatan tambahan tugas.
-   - **Tanggal Deadline (`deadline_date` — opsional):** Pemilih tanggal batas waktu.
+   - **Tanggal Deadline (`deadline_date` — opsional):** Pemilih tanggal batas waktu. **Tidak dapat memilih tanggal yang sudah lewat (disabled).**
+   - **Jam Deadline (`deadline_time` — opsional, format `HH:MM` WIB):** Pemilih jam batas waktu. Hanya boleh diisi jika `deadline_date` terisi.
    - **Prioritas (`priority` — wajib, default `medium`):** Pilihan `low`, `medium`, atau `high`.
    - **Status (`status` — wajib, default `todo`):** Pilihan `todo`, `in_progress`, atau `done`.
 2. **Filter & Pengelompokan Daftar Tugas:**
    - Filter berdasarkan status (`Semua`, `Todo`, `In Progress`, `Done`) dan urgensi *deadline* (`Semua`, `Mendesak`, `Segera`, `Terjadwal`).
-   - Setiap kartu/baris tugas menampilkan: judul, deskripsi singkat, tanggal *deadline* & sisa hari, *badge* urgensi/prioritas, *badge* status, jumlah jurnal terkait (`journals_count`), aksi ubah status cepat / edit / hapus, dan tombol **"Catat Jurnal"** untuk membuat entri jurnal yang langsung tertaut ke tugas tersebut (`task_id`).
+   - Setiap kartu/baris tugas menampilkan: judul, deskripsi singkat, tanggal *deadline* & sisa hari (termasuk jam jika tersedia), *badge* urgensi/prioritas, *badge* status, jumlah jurnal terkait (`journals_count`), indikator sinkronisasi Google Calendar, aksi ubah status cepat / edit / hapus, dan tombol **"Catat Jurnal"** untuk membuat entri jurnal yang langsung tertaut ke tugas tersebut (`task_id`).
+3. **Edit Tugas dari Kalender:**
+   - Di panel detail tanggal Kalender, klik pada item tugas akan membuka form edit tugas dengan data terisi otomatis.
 
 ---
 
@@ -33,17 +36,27 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
      - **Mendesak (`urgent`):** `deadline_date` tidak null dan `diff_days <= 2` (termasuk hari ini `0` dan terlewat `< 0`).
      - **Segera (`soon`):** `deadline_date` tidak null dan `3 <= diff_days <= 7`.
      - **Terjadwal (`scheduled`):** `deadline_date` null atau `diff_days > 7`.
+   - **Pengurutan Tertiary:** Jika `deadline_date` sama, urutkan berdasarkan `deadline_time ASC` (NULL di akhir/diperlakukan akhir hari `23:59`), kemudian `priority` (`high` -> `medium` -> `low`).
 3. **Relasi ke Jurnal Harian:**
    - Tugas dapat ditautkan pada satu atau beberapa entri jurnal (`journals.task_id`).
    - Jika tugas dihapus, entri jurnal yang sudah tertaut tetap tersimpan dan nilai `task_id` pada jurnal tersebut menjadi `NULL` (`ON DELETE SET NULL`).
+4. **Integrasi Google Calendar (Opsional):**
+   - Tugas dengan `deadline_date` (dan opsional `deadline_time`) disinkronkan ke Google Calendar sebagai event.
+   - Tugas dengan `deadline_time`: event berdurasi dengan `timeZone: 'Asia/Jakarta'`.
+   - Tugas tanpa `deadline_time` (hanya `deadline_date`): event all-day (`start.date` / `end.date`).
+   - Saat status berubah ke `done`, event Google Calendar ditandai `[SELESAI]` pada judul.
+   - Sinkronisasi otomatis saat CRUD tugas; toleransi kegagalan (operasi DB tetap berhasil, sinkron async dengan *graceful error handling*).
+   - Tombol sinkronisasi manual tersedia untuk tugas yang gagal tersinkron.
 
 ---
 
 ## 4. Endpoint API Terkait
-- `GET /api/v1/tasks?status=&urgency=`
+- `GET /api/v1/tasks?status=&urgency=&search=&page=&per_page=`
 - `POST /api/v1/tasks`
 - `PUT /api/v1/tasks/{id}`
 - `DELETE /api/v1/tasks/{id}`
+
+**Catatan Pagination:** Endpoint daftar tugas mendukung parameter `page` (default `1`) dan `per_page` (default `10`, maksimal `100`). Respons mengandung metadata pagination di `meta` (`current_page`, `per_page`, `total`, `last_page`, `from`, `to`). Mengubah filter atau ukuran halaman akan mereset halaman ke `1`.
 
 ---
 
@@ -59,3 +72,6 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 ## 6. Log Perubahan
 - **v1.0:** Spesifikasi awal Manajemen Tugas & Deadline (CRUD tugas, status `todo`/`in_progress`/`done`, urgensi *deadline* otomatis, filter, dan tautan ke jurnal harian) untuk **Carin**.
 - **v1.1:** Implementasi penuh backend REST API (`/api/v1/tasks` dengan filter `status`, `urgency`, dan `search`), pengurutan prioritas otomatis WIB (`urgent` -> `soon` -> `scheduled`, `deadline_date ASC`, `priority`), integrasi `completed_at`, cascade `ON DELETE SET NULL`, dan frontend React PWA (`TaskListView`, `TaskFilterBar`, `TaskCardFull`, `TaskFormModal`) terintegrasi pada subtab Jurnal & Tugas.
+- **v1.2:** Penambahan fitur pagination dengan selector `per_page` (default 10, min 1, max 100), metadata respons standar, navigasi halaman, dan auto-reset ke halaman 1 saat filter atau ukuran halaman berubah.
+- **v1.3:** Penambahan jam deadline opsional (`deadline_time` format `HH:MM` WIB) dengan validasi bergantung pada `deadline_date`, pengurutan tertier `deadline_time ASC` (NULL di akhir), serta integrasi Google Calendar (OAuth 2.0, sinkronisasi event tugas ke Google Calendar, `timeZone: 'Asia/Jakarta'`, toleransi kegagalan sinkron, tombol sinkronisasi manual).
+- **v1.4:** Input tanggal deadline dinonaktifkan untuk tanggal lewat, tugas di kalender bisa diklik untuk diedit (membuka form edit dengan data terisi), perbaikan sinkronisasi Google Calendar (refresh token otomatis, timezone Asia/Jakarta konsisten, error handling per item).

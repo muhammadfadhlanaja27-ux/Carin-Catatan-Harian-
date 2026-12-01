@@ -16,8 +16,10 @@ class Task extends Model
         'title',
         'description',
         'deadline_date',
+        'deadline_time',
         'priority',
         'status',
+        'google_event_id',
         'completed_at',
     ];
 
@@ -28,6 +30,7 @@ class Task extends Model
 
     protected $casts = [
         'deadline_date' => 'date:Y-m-d',
+        'deadline_time' => 'string',
         'completed_at' => 'datetime',
     ];
 
@@ -35,6 +38,7 @@ class Task extends Model
         'urgency',
         'diff_days',
         'urgency_label',
+        'deadline_datetime',
     ];
 
     public function journals(): HasMany
@@ -85,27 +89,39 @@ class Task extends Model
             return 'Terjadwal · Tanpa tenggat';
         }
 
+        $timePart = $this->deadline_time ? ' ' . $this->deadline_time . ' WIB' : '';
+
         if ($diff < 0) {
-            return 'Mendesak · Terlewat ' . abs($diff) . ' hari';
+            return 'Mendesak · Terlewat ' . abs($diff) . ' hari' . $timePart;
         }
 
         if ($diff === 0) {
-            return 'Mendesak · Hari ini';
+            return 'Mendesak · Hari ini' . $timePart;
         }
 
         if ($diff === 1) {
-            return 'Mendesak · Besok';
+            return 'Mendesak · Besok' . $timePart;
         }
 
         if ($diff === 2) {
-            return 'Mendesak · 2 hari lagi';
+            return 'Mendesak · 2 hari lagi' . $timePart;
         }
 
         if ($diff <= 7) {
-            return 'Segera · ' . $diff . ' hari lagi';
+            return 'Segera · ' . $diff . ' hari lagi' . $timePart;
         }
 
-        return 'Terjadwal · ' . $diff . ' hari lagi';
+        return 'Terjadwal · ' . $diff . ' hari lagi' . $timePart;
+    }
+
+    public function getDeadlineDatetimeAttribute(): ?string
+    {
+        if (!$this->deadline_date || !$this->deadline_time) {
+            return null;
+        }
+
+        return Carbon::parse($this->deadline_date . ' ' . $this->deadline_time, 'Asia/Jakarta')
+            ->format('Y-m-d H:i:s');
     }
 
     public function scopeOrderByUrgency(Builder $query, ?string $todayWib = null): Builder
@@ -127,6 +143,8 @@ class Task extends Model
             ", [$today, $today])
             ->orderByRaw("CASE WHEN deadline_date IS NULL THEN 1 ELSE 0 END ASC")
             ->orderBy('deadline_date', 'asc')
+            ->orderByRaw("CASE WHEN deadline_time IS NULL THEN 1 ELSE 0 END ASC")
+            ->orderBy('deadline_time', 'asc')
             ->orderByRaw("
                 CASE priority
                     WHEN 'high' THEN 1

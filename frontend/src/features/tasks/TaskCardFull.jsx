@@ -57,6 +57,7 @@ export default function TaskCardFull({
 
   const urgencyBadge = getUrgencyBadge();
   const journalsCount = task.journals_count || 0;
+  const isGoogleSynced = !!task.google_event_id;
 
   return (
     <article
@@ -86,6 +87,11 @@ export default function TaskCardFull({
             >
               {getStatusLabel()}
             </span>
+            {isGoogleSynced && (
+              <span className="px-2 py-1 rounded-full bg-light-primary text-light-on-primary text-[10px] font-bold">
+                Google Cal
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1">
@@ -147,30 +153,42 @@ export default function TaskCardFull({
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span>
             {task.deadline_date
-              ? `${isDone ? 'Tenggat' : 'Deadline'}: ${formatFullDateIndo(task.deadline_date)}`
+              ? `${isDone ? 'Tenggat' : 'Deadline'}: ${formatFullDateIndo(task.deadline_date)}${task.deadline_time ? `, ${task.deadline_time} WIB` : ''}`
               : 'Tanpa batas deadline'}
           </span>
           <span>{getPriorityLabel()}</span>
         </div>
 
         <div className="flex items-center justify-between gap-2 pt-1">
-          {journalsCount > 0 ? (
+          {task.journals_count > 0 ? (
             <span className="text-xs text-light-secondary font-medium flex items-center gap-1">
               <span className="material-symbols-outlined text-body-sm">assignment</span>
-              <span>{journalsCount} jurnal terhubung</span>
+              <span>{task.journals_count} jurnal terhubung</span>
             </span>
           ) : (
             <span className="text-xs text-light-outline">Belum ada jurnal tertaut</span>
           )}
 
-          <button
-            type="button"
-            onClick={() => onRecordProgress(task)}
-            className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low transition-colors"
-          >
-            <span className="material-symbols-outlined text-body-md">edit_note</span>
-            <span>Catat Jurnal</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onRecordProgress(task)}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low transition-colors"
+            >
+              <span className="material-symbols-outlined text-body-md">edit_note</span>
+              <span>Catat Jurnal</span>
+            </button>
+
+            {task.google_event_id && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-light-primary text-light-on-primary text-xs font-bold"
+                title="Sudah tersinkron ke Google Calendar"
+              >
+                <span className="material-symbols-outlined text-body-sm">calendar_month</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </article>

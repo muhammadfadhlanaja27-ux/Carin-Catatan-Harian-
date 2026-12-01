@@ -47,12 +47,14 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 ---
 
 ## 4. Endpoint API Terkait
-- `GET /api/v1/journals?search=&tag=&from=&to=`
+- `GET /api/v1/journals?search=&tag=&from=&to=&page=&per_page=`
 - `GET /api/v1/journals/{id}`
 - `POST /api/v1/journals` (`multipart/form-data`)
 - `POST /api/v1/journals/{id}` (`_method=PUT`, `multipart/form-data`)
 - `DELETE /api/v1/journals/{id}`
 - `DELETE /api/v1/journal-attachments/{id}`
+
+**Catatan Pagination:** Endpoint daftar jurnal mendukung parameter `page` (default `1`) dan `per_page` (default `10`, maksimal `100`). Respons mengandung metadata pagination di `meta` (`current_page`, `per_page`, `total`, `last_page`, `from`, `to`). Mengubah filter, pencarian, atau `per_page` akan mereset halaman ke `1`.
 
 ---
 
@@ -68,3 +70,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 ## 6. Log Perubahan
 - **v1.0:** Spesifikasi awal Form Pencatatan Harian (bagian wajib di depan, bagian opsional *collapsible* untuk kendala/solusi, bukti dokumentasi, dan tag) serta Riwayat Jurnal untuk **Carin**.
 - **v1.1:** Implementasi penuh backend REST API (`/api/v1/journals`, `/api/v1/journal-attachments/{id}`, `/api/v1/tags`), penyimpanan berkas storage, controller & model relation cascade, update via `_method=PUT` (`multipart/form-data`), serta frontend React PWA (`JournalFormPage` dengan accordion opsional tertutup secara default, `JournalHistoryPage` dengan filter pencarian, tag, rentang tanggal, dan modal preview foto).
+- **v1.2:** Penambahan fitur pagination dengan selector `per_page` (default 10, min 1, max 100), metadata respons standar, navigasi halaman, dan auto-reset ke halaman 1 saat filter atau ukuran halaman berubah.

@@ -20,6 +20,12 @@ class JournalController extends Controller
             'tag' => 'nullable|string',
             'from' => 'nullable|date',
             'to' => 'nullable|date',
+            'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|min:1|max:100',
+        ], [
+            'per_page.min' => 'Ukuran halaman minimal 1.',
+            'per_page.max' => 'Ukuran halaman maksimal 100.',
+            'page.min' => 'Nomor halaman minimal 1.',
         ]);
 
         $query = Journal::with([
@@ -54,14 +60,24 @@ class JournalController extends Controller
             $query->whereDate('activity_date', '<=', $validated['to']);
         }
 
-        $journals = $query->orderBy('activity_date', 'desc')
+        $perPage = (int) ($validated['per_page'] ?? 10);
+
+        $paginator = $query->orderBy('activity_date', 'desc')
             ->orderBy('id', 'desc')
-            ->get();
+            ->paginate($perPage);
 
         return response()->json([
             'success' => true,
             'message' => 'Daftar riwayat jurnal berhasil dimuat',
-            'data' => $journals,
+            'data' => $paginator->items(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+                'from' => $paginator->firstItem(),
+                'to' => $paginator->lastItem(),
+            ],
         ]);
     }
 

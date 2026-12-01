@@ -10,7 +10,7 @@ import CalendarHeader from './components/CalendarHeader';
 import CalendarGrid from './components/CalendarGrid';
 import CalendarDetailPanel from './components/CalendarDetailPanel';
 
-export default function CalendarPage({ onNavigateToCreate, onEditJournal }) {
+export default function CalendarPage({ onNavigateToCreate, onEditJournal, onEditTask }) {
   const todayWib = getTodayWibDateString();
   const [currentMonth, setCurrentMonth] = useState(getTodayWibMonthString());
   const [selectedDate, setSelectedDate] = useState(todayWib);
@@ -54,6 +54,10 @@ export default function CalendarPage({ onNavigateToCreate, onEditJournal }) {
   };
 
   const handleSelectDate = (dateStr) => {
+    // Prevent selecting past dates
+    if (dateStr < todayWib) {
+      return;
+    }
     setSelectedDate(dateStr);
     const dateMonth = dateStr.substring(0, 7);
     if (dateMonth !== currentMonth) {
@@ -131,6 +135,7 @@ export default function CalendarPage({ onNavigateToCreate, onEditJournal }) {
             dayData={selectedDayData}
             onCreateJournal={(date) => onNavigateToCreate(null, date)}
             onEditJournal={onEditJournal}
+            onEditTask={onEditTask}
           />
         </section>
       </div>

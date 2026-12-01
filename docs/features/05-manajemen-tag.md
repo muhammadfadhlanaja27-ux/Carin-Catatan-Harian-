@@ -33,7 +33,7 @@ Memberikan kemampuan penuh **Create, Read, Update, dan Delete (CRUD)** untuk **T
 Selaraskan dengan struktur aktual pada `SCHEMA_API.md`:
 - Tabel utama tag (misalnya `tags` dengan kolom `id`, `name`, `slug`, `color`, `created_at`, `updated_at`) dan relasi ke jurnal (misalnya tabel pivot `journal_tag` / `journal_tags`).
 - Operasi standar REST API di bawah `/api/v1`:
-  - `GET /api/v1/tags` — mengambil daftar tag.
+  - `GET /api/v1/tags?page=&per_page=` — mengambil daftar tag (mendukung pagination, default `per_page=10`).
   - `POST /api/v1/tags` — membuat tag baru.
   - `PUT /api/v1/tags/{id}` atau `PATCH /api/v1/tags/{id}` — memperbarui tag.
   - `DELETE /api/v1/tags/{id}` — menghapus tag.
@@ -58,3 +58,4 @@ Selaraskan dengan struktur aktual pada `SCHEMA_API.md`:
 ## 7. Log Perubahan Dokumen
 - **2026-11-30:** Pembuatan spesifikasi awal fitur `05-manajemen-tag.md` untuk menambahkan CRUD Tag ke Carin.
 - **2026-11-30:** Implementasi penuh CRUD Tag (backend Laravel API, feature tests, dan frontend React modal tag manager).
+- **2026-11-30:** Penambahan fitur pagination pada daftar tag dengan pengaturan `per_page` (default 10) dan bypass `all=true` untuk dropdown form.

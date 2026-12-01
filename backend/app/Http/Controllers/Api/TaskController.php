@@ -4,18 +4,33 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Task;
+use App\Services\GoogleCalendarService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class TaskController extends Controller
 {
+    protected $googleCalendarService;
+
+    public function __construct(GoogleCalendarService $googleCalendarService)
+    {
+        $this->googleCalendarService = $googleCalendarService;
+    }
+
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'status' => 'nullable|in:todo,in_progress,done',
             'urgency' => 'nullable|in:urgent,soon,scheduled',
             'search' => 'nullable|string',
+            'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|min:1|max:100',
+            'all' => 'nullable|in:true,false,1,0',
+        ], [
+            'per_page.min' => 'Ukuran halaman minimal 1.',
+            'per_page.max' => 'Ukuran halaman maksimal 100.',
+            'page.min' => 'Nomor halaman minimal 1.',
         ]);
 
         $status = $validated['status'] ?? null;
@@ -38,16 +53,40 @@ class TaskController extends Controller
             });
         }
 
-        $tasks = $query->orderByUrgency($todayWib)->get();
+        $allTasks = $query->orderByUrgency($todayWib)->get();
 
         if ($urgency) {
-            $tasks = $tasks->filter(fn($task) => $task->urgency === $urgency)->values();
+            $allTasks = $allTasks->filter(fn($task) => $task->urgency === $urgency)->values();
         }
+
+        if ($request->boolean('all')) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Daftar tugas berhasil dimuat',
+                'data' => $allTasks,
+            ]);
+        }
+
+        $page = (int) ($validated['page'] ?? 1);
+        $perPage = (int) ($validated['per_page'] ?? 10);
+        $total = $allTasks->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $items = $allTasks->forPage($page, $perPage)->values();
+        $from = $items->isNotEmpty() ? (($page - 1) * $perPage) + 1 : null;
+        $to = $items->isNotEmpty() ? min($total, (($page - 1) * $perPage) + $items->count()) : null;
 
         return response()->json([
             'success' => true,
             'message' => 'Daftar tugas berhasil dimuat',
-            'data' => $tasks,
+            'data' => $items,
+            'meta' => [
+                'current_page' => $page,
+                'per_page' => $perPage,
+                'total' => $total,
+                'last_page' => $lastPage,
+                'from' => $from,
+                'to' => $to,
+            ],
         ]);
     }
 
@@ -57,9 +96,20 @@ class TaskController extends Controller
             'title' => 'required|string|max:200',
             'description' => 'nullable|string',
             'deadline_date' => 'nullable|date',
+            'deadline_time' => 'nullable|date_format:H:i',
             'priority' => 'nullable|in:low,medium,high',
             'status' => 'nullable|in:todo,in_progress,done',
+        ], [
+            'deadline_time.date_format' => 'Format jam deadline harus HH:MM (format 24 jam).',
         ]);
+
+        // Validasi: deadline_time hanya boleh diisi jika deadline_date terisi
+        if (!empty($validated['deadline_time']) && empty($validated['deadline_date'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tanggal deadline harus diisi terlebih dahulu sebelum menentukan jam deadline.',
+            ], 422);
+        }
 
         if (isset($validated['status']) && $validated['status'] === 'done') {
             $validated['completed_at'] = Carbon::now('Asia/Jakarta');
@@ -67,10 +117,23 @@ class TaskController extends Controller
 
         $task = Task::create($validated);
 
+        // Sinkronisasi ke Google Calendar jika terhubung
+        if ($this->googleCalendarService->isConnected()) {
+            try {
+                $eventId = $this->googleCalendarService->createEvent($task->fresh());
+                if ($eventId) {
+                    $task->update(['google_event_id' => $eventId]);
+                }
+            } catch (\Exception $e) {
+                // Log error tapi jangan gagal kan pembuatan tugas
+                \Log::warning('Gagal sinkronisasi tugas ke Google Calendar: ' . $e->getMessage());
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Tugas berhasil dibuat',
-            'data' => $task,
+            'data' => $task->fresh(),
         ], 201);
     }
 
@@ -93,9 +156,20 @@ class TaskController extends Controller
             'title' => 'sometimes|required|string|max:200',
             'description' => 'nullable|string',
             'deadline_date' => 'nullable|date',
+            'deadline_time' => 'nullable|date_format:H:i',
             'priority' => 'sometimes|in:low,medium,high',
             'status' => 'sometimes|in:todo,in_progress,done',
+        ], [
+            'deadline_time.date_format' => 'Format jam deadline harus HH:MM (format 24 jam).',
         ]);
+
+        // Validasi: deadline_time hanya boleh diisi jika deadline_date terisi
+        if (!empty($validated['deadline_time']) && empty($validated['deadline_date']) && !$task->deadline_date) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tanggal deadline harus diisi terlebih dahulu sebelum menentukan jam deadline.',
+            ], 422);
+        }
 
         if (array_key_exists('status', $validated)) {
             if ($validated['status'] === 'done' && $task->status !== 'done') {
@@ -107,6 +181,23 @@ class TaskController extends Controller
 
         $task->update($validated);
 
+        // Sinkronisasi ke Google Calendar jika terhubung
+        if ($this->googleCalendarService->isConnected()) {
+            try {
+                if ($task->google_event_id) {
+                    $this->googleCalendarService->updateEvent($task->fresh());
+                } else {
+                    $eventId = $this->googleCalendarService->createEvent($task->fresh());
+                    if ($eventId) {
+                        $task->update(['google_event_id' => $eventId]);
+                    }
+                }
+            } catch (\Exception $e) {
+                // Log error tapi jangan gagal kan pembaruan tugas
+                \Log::warning('Gagal sinkronisasi tugas ke Google Calendar: ' . $e->getMessage());
+            }
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Tugas berhasil diperbarui',
@@ -117,6 +208,16 @@ class TaskController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $task = Task::findOrFail($id);
+
+        // Hapus event dari Google Calendar jika ada
+        if ($this->googleCalendarService->isConnected() && $task->google_event_id) {
+            try {
+                $this->googleCalendarService->deleteEvent($task->google_event_id);
+            } catch (\Exception $e) {
+                \Log::warning('Gagal menghapus event Google Calendar: ' . $e->getMessage());
+            }
+        }
+
         $task->delete();
 
         return response()->json([

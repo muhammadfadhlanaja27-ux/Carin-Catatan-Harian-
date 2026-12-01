@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { fetchTags, createTag, updateTag, deleteTag } from '../../services/api';
+import Pagination from '../../components/Pagination';
 
 export default function TagManagerModal({ isOpen, onClose, onTagsChanged }) {
   const [tags, setTags] = useState([]);
@@ -9,11 +10,17 @@ export default function TagManagerModal({ isOpen, onClose, onTagsChanged }) {
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const [paginationMeta, setPaginationMeta] = useState(null);
+
   const loadTags = async () => {
     setLoading(true);
     try {
-      const data = await fetchTags();
-      setTags(data);
+      const res = await fetchTags({ page, per_page: perPage });
+      setTags(res.data);
+      setPaginationMeta(res.meta);
     } catch (err) {
       console.error(err);
     } finally {
@@ -28,7 +35,7 @@ export default function TagManagerModal({ isOpen, onClose, onTagsChanged }) {
       setEditingTag(null);
       setError(null);
     }
-  }, [isOpen]);
+  }, [isOpen, page, perPage]);
 
   if (!isOpen) return null;
 
@@ -77,7 +84,11 @@ export default function TagManagerModal({ isOpen, onClose, onTagsChanged }) {
 
     try {
       await deleteTag(tag.id);
-      await loadTags();
+      if (tags.length === 1 && page > 1) {
+        setPage((prev) => Math.max(1, prev - 1));
+      } else {
+        await loadTags();
+      }
       if (onTagsChanged) onTagsChanged();
     } catch (err) {
       alert(err.message || 'Gagal menghapus tag');
@@ -182,6 +193,18 @@ export default function TagManagerModal({ isOpen, onClose, onTagsChanged }) {
             ))
           )}
         </div>
+
+        {paginationMeta && paginationMeta.total > 5 && (
+          <Pagination
+            meta={paginationMeta}
+            onPageChange={setPage}
+            onPerPageChange={(val) => {
+              setPerPage(val);
+              setPage(1);
+            }}
+            perPageOptions={[5, 10, 20]}
+          />
+        )}
 
         <footer className="pt-2 flex justify-end">
           <button 

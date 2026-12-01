@@ -14,18 +14,21 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 
 1. **Header Navigasi Bulan:**
    - Menampilkan bulan dan tahun aktif (dalam bahasa Indonesia, dengan zona waktu `Asia/Jakarta`), tombol navigasi bulan sebelumnya dan berikutnya, serta tombol pintas **"Hari Ini"** untuk kembali ke bulan/tanggal berjalan.
+   - Indikator status integrasi Google Calendar (terhubung/terputus) serta tombol sinkronisasi manual.
 2. **Grid Kalender Bulanan:**
    - Menampilkan hari dalam sepekan (Senin s.d. Minggu) dan tanggal-tanggal pada bulan terpilih.
    - Menyorot tanggal yang sedang dipilih dan tanggal hari ini (`today_wib`).
    - **Indikator Visual pada Tanggal:**
-     - **Sudah ada jurnal (`has_journal = true`):** Ditandai indikator titik/badge yang jelas bahwa catatan jurnal pada tanggal tersebut sudah terisi.
-     - **Ada *deadline* tugas (`deadlines` tidak kosong):** Ditandai indikator titik/badge berbeda atau terpisah agar jadwal *deadline* mudah dikenali.
-     - **Belum terisi jurnal:** Tanggal tanpa indikator jurnal (terutama pada hari kerja / tanggal yang sudah lewat atau sedang berjalan) tampil bersih sehingga mudah terlihat mana yang belum dicatat.
+      - **Sudah ada jurnal (`has_journal = true`):** Ditandai indikator titik/badge yang jelas bahwa catatan jurnal pada tanggal tersebut sudah terisi.
+      - **Ada *deadline* tugas (`deadlines` tidak kosong):** Ditandai indikator titik/badge berbeda atau terpisah agar jadwal *deadline* mudah dikenali.
+      - **Belum terisi jurnal:** Tanggal tanpa indikator jurnal (terutama pada hari kerja / tanggal yang sudah lewat atau sedang berjalan) tampil bersih sehingga mudah terlihat mana yang belum dicatat.
+   - **Validasi Tanggal:** Tanggal yang sudah lewat dari hari ini (`today_wib`) ditampilkan dengan visual *disabled* (abu-abu) dan tidak dapat dipilih/klik.
 3. **Panel / Modal Detail Tanggal Terpilih:**
    - Saat sebuah tanggal diklik, tampilkan ringkasan untuk tanggal tersebut:
-     - Daftar entri jurnal pada tanggal tersebut (judul, tag, dan tautan untuk melihat/mengedit detail).
-     - Daftar tugas dengan `deadline_date` pada tanggal tersebut (judul, status, prioritas).
-     - Tombol pintas **"Buat Jurnal Tanggal Ini"** yang mengarahkan ke form jurnal dengan `activity_date` terisi otomatis sesuai tanggal yang dipilih.
+      - Daftar entri jurnal pada tanggal tersebut (judul, tag, dan tautan untuk melihat/mengedit detail).
+      - Daftar tugas dengan `deadline_date` pada tanggal tersebut (judul, status, prioritas, **jam deadline bila tersedia**).
+      - **Klik pada item tugas membuka form edit tugas** dengan data terisi otomatis (judul, catatan, tanggal deadline, jam deadline, prioritas, status).
+      - Tombol pintas **"Buat Jurnal Tanggal Ini"** yang mengarahkan ke form jurnal dengan `activity_date` terisi otomatis sesuai tanggal yang dipilih.
 
 ---
 
@@ -56,3 +59,5 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 ## 6. Log Perubahan
 - **v1.0:** Spesifikasi awal Kalender Interaktif (navigasi bulan, indikator tanggal terisi jurnal & *deadline* tugas, panel detail tanggal, dan pintas buat jurnal per tanggal) untuk **Carin**.
 - **v1.1:** Implementasi penuh backend REST API (`/api/v1/calendar`), agregasi jurnal dan deadline bulanan WIB, validasi format `YYYY-MM`, serta frontend React PWA (`CalendarPage`, `CalendarHeader`, `CalendarGrid`, `CalendarDetailPanel`) dengan integrasi navigasi hash dan prefill tanggal ke `JournalFormPage`.
+- **v1.2:** Penambahan jam deadline opsional (`deadline_time` format `HH:MM` WIB) pada tugas, integrasi Google Calendar (OAuth 2.0, sinkronisasi event tugas ke Google Calendar), serta penambahan indikator status integrasi dan tombol sinkronisasi manual di header kalender.
+- **v1.3:** Tugas di panel detail kalender bisa diklik untuk diedit (membuka form edit tugas), tanggal yang sudah lewat dinonaktifkan (disabled) di grid kalender dan input tanggal, perbaikan zona waktu Asia/Jakarta pada sinkronisasi Google Calendar, serta penanganan error sinkronisasi yang lebih informatif.

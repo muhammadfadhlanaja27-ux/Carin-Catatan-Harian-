@@ -132,4 +132,41 @@ class TaskManagerTest extends TestCase
         $this->assertNull($journal->task_id);
         $this->assertDatabaseHas('journals', ['id' => $journal->id]);
     }
+
+    public function test_tasks_pagination_and_validation(): void
+    {
+        for ($i = 1; $i <= 12; $i++) {
+            Task::create([
+                'title' => "Tugas Pagination {$i}",
+                'status' => 'todo',
+            ]);
+        }
+
+        // Default pagination: 10 per page
+        $res = $this->getJson('/api/v1/tasks');
+        $res->assertStatus(200)
+            ->assertJsonCount(10, 'data')
+            ->assertJsonPath('meta.per_page', 10)
+            ->assertJsonPath('meta.total', 12)
+            ->assertJsonPath('meta.last_page', 2);
+
+        // Page 2
+        $resPage2 = $this->getJson('/api/v1/tasks?page=2');
+        $resPage2->assertStatus(200)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.from', 11)
+            ->assertJsonPath('meta.to', 12);
+
+        // Page beyond total items
+        $resPageEmpty = $this->getJson('/api/v1/tasks?page=99');
+        $resPageEmpty->assertStatus(200)
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.from', null)
+            ->assertJsonPath('meta.to', null);
+
+        // Out of bound per_page rejected
+        $resInvalid = $this->getJson('/api/v1/tasks?per_page=0');
+        $resInvalid->assertStatus(422)
+            ->assertJsonValidationErrors(['per_page']);
+    }
 }

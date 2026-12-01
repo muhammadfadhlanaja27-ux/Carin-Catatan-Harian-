@@ -7,7 +7,6 @@ export default function TaskFilterBar({
   onUrgencyChange,
   search,
   onSearchChange,
-  onOpenCreateModal,
 }) {
   const statusOptions = [
     { key: 'all', label: 'Semua' },
@@ -39,15 +38,6 @@ export default function TaskFilterBar({
             className="w-full pl-10 pr-4 py-2.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-0"
           />
         </div>
-
-        <button
-          type="button"
-          onClick={onOpenCreateModal}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change shadow-sm shrink-0"
-        >
-          <span className="material-symbols-outlined text-title-md">add</span>
-          <span>Tambah Tugas</span>
-        </button>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">

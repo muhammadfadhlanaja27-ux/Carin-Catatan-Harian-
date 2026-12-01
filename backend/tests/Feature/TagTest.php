@@ -78,4 +78,26 @@ class TagTest extends TestCase
         $this->assertDatabaseMissing('journal_tag', ['tag_id' => $tag->id]);
         $this->assertDatabaseHas('journals', ['id' => $journal->id]);
     }
+
+    public function test_tag_pagination_and_all_bypass(): void
+    {
+        for ($i = 1; $i <= 14; $i++) {
+            Tag::create([
+                'name' => "Tag {$i}",
+                'slug' => "tag-{$i}",
+            ]);
+        }
+
+        // Default pagination: 10 per page
+        $res = $this->getJson('/api/v1/tags');
+        $res->assertStatus(200)
+            ->assertJsonCount(10, 'data')
+            ->assertJsonPath('meta.per_page', 10)
+            ->assertJsonPath('meta.total', 14);
+
+        // Bypass pagination with all=true
+        $resAll = $this->getJson('/api/v1/tags?all=true');
+        $resAll->assertStatus(200)
+            ->assertJsonCount(14, 'data');
+    }
 }

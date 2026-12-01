@@ -4,6 +4,7 @@ import JournalFilterBar from './components/JournalFilterBar';
 import JournalCard from './components/JournalCard';
 import TaskListView from '../tasks/TaskListView';
 import TagManagerModal from '../tags/TagManagerModal';
+import Pagination from '../../components/Pagination';
 
 export default function JournalHistoryPage({
   initialSubtab = 'jurnal',
@@ -25,16 +26,22 @@ export default function JournalHistoryPage({
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
 
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const [paginationMeta, setPaginationMeta] = useState(null);
+
   const loadData = async () => {
     setLoading(true);
     setError(null);
     try {
-      const [journalList, tagList] = await Promise.all([
-        fetchJournals({ search, tag: activeTag, from, to }),
-        fetchTags(),
+      const [journalRes, tagRes] = await Promise.all([
+        fetchJournals({ search, tag: activeTag, from, to, page, per_page: perPage }),
+        fetchTags({ all: true }),
       ]);
-      setJournals(journalList);
-      setTags(tagList);
+      setJournals(journalRes.data);
+      setPaginationMeta(journalRes.meta);
+      setTags(tagRes.data);
     } catch (err) {
       console.error(err);
       setError(err.message || 'Gagal memuat riwayat jurnal');
@@ -50,18 +57,47 @@ export default function JournalHistoryPage({
       }, 250);
       return () => clearTimeout(timer);
     }
-  }, [subtab, search, activeTag, from, to]);
+  }, [subtab, search, activeTag, from, to, page, perPage]);
 
   const handleDeleteJournal = async (journal) => {
     if (!window.confirm(`Hapus jurnal "${journal.title}"?`)) return;
 
     try {
       await deleteJournal(journal.id);
-      setJournals((prev) => prev.filter((j) => j.id !== journal.id));
       showToast('Jurnal harian berhasil dihapus');
+      if (journals.length === 1 && page > 1) {
+        setPage((prev) => Math.max(1, prev - 1));
+      } else {
+        loadData();
+      }
     } catch (err) {
       alert(err.message || 'Gagal menghapus jurnal');
     }
+  };
+
+  const handleSearchChange = (val) => {
+    setSearch(val);
+    setPage(1);
+  };
+
+  const handleTagChange = (val) => {
+    setActiveTag(val);
+    setPage(1);
+  };
+
+  const handleFromChange = (val) => {
+    setFrom(val);
+    setPage(1);
+  };
+
+  const handleToChange = (val) => {
+    setTo(val);
+    setPage(1);
+  };
+
+  const handlePerPageChange = (val) => {
+    setPerPage(val);
+    setPage(1);
   };
 
   const handleResetFilters = () => {
@@ -69,6 +105,7 @@ export default function JournalHistoryPage({
     setActiveTag('all');
     setFrom('');
     setTo('');
+    setPage(1);
   };
 
   return (
@@ -125,14 +162,14 @@ export default function JournalHistoryPage({
           {/* Filter Bar */}
           <JournalFilterBar
             search={search}
-            onSearchChange={setSearch}
+            onSearchChange={handleSearchChange}
             activeTag={activeTag}
-            onTagChange={setActiveTag}
+            onTagChange={handleTagChange}
             tags={tags}
             from={from}
-            onFromChange={setFrom}
+            onFromChange={handleFromChange}
             to={to}
-            onToChange={setTo}
+            onToChange={handleToChange}
             onResetFilters={handleResetFilters}
             onManageTags={() => setTagModalOpen(true)}
           />
@@ -177,16 +214,24 @@ export default function JournalHistoryPage({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
-              {journals.map((journal) => (
-                <JournalCard
-                  key={journal.id}
-                  journal={journal}
-                  onEdit={onEditJournal}
-                  onDelete={handleDeleteJournal}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+                {journals.map((journal) => (
+                  <JournalCard
+                    key={journal.id}
+                    journal={journal}
+                    onEdit={onEditJournal}
+                    onDelete={handleDeleteJournal}
+                  />
+                ))}
+              </div>
+
+              <Pagination
+                meta={paginationMeta}
+                onPageChange={setPage}
+                onPerPageChange={handlePerPageChange}
+              />
+            </>
           )}
         </section>
       )}

@@ -9,6 +9,7 @@ import {
 import TaskFilterBar from './TaskFilterBar';
 import TaskCardFull from './TaskCardFull';
 import TaskFormModal from './TaskFormModal';
+import Pagination from '../../components/Pagination';
 
 export default function TaskListView({ onRecordProgress, showToast }) {
   const [tasks, setTasks] = useState([]);
@@ -20,6 +21,11 @@ export default function TaskListView({ onRecordProgress, showToast }) {
   const [urgency, setUrgency] = useState('all');
   const [search, setSearch] = useState('');
 
+  // Pagination
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const [paginationMeta, setPaginationMeta] = useState(null);
+
   // Modal
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -28,8 +34,9 @@ export default function TaskListView({ onRecordProgress, showToast }) {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchTasks({ status, urgency, search });
-      setTasks(data);
+      const res = await fetchTasks({ status, urgency, search, page, per_page: perPage });
+      setTasks(res.data);
+      setPaginationMeta(res.meta);
     } catch (err) {
       console.error(err);
       setError(err.message || 'Gagal memuat tugas');
@@ -43,7 +50,27 @@ export default function TaskListView({ onRecordProgress, showToast }) {
       loadTasks();
     }, 250);
     return () => clearTimeout(timer);
-  }, [status, urgency, search]);
+  }, [status, urgency, search, page, perPage]);
+
+  const handleStatusChange = (val) => {
+    setStatus(val);
+    setPage(1);
+  };
+
+  const handleUrgencyChange = (val) => {
+    setUrgency(val);
+    setPage(1);
+  };
+
+  const handleSearchChange = (val) => {
+    setSearch(val);
+    setPage(1);
+  };
+
+  const handlePerPageChange = (val) => {
+    setPerPage(val);
+    setPage(1);
+  };
 
   const handleToggleStatus = async (task) => {
     const nextStatus = task.status === 'done' ? 'todo' : 'done';
@@ -66,11 +93,6 @@ export default function TaskListView({ onRecordProgress, showToast }) {
       showToast('Gagal mengubah status tugas');
       loadTasks();
     }
-  };
-
-  const handleOpenCreate = () => {
-    setEditingTask(null);
-    setModalOpen(true);
   };
 
   const handleOpenEdit = (task) => {
@@ -96,8 +118,12 @@ export default function TaskListView({ onRecordProgress, showToast }) {
 
     try {
       await deleteTask(task.id);
-      setTasks((prev) => prev.filter((t) => t.id !== task.id));
       showToast('Tugas berhasil dihapus');
+      if (tasks.length === 1 && page > 1) {
+        setPage((prev) => Math.max(1, prev - 1));
+      } else {
+        loadTasks();
+      }
     } catch (err) {
       alert(err.message || 'Gagal menghapus tugas');
     }
@@ -107,12 +133,11 @@ export default function TaskListView({ onRecordProgress, showToast }) {
     <div className="flex flex-col gap-gutter-md">
       <TaskFilterBar
         status={status}
-        onStatusChange={setStatus}
+        onStatusChange={handleStatusChange}
         urgency={urgency}
-        onUrgencyChange={setUrgency}
+        onUrgencyChange={handleUrgencyChange}
         search={search}
-        onSearchChange={setSearch}
-        onOpenCreateModal={handleOpenCreate}
+        onSearchChange={handleSearchChange}
       />
 
       {loading ? (
@@ -140,30 +165,30 @@ export default function TaskListView({ onRecordProgress, showToast }) {
           <p className="font-body text-body-sm text-light-on-surface-variant">
             {search || status !== 'all' || urgency !== 'all'
               ? 'Tidak ada tugas yang sesuai dengan kriteria filter.'
-              : 'Belum ada tugas yang dibuat. Tambahkan tugas baru untuk mulai memantau deadline.'}
+              : 'Belum ada tugas yang dibuat. Gunakan tombol (+) di pojok kanan bawah untuk menambah tugas baru.'}
           </p>
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
-          >
-            <span className="material-symbols-outlined text-body-md">add</span>
-            <span>Tambah Tugas Pertama</span>
-          </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
-          {tasks.map((task) => (
-            <TaskCardFull
-              key={task.id}
-              task={task}
-              onToggleStatus={handleToggleStatus}
-              onEdit={handleOpenEdit}
-              onDelete={handleDeleteTask}
-              onRecordProgress={onRecordProgress}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+            {tasks.map((task) => (
+              <TaskCardFull
+                key={task.id}
+                task={task}
+                onToggleStatus={handleToggleStatus}
+                onEdit={handleOpenEdit}
+                onDelete={handleDeleteTask}
+                onRecordProgress={onRecordProgress}
+              />
+            ))}
+          </div>
+
+          <Pagination
+            meta={paginationMeta}
+            onPageChange={setPage}
+            onPerPageChange={handlePerPageChange}
+          />
+        </>
       )}
 
       <TaskFormModal

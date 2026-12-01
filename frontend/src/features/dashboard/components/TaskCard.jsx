@@ -26,6 +26,7 @@ export default function TaskCard({ task, onToggleDone, onRecordProgress }) {
   };
 
   const badge = getUrgencyBadge();
+  const isGoogleSynced = !!task.google_event_id;
 
   return (
     <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex items-start justify-between gap-gutter-md transition-all duration-state-change hover:border-light-outline">
@@ -56,7 +57,7 @@ export default function TaskCard({ task, onToggleDone, onRecordProgress }) {
 
           <p className="font-body text-body-sm text-light-on-surface-variant truncate">
             {task.deadline_date
-              ? `Tenggat ${formatFullDateIndo(task.deadline_date)}`
+              ? `Tenggat ${formatFullDateIndo(task.deadline_date)}${task.deadline_time ? `, ${task.deadline_time} WIB` : ''}`
               : 'Tanpa batas deadline'}
             {task.priority ? ` · Prioritas ${task.priority.toUpperCase()}` : ''}
           </p>
@@ -68,6 +69,12 @@ export default function TaskCard({ task, onToggleDone, onRecordProgress }) {
             >
               <span>{badge.text}</span>
             </span>
+
+            {isGoogleSynced && (
+              <span className="px-2 py-1 rounded-full bg-light-primary text-light-on-primary text-[10px] font-bold">
+                Google Cal
+              </span>
+            )}
 
             <button
               type="button"

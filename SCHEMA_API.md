@@ -18,9 +18,26 @@ Menyimpan daftar tugas PKL, tanggal deadline, prioritas, dan status pengerjaan.
 | `title` | `VARCHAR(200)` | Wajib | Judul tugas |
 | `description` | `TEXT` | Opsional (`NULL`) | Catatan atau detail singkat tugas |
 | `deadline_date` | `DATE` | Opsional (`NULL`) | Tanggal batas waktu tugas |
+| `deadline_time` | `TIME` | Opsional (`NULL`) | Jam deadline opsional (`HH:MM` WIB). Hanya boleh diisi jika `deadline_date` terisi. |
 | `priority` | `ENUM('low','medium','high')` | Wajib | Tingkat prioritas tugas. Default: `medium` |
 | `status` | `ENUM('todo','in_progress','done')` | Wajib | Status tugas. Default: `todo` |
+| `google_event_id` | `VARCHAR(255)` | Opsional (`NULL`) | ID event Google Calendar yang terhubung dengan tugas ini |
 | `completed_at` | `TIMESTAMP` | Opsional (`NULL`) | Waktu saat tugas diselesaikan (`status = 'done'`) |
+| `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
+| `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
+
+### 1.5. Tabel `google_tokens` (Token Integrasi Google Calendar)
+
+Menyimpan kredensial OAuth 2.0 Google Calendar untuk sinkronisasi event tugas.
+
+| Kolom | Tipe Data | Wajib / Opsional | Keterangan |
+|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` (PK) | Wajib | Primary key auto-increment |
+| `access_token` | `TEXT` | Wajib | Access token Google OAuth |
+| `refresh_token` | `TEXT` | Wajib | Refresh token Google OAuth |
+| `expires_at` | `TIMESTAMP` | Wajib | Waktu kedaluwarsa access token |
+| `calendar_id` | `VARCHAR(255)` | Wajib | ID kalender Google (default: `primary`) |
+| `email` | `VARCHAR(255)` | Opsional (`NULL`) | Email akun Google yang terhubung |
 | `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
 | `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
 
@@ -151,7 +168,8 @@ Seluruh endpoint menggunakan format respons JSON berikut:
 {
   "success": true,
   "message": "Pesan status",
-  "data": {}
+  "data": {},
+  "meta": {}
 }
 ```
 
@@ -159,6 +177,48 @@ Keterangan:
 - `success`: Status keberhasilan permintaan (`true` atau `false`).
 - `message`: Pesan informasi dari server.
 - `data`: Data hasil permintaan atau objek respons.
+- `meta`: Metadata tambahan (misalnya pagination pada endpoint daftar).
+
+---
+
+### 3.1.1. Standar Pagination (Endpoint Daftar)
+
+Semua endpoint yang mengembalikan daftar (list) mendukung pagination dengan parameter query berikut:
+
+| Parameter | Tipe | Wajib | Default | Keterangan |
+|---|---|---|---|---|
+| `page` | `integer` | Tidak | `1` | Nomor halaman (minimal `1`). |
+| `per_page` | `integer` | Tidak | `10` | Jumlah item per halaman (minimal `1`, maksimal `100`). |
+
+**Aturan Validasi:**
+- Nilai `per_page` di luar rentang `1–100` ditolak dengan status `422` (Unprocessable Entity) dan pesan validasi yang jelas.
+- Mengubah nilai `per_page` atau mengubah filter/periode/pencarian **wajib mereset** posisi halaman ke `page = 1`.
+
+**Format Metadata Pagination pada Respons:**
+
+```json
+{
+  "success": true,
+  "message": "Daftar berhasil dimuat",
+  "data": [...],
+  "meta": {
+    "current_page": 1,
+    "per_page": 10,
+    "total": 42,
+    "last_page": 5,
+    "from": 1,
+    "to": 10
+  }
+}
+```
+
+Keterangan:
+- `current_page`: Halaman yang sedang ditampilkan.
+- `per_page`: Jumlah item per halaman yang diterapkan.
+- `total`: Total seluruh data (tanpa filter pagination).
+- `last_page`: Nomor halaman terakhir.
+- `from`: Indeks data pertama pada halaman ini (1-based).
+- `to`: Indeks data terakhir pada halaman ini (1-based).
 
 ### 3.2. Dashboard dan Rekap
 
@@ -211,10 +271,14 @@ Parameter query:
 | `tag` | `string` | Filter berdasarkan tag |
 | `from` | `date` | Filter tanggal mulai |
 | `to` | `date` | Filter tanggal akhir |
+| `page` | `integer` | Nomor halaman (default `1`, minimal `1`). |
+| `per_page` | `integer` | Jumlah item per halaman (default `10`, min `1`, max `100`). |
 
 Urutan data:
 - `activity_date DESC`
 - `id DESC`
+
+Respons mengandung `meta` pagination (lihat **Standar Pagination**).
 
 **GET `/api/v1/journals/{id}`**
 
@@ -287,11 +351,20 @@ Ketentuan:
 
 Mengambil daftar tag beserta jumlah jurnal yang terhubung.
 
+Parameter query:
+
+| Parameter | Tipe | Keterangan |
+|---|---|---|
+| `page` | `integer` | Nomor halaman (default `1`, minimal `1`). |
+| `per_page` | `integer` | Jumlah item per halaman (default `10`, min `1`, max `100`). |
+
 Data yang dikembalikan:
 - `id`: ID tag.
 - `name`: Nama tag.
 - `slug`: Slug tag.
 - `journals_count`: Jumlah jurnal yang menggunakan tag ini.
+
+Respons mengandung `meta` pagination (lihat **Standar Pagination**).
 
 **POST `/api/v1/tags`**
 
@@ -347,6 +420,9 @@ Parameter query:
 |---|---|---|
 | `status` | `string` | Filter berdasarkan status: `todo`, `in_progress`, atau `done` |
 | `urgency` | `string` | Filter berdasarkan urgensi: `urgent`, `soon`, atau `scheduled` |
+| `search` | `string` | Pencarian berdasarkan judul atau deskripsi tugas |
+| `page` | `integer` | Nomor halaman (default `1`, minimal `1`). |
+| `per_page` | `integer` | Jumlah item per halaman (default `10`, min `1`, max `100`). |
 
 Data yang dikembalikan:
 - Informasi tugas.
@@ -354,6 +430,8 @@ Data yang dikembalikan:
 - Prioritas.
 - Status pengerjaan.
 - `journals_count`: Jumlah jurnal yang terhubung dengan tugas.
+
+Respons mengandung `meta` pagination (lihat **Standar Pagination**).
 
 **POST `/api/v1/tasks`**
 
@@ -390,6 +468,66 @@ Ketentuan:
 
 ---
 
+### 3.6. Integrasi Google Calendar (`google`)
+
+**GET `/api/v1/google/status`**
+
+Memeriksa status koneksi Google Calendar.
+
+Parameter query: Tidak ada.
+
+Data yang dikembalikan:
+- `connected`: Boolean, apakah Google Calendar sudah terhubung.
+- `email`: Email akun Google yang terhubung (jika `connected: true`).
+- `calendar_id`: ID kalender Google yang digunakan.
+- `error`: String (opsional), pesan error jika koneksi gagal (misal: token expired, refresh token tidak tersedia, gagal refresh).
+
+**GET `/api/v1/google/auth`**
+
+Mendapatkan URL otorisasi Google OAuth 2.0 untuk memulai alur koneksi.
+
+Parameter query: Tidak ada.
+
+Data yang dikembalikan:
+- `auth_url`: URL lengkap untuk mengarahkan pengguna ke halaman persetujuan Google OAuth 2.0 (dengan parameter `access_type=offline` dan `prompt=consent`).
+
+**GET `/api/v1/google/callback`**
+
+Endpoint callback Google OAuth 2.0 setelah pengguna memberikan persetujuan.
+
+Parameter query:
+- `code` (string, wajib): Authorization code dari Google.
+- `state` (string, opsional): State parameter untuk keamanan CSRF.
+
+Respons:
+- Redirect ke frontend (`{FRONTEND_URL}/#kalender?google_connected=true`) setelah menyimpan token ke database.
+- `FRONTEND_URL` diambil dari konfigurasi `services.google.frontend_url` (default: `http://localhost:5173`).
+- Jika gagal, redirect ke `{FRONTEND_URL}/#kalender?google_error={message}`.
+
+**POST `/api/v1/google/disconnect`**
+
+Memutus koneksi Google Calendar dan menghapus token yang tersimpan.
+
+Parameter query: Tidak ada.
+
+Data yang dikembalikan:
+- Pesan konfirmasi pemutusan koneksi.
+
+**POST `/api/v1/google/sync-all`**
+
+Sinkronisasi manual seluruh tugas aktif yang belum memiliki `google_event_id` ke Google Calendar.
+
+Parameter query: Tidak ada.
+
+Data yang dikembalikan:
+- `success`: Jumlah tugas yang berhasil disinkronkan.
+- `failed`: Jumlah tugas yang gagal disinkronkan.
+- `errors`: Array of objects dengan `task_id`, `task_title`, `error` untuk setiap tugas yang gagal.
+
+---
+
+---
+
 ## 4. Relasi Antar Tabel
 
 Struktur relasi database Carin:
@@ -410,6 +548,12 @@ journals
   | N : N
   |
 tags
+
+google_tokens
+  |
+  | 1 : 1 (referensi)
+  |
+tasks
 ```
 
 Keterangan relasi:
@@ -419,6 +563,7 @@ Keterangan relasi:
 | `tasks` → `journals` | One-to-Many | `ON DELETE SET NULL` |
 | `journals` → `journal_attachments` | One-to-Many | `ON DELETE CASCADE` |
 | `journals` ↔ `tags` | Many-to-Many | `ON DELETE CASCADE` pada kedua foreign key pivot |
+| `tasks` → `google_tokens` | Many-to-One (referensi) | Tidak ada cascade (token independen) |
 
 ---
 
@@ -427,3 +572,6 @@ Keterangan relasi:
 | Versi | Perubahan |
 |---|---|
 | `v1.0` | Pembuatan skema database `db_carin`, meliputi tabel `tasks`, `journals`, `journal_attachments`, `tags`, dan `journal_tag`. Menentukan aturan prioritas deadline, rentang waktu rekap WIB, serta kontrak endpoint REST API `/api/v1`. |
+| `v1.1` | Penambahan kontrak CRUD Tag (`/api/v1/tags`) dan endpoint kalender (`/api/v1/calendar`). |
+| `v1.2` | Penambahan standarisasi pagination pada seluruh endpoint daftar (`page`, `per_page` default `10`, max `100`), metadata pagination respons (`meta`), dan aturan reset halaman ke 1 saat parameter filter berubah. |
+| `v1.3` | Penambahan kolom `deadline_time` (opsional) dan `google_event_id` pada tabel `tasks`, tabel `google_tokens` untuk integrasi Google Calendar, endpoint `/api/v1/google/*` untuk OAuth 2.0 & sinkronisasi event, serta kolom `deadline_time` opsional (`HH:MM` WIB) pada tugas. |

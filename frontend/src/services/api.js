@@ -19,18 +19,24 @@ export function getExportUrl(period = 'weekly', date = null) {
   return `${API_BASE}/recaps/export?${params.toString()}`;
 }
 
-export async function fetchTasks({ status = '', urgency = '', search = '' } = {}) {
+export async function fetchTasks({ status = '', urgency = '', search = '', page = 1, per_page = 10, all = false } = {}) {
   const params = new URLSearchParams();
   if (status && status !== 'all') params.append('status', status);
   if (urgency && urgency !== 'all') params.append('urgency', urgency);
   if (search) params.append('search', search);
+  if (all) {
+    params.append('all', 'true');
+  } else {
+    if (page) params.append('page', page);
+    if (per_page) params.append('per_page', per_page);
+  }
 
   const res = await fetch(`${API_BASE}/tasks?${params.toString()}`);
   if (!res.ok) {
     throw new Error('Gagal memuat daftar tugas');
   }
   const json = await res.json();
-  return json.data;
+  return { data: json.data, meta: json.meta };
 }
 
 export async function fetchTask(id) {
@@ -91,7 +97,7 @@ export async function deleteTask(id) {
 }
 
 export async function fetchActiveTasks() {
-  const res = await fetch(`${API_BASE}/tasks`);
+  const res = await fetch(`${API_BASE}/tasks?all=true`);
   if (!res.ok) {
     throw new Error('Gagal memuat daftar tugas');
   }
@@ -104,19 +110,21 @@ export async function updateTaskStatus(taskId, status) {
 }
 
 // Jurnal Harian Endpoints
-export async function fetchJournals({ search = '', tag = '', from = '', to = '' } = {}) {
+export async function fetchJournals({ search = '', tag = '', from = '', to = '', page = 1, per_page = 10 } = {}) {
   const params = new URLSearchParams();
   if (search) params.append('search', search);
   if (tag && tag !== 'all') params.append('tag', tag);
   if (from) params.append('from', from);
   if (to) params.append('to', to);
+  if (page) params.append('page', page);
+  if (per_page) params.append('per_page', per_page);
 
   const res = await fetch(`${API_BASE}/journals?${params.toString()}`);
   if (!res.ok) {
     throw new Error('Gagal memuat riwayat jurnal');
   }
   const json = await res.json();
-  return json.data;
+  return { data: json.data, meta: json.meta };
 }
 
 export async function fetchJournal(id) {
@@ -185,13 +193,21 @@ export async function deleteJournalAttachment(attachmentId) {
   return json.data;
 }
 
-export async function fetchTags() {
-  const res = await fetch(`${API_BASE}/tags`);
+export async function fetchTags({ page = 1, per_page = 10, all = false } = {}) {
+  const params = new URLSearchParams();
+  if (all) {
+    params.append('all', 'true');
+  } else {
+    if (page) params.append('page', page);
+    if (per_page) params.append('per_page', per_page);
+  }
+
+  const res = await fetch(`${API_BASE}/tags?${params.toString()}`);
   if (!res.ok) {
     throw new Error('Gagal memuat daftar tag');
   }
   const json = await res.json();
-  return json.data;
+  return { data: json.data, meta: json.meta };
 }
 
 export async function createTag(name) {
@@ -250,6 +266,47 @@ export async function fetchCalendarData(month = null) {
   const res = await fetch(`${API_BASE}/calendar?${params.toString()}`);
   if (!res.ok) {
     throw new Error('Gagal memuat data kalender');
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+// Google Calendar Integration
+export async function fetchGoogleCalendarStatus() {
+  const res = await fetch(`${API_BASE}/google/status`);
+  if (!res.ok) {
+    throw new Error('Gagal memuat status Google Calendar');
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+export async function fetchGoogleAuthUrl() {
+  const res = await fetch(`${API_BASE}/google/auth`);
+  if (!res.ok) {
+    throw new Error('Gagal memuat URL otorisasi Google');
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+export async function disconnectGoogleCalendar() {
+  const res = await fetch(`${API_BASE}/google/disconnect`, {
+    method: 'POST',
+  });
+  if (!res.ok) {
+    throw new Error('Gagal memutus koneksi Google Calendar');
+  }
+  const json = await res.json();
+  return json.data;
+}
+
+export async function syncAllToGoogleCalendar() {
+  const res = await fetch(`${API_BASE}/google/sync-all`, {
+    method: 'POST',
+  });
+  if (!res.ok) {
+    throw new Error('Gagal sinkronisasi ke Google Calendar');
   }
   const json = await res.json();
   return json.data;

@@ -4,6 +4,9 @@ import DashboardPage from './features/dashboard/DashboardPage';
 import JournalHistoryPage from './features/journals/JournalHistoryPage';
 import JournalFormPage from './features/journals/JournalFormPage';
 import CalendarPage from './features/calendar/CalendarPage';
+import TaskFormModal from './features/tasks/TaskFormModal';
+import JournalFormModal from './features/journals/JournalFormModal';
+import { createTask, updateTask } from './services/api';
 
 function parseHash() {
   const hash = window.location.hash.replace(/^#/, '');
@@ -23,6 +26,11 @@ function parseHash() {
 export default function App() {
   const [routeInfo, setRouteInfo] = useState(parseHash());
   const [toastMessage, setToastMessage] = useState(null);
+  const [isGlobalTaskModalOpen, setIsGlobalTaskModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState(null);
+  const [initialJournalActivityDate, setInitialJournalActivityDate] = useState(null);
+  const [initialJournalTaskId, setInitialJournalTaskId] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -39,21 +47,57 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  // Handle Google OAuth callback parameters
+  useEffect(() => {
+    const params = routeInfo.params;
+    if (params.google_connected === 'true') {
+      showToast('Google Calendar berhasil terhubung');
+      // Clear the parameter by navigating without it
+      navigateTo('kalender');
+    } else if (params.google_error) {
+      showToast(`Google Calendar error: ${params.google_error}`);
+      navigateTo('kalender');
+    }
+  }, [routeInfo.params]);
+
   const navigateTo = (route, params = {}) => {
     const query = new URLSearchParams(params).toString();
     const hash = query ? `#${route}?${query}` : `#${route}`;
     window.location.hash = hash;
   };
 
-  const handleOpenQuickAdd = (taskId = null, activityDate = null) => {
-    navigateTo('catat-jurnal', {
-      ...(taskId ? { task_id: taskId } : {}),
-      ...(activityDate ? { activity_date: activityDate } : {}),
-    });
+  const handleOpenCreateJournal = (activityDate = null, taskId = null) => {
+    setInitialJournalActivityDate(activityDate);
+    setInitialJournalTaskId(taskId);
+    setEditingJournal(null);
+    setIsJournalModalOpen(true);
+  };
+
+  const handleOpenCreateTask = () => {
+    setEditingTask(null);
+    setIsGlobalTaskModalOpen(true);
+  };
+
+  const handleSaveGlobalTask = async (payload) => {
+    await createTask(payload);
+    showToast('Tugas baru berhasil dibuat');
+    setRefreshKey((k) => k + 1);
+  };
+
+  const handleSaveGlobalTaskEdit = async (payload, taskId) => {
+    await updateTask(taskId, payload);
+    showToast('Tugas berhasil diperbarui');
+    setRefreshKey((k) => k + 1);
   };
 
   const handleEditJournal = (journal) => {
-    navigateTo('catat-jurnal', { id: journal.id });
+    setEditingJournal(journal);
+    setIsJournalModalOpen(true);
+  };
+
+  const handleEditTask = (task) => {
+    setEditingTask(task);
+    setIsGlobalTaskModalOpen(true);
   };
 
   const handleJournalSaved = (successMsg) => {
@@ -61,57 +105,70 @@ export default function App() {
     navigateTo('jurnal-tugas');
   };
 
-  const handleCancelForm = () => {
-    if (window.history.length > 1) {
-      window.history.back();
-    } else {
-      navigateTo('dashboard');
-    }
+  const handleJournalCancelled = () => {
+    setIsJournalModalOpen(false);
+    setEditingJournal(null);
   };
 
   const route = routeInfo.route;
   const params = routeInfo.params;
 
   return (
-    <AppLayout
-      currentRoute={route}
-      onNavigate={(r) => navigateTo(r)}
-      toastMessage={toastMessage}
-      onOpenQuickAdd={() => handleOpenQuickAdd(null)}
-    >
-      {route === 'dashboard' && (
-        <DashboardPage
-          onNavigateToCreate={(taskId) => handleOpenQuickAdd(taskId)}
-          onNavigateToHistory={() => navigateTo('jurnal-tugas')}
-          showToast={showToast}
-        />
-      )}
+    <>
+      <AppLayout
+        currentRoute={route}
+        onNavigate={(r) => navigateTo(r)}
+        toastMessage={toastMessage}
+        onOpenQuickAdd={() => handleOpenQuickAdd(null)}
+        onOpenCreateTask={handleOpenCreateTask}
+      >
+        {route === 'dashboard' && (
+          <DashboardPage
+            key={refreshKey}
+            onNavigateToCreate={(taskId) => handleOpenQuickAdd(taskId)}
+            onNavigateToHistory={() => navigateTo('jurnal-tugas')}
+            showToast={showToast}
+          />
+        )}
 
-      {route === 'jurnal-tugas' && (
-        <JournalHistoryPage
-          initialSubtab={params.tab || 'jurnal'}
-          onNavigateToCreate={(taskId) => handleOpenQuickAdd(taskId)}
-          onEditJournal={handleEditJournal}
-          showToast={showToast}
-        />
-      )}
+{route === 'jurnal-tugas' && (
+          <JournalHistoryPage
+            key={refreshKey}
+            initialSubtab={params.tab || 'jurnal'}
+            onNavigateToCreate={(taskId) => handleOpenQuickAdd(taskId)}
+            onEditJournal={handleEditJournal}
+            showToast={showToast}
+          />
+        )}
 
-      {route === 'catat-jurnal' && (
-        <JournalFormPage
-          journalId={params.id}
-          initialTaskId={params.task_id}
-          initialActivityDate={params.activity_date}
-          onSaved={handleJournalSaved}
-          onCancel={handleCancelForm}
-        />
-      )}
+        {route === 'kalender' && (
+          <CalendarPage
+            key={refreshKey}
+            onNavigateToCreate={(taskId, date) => handleOpenQuickAdd(taskId, date)}
+            onEditJournal={handleEditJournal}
+            onEditTask={handleEditTask}
+          />
+        )}
+      </AppLayout>
 
-      {route === 'kalender' && (
-        <CalendarPage
-          onNavigateToCreate={(taskId, date) => handleOpenQuickAdd(taskId, date)}
-          onEditJournal={handleEditJournal}
-        />
-      )}
-    </AppLayout>
+      <TaskFormModal
+        isOpen={isGlobalTaskModalOpen}
+        task={editingTask}
+        onClose={() => {
+          setIsGlobalTaskModalOpen(false);
+          setEditingTask(null);
+        }}
+        onSave={editingTask ? handleSaveGlobalTaskEdit : handleSaveGlobalTask}
+      />
+
+      <JournalFormModal
+        isOpen={isJournalModalOpen}
+        journalId={editingJournal?.id}
+        initialTaskId={initialJournalTaskId}
+        initialActivityDate={initialJournalActivityDate}
+        onSaved={handleJournalSaved}
+        onCancel={handleJournalCancelled}
+      />
+    </>
   );
 }

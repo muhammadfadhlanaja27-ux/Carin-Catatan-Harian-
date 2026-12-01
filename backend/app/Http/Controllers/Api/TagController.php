@@ -11,14 +11,43 @@ use Illuminate\Validation\Rule;
 
 class TagController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $tags = Tag::withCount('journals')->orderBy('name', 'asc')->get();
+        $validated = $request->validate([
+            'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|min:1|max:100',
+            'all' => 'nullable|in:true,false,1,0',
+        ], [
+            'per_page.min' => 'Ukuran halaman minimal 1.',
+            'per_page.max' => 'Ukuran halaman maksimal 100.',
+            'page.min' => 'Nomor halaman minimal 1.',
+        ]);
+
+        $query = Tag::withCount('journals')->orderBy('name', 'asc');
+
+        if ($request->boolean('all')) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Daftar tag berhasil dimuat',
+                'data' => $query->get(),
+            ]);
+        }
+
+        $perPage = (int) ($validated['per_page'] ?? 10);
+        $paginator = $query->paginate($perPage);
 
         return response()->json([
             'success' => true,
             'message' => 'Daftar tag berhasil dimuat',
-            'data' => $tags,
+            'data' => $paginator->items(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+                'from' => $paginator->firstItem(),
+                'to' => $paginator->lastItem(),
+            ],
         ]);
     }
 

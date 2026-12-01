@@ -6,6 +6,7 @@ export default function CalendarDetailPanel({
   dayData,
   onCreateJournal,
   onEditJournal,
+  onEditTask,
 }) {
   const journals = dayData?.journals || [];
   const deadlines = dayData?.deadlines || [];
@@ -63,7 +64,8 @@ export default function CalendarDetailPanel({
         {deadlines.map((task) => (
           <div
             key={task.id}
-            className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1"
+            onClick={() => onEditTask?.(task)}
+            className="cursor-pointer bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1 transition-all duration-state-change hover:border-light-outline"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-label text-label-sm text-on-urgent-container bg-urgent-container px-2.5 py-0.5 rounded-full">
@@ -81,6 +83,9 @@ export default function CalendarDetailPanel({
                 {task.description}
               </p>
             )}
+            <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
+              {task.deadline_time ? `${task.deadline_time} WIB` : 'Sepanjang hari'}
+            </p>
           </div>
         ))}
 
