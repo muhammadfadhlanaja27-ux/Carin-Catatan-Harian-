@@ -11,6 +11,7 @@ import { getTodayWibDateString } from '../../utils/date';
 
 export default function JournalFormModal({ journalId, initialTaskId, initialActivityDate, onSaved, onCancel, isOpen, onClose }) {
   const isEdit = Boolean(journalId);
+  const handleClose = onClose || onCancel;
 
   // Mandatory fields
   const [activityDate, setActivityDate] = useState(initialActivityDate || getTodayWibDateString());
@@ -39,18 +40,8 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
 
   // Tasks for dropdown
   const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
-
-  const todayWib = getTodayWibDateString();
-
-  // Clear deadlineTime when deadlineDate changes to a past date
-  useEffect(() => {
-    if (activityDate && activityDate < getTodayWibDateString()) {
-      // We don't have deadline time for journals, so skip
-    }
-  }, []);
 
   useEffect(() => {
     // Load active tasks & tags
@@ -73,7 +64,6 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
     // If edit mode, load existing journal data
     if (isEdit && journalId) {
       async function loadExisting() {
-        setLoading(true);
         try {
           const j = await fetchJournal(journalId);
           setActivityDate(j.activity_date);
@@ -91,17 +81,15 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
           if (j.tags && j.tags.length > 0) setOpenTag(true);
         } catch (err) {
           setErrorMessage(err.message || 'Gagal memuat jurnal');
-        } finally {
-          setLoading(false);
         }
       }
       loadExisting();
     } else if (!isEdit) {
       // Reset form for new entry
-      setActivityDate(getTodayWibDateString());
+      setActivityDate(initialActivityDate || getTodayWibDateString());
       setTitle('');
       setDescription('');
-      setTaskId('');
+      setTaskId(initialTaskId ? String(initialTaskId) : '');
       setIssue('');
       setSolution('');
       setExistingAttachments([]);
@@ -112,7 +100,19 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
       setOpenTag(false);
       setErrorMessage(null);
     }
-  }, [journalId, isEdit, isOpen]);
+  }, [journalId, isEdit, isOpen, initialActivityDate, initialTaskId]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !submitting) {
+        if (onClose) onClose();
+        else if (onCancel) onCancel();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, submitting, onClose, onCancel]);
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files || []);
@@ -206,226 +206,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
       }
 
       onSaved(isEdit ? 'Jurnal berhasil diperbarui!' : 'Jurnal harian berhasil dicatat!');
-      onClose();
-    } catch (err) {
-      console.error(err);
-      setErrorMessage(err.message || 'Terjadi kesalahan saat menyimpan jurnal');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  // Optional collapsible sections state (all closed by default)
-  const [openKendala, setOpenKendala] = useState(false);
-  const [openFoto, setOpenFoto] = useState(false);
-  const [openTag, setOpenTag] = useState(false);
-
-  // Optional fields
-  const [issue, setIssue] = useState('');
-  const [solution, setSolution] = useState('');
-
-  // Attachments
-  const [existingAttachments, setExistingAttachments] = useState([]);
-  const [newFiles, setNewFiles] = useState([]); // Array of { file, previewUrl, caption }
-  const fileInputRef = useRef(null);
-
-  // Tags
-  const [allTags, setAllTags] = useState([]);
-  const [selectedTags, setSelectedTags] = useState([]); // Array of tag names or IDs
-  const [newTagInput, setNewTagInput] = useState('');
-
-  // Tasks for dropdown
-  const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState(null);
-
-  // Mandatory fields
-  const [activityDate, setActivityDate] = useState(initialActivityDate || getTodayWibDateString());
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [taskId, setTaskId] = useState(initialTaskId ? String(initialTaskId) : '');
-
-  // Optional collapsible sections state (all closed by default)
-  const [openKendala, setOpenKendala] = useState(false);
-  const [openFoto, setOpenFoto] = useState(false);
-  const [openTag, setOpenTag] = useState(false);
-
-  // Optional fields
-  const [issue, setIssue] = useState('');
-  const [solution, setSolution] = useState('');
-
-  // Attachments
-  const [existingAttachments, setExistingAttachments] = useState([]);
-  const [newFiles, setNewFiles] = useState([]); // Array of { file, previewUrl, caption }
-  const fileInputRef = useRef(null);
-
-  // Tags
-  const [allTags, setAllTags] = useState([]);
-  const [selectedTags, setSelectedTags] = useState([]); // Array of tag names or IDs
-  const [newTagInput, setNewTagInput] = useState('');
-
-  // Tasks for dropdown
-  const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState(null);
-
-  useEffect(() => {
-    // Load active tasks & tags
-    async function loadPrerequisites() {
-      try {
-        const [loadedTasks, tagRes] = await Promise.all([
-          fetchActiveTasks(),
-          fetchTags({ all: true }),
-        ]);
-        setTasks(loadedTasks);
-        setAllTags(tagRes.data || []);
-      } catch (err) {
-        console.error('Error loading prerequisites:', err);
-      }
-    }
-    loadPrerequisites();
-  }, [journalId, isEdit]); // Refetch when form opens or journal changes
-
-  useEffect(() => {
-    // If edit mode, load existing journal data
-    if (isEdit) {
-      async function loadExisting() {
-        setLoading(true);
-        try {
-          const j = await fetchJournal(journalId);
-          setActivityDate(j.activity_date);
-          setTitle(j.title);
-          setDescription(j.description);
-          setTaskId(j.task_id ? String(j.task_id) : '');
-          setIssue(j.issue || '');
-          setSolution(j.solution || '');
-          setExistingAttachments(j.attachments || []);
-          setSelectedTags((j.tags || []).map((t) => t.name));
-
-          // If there were issues/photos/tags, open their respective accordions
-          if (j.issue || j.solution) setOpenKendala(true);
-          if (j.attachments && j.attachments.length > 0) setOpenFoto(true);
-          if (j.tags && j.tags.length > 0) setOpenTag(true);
-        } catch (err) {
-          setErrorMessage(err.message || 'Gagal memuat jurnal');
-        } finally {
-          setLoading(false);
-        }
-      }
-      loadExisting();
-    } else if (!isEdit) {
-      // Reset form for new entry
-      setActivityDate(getTodayWibDateString());
-      setTitle('');
-      setDescription('');
-      setTaskId('');
-      setIssue('');
-      setSolution('');
-      setExistingAttachments([]);
-      setNewFiles([]);
-      setSelectedTags([]);
-      setOpenKendala(false);
-      setOpenFoto(false);
-      setOpenTag(false);
-      setErrorMessage(null);
-    }
-  }, [journalId, isEdit, isOpen]);
-
-  const handleFileChange = (e) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-
-    const added = files.map((file) => ({
-      file,
-      previewUrl: URL.createObjectURL(file),
-      caption: '',
-    }));
-
-    setNewFiles((prev) => [...prev, ...added]);
-    setOpenFoto(true);
-    e.target.value = '';
-  };
-
-  const handleRemoveNewFile = (index) => {
-    setNewFiles((prev) => {
-      const copy = [...prev];
-      URL.revokeObjectURL(copy[index].previewUrl);
-      copy.splice(index, 1);
-      return copy;
-    });
-  };
-
-  const handleUpdateNewCaption = (index, caption) => {
-    setNewFiles((prev) => {
-      const copy = [...prev];
-      copy[index] = { ...copy[index], caption };
-      return copy;
-    });
-  };
-
-  const handleDeleteExistingAttachment = async (attachmentId) => {
-    if (!window.confirm('Hapus foto dokumentasi ini?')) return;
-    try {
-      await deleteJournalAttachment(attachmentId);
-      setExistingAttachments((prev) => prev.filter((a) => a.id !== attachmentId));
-    } catch (err) {
-      alert(err.message || 'Gagal menghapus lampiran');
-    }
-  };
-
-  const toggleTag = (tagName) => {
-    setSelectedTags((prev) =>
-      prev.includes(tagName) ? prev.filter((t) => t !== tagName) : [...prev, tagName]
-    );
-  };
-
-  const handleAddCustomTag = (e) => {
-    if (e.key === 'Enter' || e.type === 'click') {
-      e.preventDefault();
-      const val = newTagInput.trim();
-      if (val && !selectedTags.includes(val)) {
-        setSelectedTags((prev) => [...prev, val]);
-        if (!allTags.some((t) => t.name.toLowerCase() === val.toLowerCase())) {
-          setAllTags((prev) => [...prev, { id: val, name: val, slug: val.toLowerCase() }]);
-        }
-        setNewTagInput('');
-      }
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setErrorMessage(null);
-    setSubmitting(true);
-
-    try {
-      const formData = new FormData();
-      formData.append('activity_date', activityDate);
-      formData.append('title', title);
-      formData.append('description', description);
-      if (taskId) formData.append('task_id', taskId);
-      if (issue) formData.append('issue', issue);
-      if (solution) formData.append('solution', solution);
-
-      selectedTags.forEach((tagName) => {
-        formData.append('tags[]', tagName);
-      });
-
-      newFiles.forEach((item) => {
-        formData.append('attachments[]', item.file);
-        formData.append('captions[]', item.caption || '');
-      });
-
-      if (isEdit) {
-        await updateJournal(journalId, formData);
-      } else {
-        await createJournal(formData);
-      }
-
-      onSaved(isEdit ? 'Jurnal berhasil diperbarui!' : 'Jurnal harian berhasil dicatat!');
-      onClose();
+      handleClose();
     } catch (err) {
       console.error(err);
       setErrorMessage(err.message || 'Terjadi kesalahan saat menyimpan jurnal');
@@ -439,7 +220,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
   return (
     <div
       className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
         className="bg-light-surface rounded-xl max-w-lg w-full p-gutter-lg border border-light-outline-variant shadow-2xl flex flex-col gap-gutter-md animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto"
@@ -456,7 +237,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-light-surface-container-low text-light-on-surface-variant"
           >
             <span className="material-symbols-outlined text-title-md">close</span>
@@ -657,8 +438,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
                         ))}
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
                 {/* Newly added files */}
                 {newFiles.length > 0 && (
@@ -694,6 +474,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
                   </div>
                 )}
 
+
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -713,6 +494,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
                 </button>
               </div>
             )}
+            </div>
 
             {/* 3. Tag / Kategori */}
             <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden">
@@ -792,7 +574,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
           <div className="flex items-center justify-end gap-gutter-sm pt-gutter-sm">
             <button
               type="button"
-              onClick={onCancel}
+              onClick={handleClose}
               disabled={submitting}
               className="px-gutter-lg py-3 rounded-full border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change"
             >
@@ -804,7 +586,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
               className="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-xl py-3 rounded-full font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-title-md">check</span>
-              <span>{submitting ? 'Menyimpan...' : 'Simpan Jurnal'}</: 'Simpan Jurnal'}</span>
+              <span>{submitting ? 'Menyimpan...' : 'Simpan Jurnal'}</span>
             </button>
           </div>
         </form>

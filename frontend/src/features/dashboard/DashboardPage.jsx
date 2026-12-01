@@ -1,20 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { fetchDashboard, updateTaskStatus } from '../../services/api';
+import { fetchDashboard } from '../../services/api';
 import RecapSwitcher from './components/RecapSwitcher';
 import DailyCard from './components/DailyCard';
 import WeeklyCard from './components/WeeklyCard';
 import MonthlyCard from './components/MonthlyCard';
-import PriorityTaskList from './components/PriorityTaskList';
+import DashboardListSection from './components/DashboardListSection';
 
-export default function DashboardPage({ onNavigateToCreate, onNavigateToHistory, showToast }) {
+export default function DashboardPage({ onNavigateToCreate, onEditJournal, showToast }) {
   const [period, setPeriod] = useState('daily');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
 
-  const loadDashboard = async (selectedPeriod) => {
+  const loadDashboard = async (selectedPeriod, silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
       const data = await fetchDashboard(selectedPeriod);
       setDashboardData(data);
@@ -22,7 +22,7 @@ export default function DashboardPage({ onNavigateToCreate, onNavigateToHistory,
       console.error(err);
       setError(err.message || 'Gagal terhubung ke server');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -32,36 +32,6 @@ export default function DashboardPage({ onNavigateToCreate, onNavigateToHistory,
 
   const handlePeriodChange = (newPeriod) => {
     setPeriod(newPeriod);
-  };
-
-  const handleToggleTaskDone = async (task) => {
-    const isCurrentlyDone = task.status === 'done';
-    const nextStatus = isCurrentlyDone ? 'todo' : 'done';
-
-    // Optimistic UI update
-    setDashboardData((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        priority_tasks: prev.priority_tasks.map((t) =>
-          t.id === task.id ? { ...t, status: nextStatus } : t
-        ),
-      };
-    });
-
-    try {
-      await updateTaskStatus(task.id, nextStatus);
-      showToast(
-        nextStatus === 'done'
-          ? `Tugas "${task.title}" ditandai selesai`
-          : `Status tugas "${task.title}" dikembalikan`
-      );
-      loadDashboard(period);
-    } catch (err) {
-      console.error(err);
-      showToast('Gagal mengubah status tugas');
-      loadDashboard(period);
-    }
   };
 
   const handleRecordProgress = (task) => {
@@ -120,11 +90,12 @@ export default function DashboardPage({ onNavigateToCreate, onNavigateToHistory,
         )}
       </section>
 
-      {/* Priority Tasks & Deadlines */}
-      <PriorityTaskList
-        tasks={priorityTasks}
-        onToggleDone={handleToggleTaskDone}
+      {/* Daftar Tugas & Jurnal per Bulan */}
+      <DashboardListSection
         onRecordProgress={handleRecordProgress}
+        onEditJournal={onEditJournal}
+        showToast={showToast}
+        onRefreshDashboard={() => loadDashboard(period, true)}
       />
 
       <p className="font-note text-note-hand text-light-secondary lg:hidden">

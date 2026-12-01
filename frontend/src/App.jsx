@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import AppLayout from './components/layout/AppLayout';
 import DashboardPage from './features/dashboard/DashboardPage';
 import JournalHistoryPage from './features/journals/JournalHistoryPage';
-import JournalFormPage from './features/journals/JournalFormPage';
 import CalendarPage from './features/calendar/CalendarPage';
 import TaskFormModal from './features/tasks/TaskFormModal';
 import JournalFormModal from './features/journals/JournalFormModal';
@@ -28,6 +27,8 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState(null);
   const [isGlobalTaskModalOpen, setIsGlobalTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [isJournalModalOpen, setIsJournalModalOpen] = useState(false);
+  const [editingJournal, setEditingJournal] = useState(null);
   const [initialJournalActivityDate, setInitialJournalActivityDate] = useState(null);
   const [initialJournalTaskId, setInitialJournalTaskId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -66,7 +67,7 @@ export default function App() {
     window.location.hash = hash;
   };
 
-  const handleOpenCreateJournal = (activityDate = null, taskId = null) => {
+  const handleOpenCreateJournal = (taskId = null, activityDate = null) => {
     setInitialJournalActivityDate(activityDate);
     setInitialJournalTaskId(taskId);
     setEditingJournal(null);
@@ -101,13 +102,19 @@ export default function App() {
   };
 
   const handleJournalSaved = (successMsg) => {
+    setIsJournalModalOpen(false);
+    setEditingJournal(null);
+    setInitialJournalActivityDate(null);
+    setInitialJournalTaskId(null);
     showToast(successMsg);
-    navigateTo('jurnal-tugas');
+    setRefreshKey((k) => k + 1);
   };
 
   const handleJournalCancelled = () => {
     setIsJournalModalOpen(false);
     setEditingJournal(null);
+    setInitialJournalActivityDate(null);
+    setInitialJournalTaskId(null);
   };
 
   const route = routeInfo.route;
@@ -119,14 +126,14 @@ export default function App() {
         currentRoute={route}
         onNavigate={(r) => navigateTo(r)}
         toastMessage={toastMessage}
-        onOpenQuickAdd={() => handleOpenQuickAdd(null)}
+        onOpenQuickAdd={() => handleOpenCreateJournal()}
         onOpenCreateTask={handleOpenCreateTask}
       >
         {route === 'dashboard' && (
           <DashboardPage
             key={refreshKey}
-            onNavigateToCreate={(taskId) => handleOpenQuickAdd(taskId)}
-            onNavigateToHistory={() => navigateTo('jurnal-tugas')}
+            onNavigateToCreate={(taskId) => handleOpenCreateJournal(taskId)}
+            onEditJournal={handleEditJournal}
             showToast={showToast}
           />
         )}
@@ -135,7 +142,7 @@ export default function App() {
           <JournalHistoryPage
             key={refreshKey}
             initialSubtab={params.tab || 'jurnal'}
-            onNavigateToCreate={(taskId) => handleOpenQuickAdd(taskId)}
+            onNavigateToCreate={(taskId) => handleOpenCreateJournal(taskId)}
             onEditJournal={handleEditJournal}
             showToast={showToast}
           />
@@ -144,7 +151,7 @@ export default function App() {
         {route === 'kalender' && (
           <CalendarPage
             key={refreshKey}
-            onNavigateToCreate={(taskId, date) => handleOpenQuickAdd(taskId, date)}
+            onNavigateToCreate={(taskId, date) => handleOpenCreateJournal(taskId, date)}
             onEditJournal={handleEditJournal}
             onEditTask={handleEditTask}
           />
@@ -167,7 +174,7 @@ export default function App() {
         initialTaskId={initialJournalTaskId}
         initialActivityDate={initialJournalActivityDate}
         onSaved={handleJournalSaved}
-        onCancel={handleJournalCancelled}
+        onClose={handleJournalCancelled}
       />
     </>
   );

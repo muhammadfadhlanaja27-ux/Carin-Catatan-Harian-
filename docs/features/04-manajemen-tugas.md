@@ -51,10 +51,12 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 ---
 
 ## 4. Endpoint API Terkait
-- `GET /api/v1/tasks?status=&urgency=&search=&page=&per_page=`
+- `GET /api/v1/tasks?status=&urgency=&search=&month=YYYY-MM&page=&per_page=`
 - `POST /api/v1/tasks`
 - `PUT /api/v1/tasks/{id}`
 - `DELETE /api/v1/tasks/{id}`
+
+**Catatan Filter Bulan:** Parameter `month` (`YYYY-MM`, acuan `Asia/Jakarta`) memfilter tugas yang memiliki `deadline_date` di dalam bulan tersebut. Tugas dengan `deadline_date = NULL` tetap disertakan agar tugas terjadwal tidak hilang dari daftar.
 
 **Catatan Pagination:** Endpoint daftar tugas mendukung parameter `page` (default `1`) dan `per_page` (default `10`, maksimal `100`). Respons mengandung metadata pagination di `meta` (`current_page`, `per_page`, `total`, `last_page`, `from`, `to`). Mengubah filter atau ukuran halaman akan mereset halaman ke `1`.
 
@@ -75,3 +77,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - **v1.2:** Penambahan fitur pagination dengan selector `per_page` (default 10, min 1, max 100), metadata respons standar, navigasi halaman, dan auto-reset ke halaman 1 saat filter atau ukuran halaman berubah.
 - **v1.3:** Penambahan jam deadline opsional (`deadline_time` format `HH:MM` WIB) dengan validasi bergantung pada `deadline_date`, pengurutan tertier `deadline_time ASC` (NULL di akhir), serta integrasi Google Calendar (OAuth 2.0, sinkronisasi event tugas ke Google Calendar, `timeZone: 'Asia/Jakarta'`, toleransi kegagalan sinkron, tombol sinkronisasi manual).
 - **v1.4:** Input tanggal deadline dinonaktifkan untuk tanggal lewat, tugas di kalender bisa diklik untuk diedit (membuka form edit dengan data terisi), perbaikan sinkronisasi Google Calendar (refresh token otomatis, timezone Asia/Jakarta konsisten, error handling per item).
+- **v1.5:** Penambahan parameter filter `month` (`YYYY-MM`, WIB) pada `GET /api/v1/tasks` untuk daftar tugas per bulan di Dashboard; tugas tanpa deadline tetap ditampilkan. Filter terintegrasi dengan pagination dan reset halaman ke `1` saat bulan berubah.

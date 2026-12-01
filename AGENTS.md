@@ -55,7 +55,12 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
   - Bagian wajib tampil langsung di depan: tanggal kegiatan (default hari ini WIB), judul kegiatan, rincian pekerjaan, dan pilihan tautan tugas aktif.
   - Bagian opsional *collapsible* / *accordion* (tertutup secara *default*): kendala & solusi, bukti dokumentasi (unggah gambar + *caption* opsional), dan tag/kategori.
 4. **Update Jurnal dengan Lampiran (`multipart/form-data`):**
-  - Pada endpoint `POST /api/v1/journals/{id}`, sertakan `_method=PUT` saat mengirim payload `multipart/form-data`.
+   - Pada endpoint `POST /api/v1/journals/{id}`, sertakan `_method=PUT` saat mengirim payload `multipart/form-data`.
+5. **Filter Bulan Dashboard (WIB):**
+   - Dashboard menyediakan tab **Daftar Tugas** dan **Daftar Jurnal** dengan filter bulan `YYYY-MM` berbasis `Asia/Jakarta`.
+   - **Daftar Jurnal** memakai rentang `from` (tanggal 1) dan `to` (akhir bulan) pada endpoint jurnal.
+   - **Daftar Tugas** memakai parameter `month` pada endpoint tugas; tugas dengan `deadline_date = NULL` tetap ditampilkan.
+   - Setiap perubahan tab, bulan, atau `per_page` wajib mereset `page = 1`, dan pagination mengikuti standar `per_page` default `10`.
 
 ---
 

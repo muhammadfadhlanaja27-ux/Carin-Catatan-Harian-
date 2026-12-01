@@ -25,6 +25,13 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
    - Menampilkan tugas belum selesai (`status != 'done'`) yang sudah diurutkan otomatis berdasarkan sisa waktu *deadline*.
    - Setiap item tugas menampilkan: judul, *badge* urgensi/sisa hari, tanggal *deadline* (jika ada), *checkbox* untuk menandai selesai (`done`), dan tombol/tautan **"Catat Jurnal"** yang membuka form jurnal dengan `task_id` tugas tersebut terpilih.
    - Di layar HP, tampilkan ringkas dengan opsi melihat seluruh tugas aktif; di layar laptop, dapat disusun berdampingan dengan blok rekapan.
+4. **Tab Daftar Aktivitas (`Daftar Tugas` | `Daftar Jurnal`) + Filter Bulan:**
+   - Di bawah kartu rekapan terdapat *segmented tab switcher* untuk beralih antara **Daftar Tugas** dan **Daftar Jurnal**.
+   - **Filter bulan** menggunakan format `YYYY-MM` dengan acuan zona waktu `Asia/Jakarta` (WIB), ditampilkan sebagai navigasi bulan (`<`, nama bulan, `>`) dengan tombol pintas **"Bulan Ini"**.
+   - **Daftar Tugas:** menampilkan seluruh status tugas yang memiliki `deadline_date` pada bulan terpilih, ditambah tugas tanpa *deadline* (`deadline_date = NULL`) agar tugas terjadwal tetap terlihat.
+   - **Daftar Jurnal:** menampilkan jurnal dengan `activity_date` pada bulan terpilih (rentang tanggal 1 sampai akhir bulan).
+   - Perubahan tab maupun bulan mereset posisi halaman ke `page = 1`.
+   - Daftar mendukung pagination standar (`page`, `per_page` default `10`, maksimal `100`) dengan metadata `meta` dan navigasi halaman.
 
 ---
 
@@ -42,12 +49,19 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
 3. **Export Excel (`.xlsx`):**
    - Tersedia untuk periode **Minggu Ini** dan **Bulan Ini** melalui `GET /api/v1/recaps/export?period=weekly|monthly&date=YYYY-MM-DD`.
    - Memuat data jurnal (tanggal, judul, rincian, kendala, solusi, tag, tugas terkait) dan ringkasan tugas pada rentang periode tersebut.
+4. **Filter Bulan pada Daftar Aktivitas (WIB):**
+   - Bulan terpilih dihitung menggunakan `Asia/Jakarta`; bulan bawaan adalah bulan berjalan (`getTodayWibMonthString`).
+   - **Daftar Jurnal:** gunakan parameter `from` = tanggal `1` dan `to` = tanggal akhir bulan terpilih pada `GET /api/v1/journals`.
+   - **Daftar Tugas:** gunakan parameter `month` (`YYYY-MM`) pada `GET /api/v1/tasks`. Backend memfilter `deadline_date` di dalam rentang bulan dan tetap menyertakan tugas dengan `deadline_date = NULL`.
+   - Pagination berlaku pada masing-masing tab dengan `per_page` bawaan `10`; perpindahan tab atau bulan mereset `page` ke `1`.
 
 ---
 
 ## 4. Endpoint API Terkait
 - `GET /api/v1/dashboard?period=daily|weekly|monthly&date=YYYY-MM-DD`
 - `GET /api/v1/recaps/export?period=weekly|monthly&date=YYYY-MM-DD`
+- `GET /api/v1/tasks?status=&urgency=&search=&month=YYYY-MM&page=&per_page=`
+- `GET /api/v1/journals?from=YYYY-MM-DD&to=YYYY-MM-DD&page=&per_page=`
 - `PUT /api/v1/tasks/{id}` (untuk aksi cepat mengubah status tugas menjadi `done`)
 
 ---
@@ -57,6 +71,8 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
 - Tugas yang jatuh tempo hari ini, sudah lewat *deadline*, atau bersisa `<= 2` hari selalu muncul paling atas pada daftar tugas prioritas di Dashboard.
 - Menandai tugas selesai dari Dashboard langsung memperbarui daftar tugas aktif dan status progres.
 - Tombol *export* Excel mengunduh file `.xlsx` sesuai periode mingguan atau bulanan yang dipilih.
+- Tab **Daftar Tugas** dan **Daftar Jurnal** dapat beralih tanpa memuat ulang seluruh aplikasi, dengan filter bulan WIB yang memengaruhi data daftar.
+- Pagination pada kedua tab menggunakan `per_page` bawaan `10` dan mereset halaman ke `1` saat tab, bulan, atau ukuran halaman berubah.
 - Tata letak tetap nyaman dan tidak terpotong di layar HP maupun laptop.
 
 ---
@@ -64,3 +80,4 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
 ## 6. Log Perubahan
 - **v1.0:** Spesifikasi awal Dashboard Rekapan (Harian–Mingguan–Bulanan), prioritas otomatis *deadline*, dan *export* Excel untuk **Carin**.
 - **v1.1:** Implementasi penuh backend REST API (`/api/v1/dashboard`, `/api/v1/recaps/export`, `PUT /api/v1/tasks/{id}`) dengan migrasi database `db_carin`, pengurutan otomatis urgensi deadline WIB, dan frontend PWA React + Tailwind CSS (switcher tab rekap, kartu rekap, dan daftar tugas prioritas).
+- **v1.2:** Penambahan tab **Daftar Tugas / Daftar Jurnal** di Dashboard, filter bulan berbasis `Asia/Jakarta`, integrasi pagination (`per_page` default `10`, reset ke halaman `1` saat tab/bulan berubah), dukungan parameter `month` pada endpoint tugas, serta komponen `DashboardListSection`.

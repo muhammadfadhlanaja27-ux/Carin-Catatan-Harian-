@@ -19,11 +19,12 @@ export function getExportUrl(period = 'weekly', date = null) {
   return `${API_BASE}/recaps/export?${params.toString()}`;
 }
 
-export async function fetchTasks({ status = '', urgency = '', search = '', page = 1, per_page = 10, all = false } = {}) {
+export async function fetchTasks({ status = '', urgency = '', search = '', month = '', page = 1, per_page = 10, all = false } = {}) {
   const params = new URLSearchParams();
   if (status && status !== 'all') params.append('status', status);
   if (urgency && urgency !== 'all') params.append('urgency', urgency);
   if (search) params.append('search', search);
+  if (month) params.append('month', month);
   if (all) {
     params.append('all', 'true');
   } else {

@@ -12,6 +12,19 @@ export function getTodayWibMonthString() {
 }
 
 /**
+ * Mengembalikan rentang tanggal awal dan akhir (YYYY-MM-DD) untuk bulan YYYY-MM.
+ */
+export function getMonthDateRange(monthStr) {
+  const [year, month] = monthStr.split('-').map(Number);
+  const lastDay = new Date(year, month, 0).getDate();
+  const paddedMonth = String(month).padStart(2, '0');
+  return {
+    from: `${year}-${paddedMonth}-01`,
+    to: `${year}-${paddedMonth}-${String(lastDay).padStart(2, '0')}`,
+  };
+}
+
+/**
  * Format string tanggal YYYY-MM-DD ke format Indonesia tanpa pergeseran timezone UTC
  */
 export function formatShortDateIndo(dateStr) {

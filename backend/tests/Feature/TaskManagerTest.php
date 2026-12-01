@@ -133,6 +133,43 @@ class TaskManagerTest extends TestCase
         $this->assertDatabaseHas('journals', ['id' => $journal->id]);
     }
 
+    public function test_can_filter_tasks_by_month_and_keep_undated_tasks(): void
+    {
+        $inMonthStart = Task::create([
+            'title' => 'Tugas Awal November',
+            'deadline_date' => '2026-11-01',
+        ]);
+
+        $inMonthEnd = Task::create([
+            'title' => 'Tugas Akhir November',
+            'deadline_date' => '2026-11-30',
+        ]);
+
+        $outsideMonth = Task::create([
+            'title' => 'Tugas Desember',
+            'deadline_date' => '2026-12-01',
+        ]);
+
+        $undated = Task::create([
+            'title' => 'Tugas Tanpa Deadline',
+        ]);
+
+        $response = $this->getJson('/api/v1/tasks?month=2026-11');
+        $response->assertStatus(200)
+            ->assertJsonCount(3, 'data')
+            ->assertJsonPath('meta.total', 3);
+
+        $ids = collect($response->json('data'))->pluck('id')->all();
+        $this->assertContains($inMonthStart->id, $ids);
+        $this->assertContains($inMonthEnd->id, $ids);
+        $this->assertContains($undated->id, $ids);
+        $this->assertNotContains($outsideMonth->id, $ids);
+
+        $this->getJson('/api/v1/tasks?month=2026-13')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['month']);
+    }
+
     public function test_tasks_pagination_and_validation(): void
     {
         for ($i = 1; $i <= 12; $i++) {

@@ -421,6 +421,7 @@ Parameter query:
 | `status` | `string` | Filter berdasarkan status: `todo`, `in_progress`, atau `done` |
 | `urgency` | `string` | Filter berdasarkan urgensi: `urgent`, `soon`, atau `scheduled` |
 | `search` | `string` | Pencarian berdasarkan judul atau deskripsi tugas |
+| `month` | `string` | Filter tugas berdasarkan bulan `deadline_date` dengan format `YYYY-MM` (acuan `Asia/Jakarta`). Tugas dengan `deadline_date = NULL` tetap disertakan. |
 | `page` | `integer` | Nomor halaman (default `1`, minimal `1`). |
 | `per_page` | `integer` | Jumlah item per halaman (default `10`, min `1`, max `100`). |
 
@@ -430,6 +431,8 @@ Data yang dikembalikan:
 - Prioritas.
 - Status pengerjaan.
 - `journals_count`: Jumlah jurnal yang terhubung dengan tugas.
+
+**Catatan Filter Bulan:** `month` memakai format `YYYY-MM` dan dihitung dengan zona waktu `Asia/Jakarta`. Nilai yang tidak valid ditolak dengan status `422`. Filter hanya membatasi tugas yang memiliki `deadline_date` pada bulan tersebut; tugas tanpa deadline tetap ditampilkan agar tetap terjangkau dari Dashboard.
 
 Respons mengandung `meta` pagination (lihat **Standar Pagination**).
 
@@ -575,3 +578,4 @@ Keterangan relasi:
 | `v1.1` | Penambahan kontrak CRUD Tag (`/api/v1/tags`) dan endpoint kalender (`/api/v1/calendar`). |
 | `v1.2` | Penambahan standarisasi pagination pada seluruh endpoint daftar (`page`, `per_page` default `10`, max `100`), metadata pagination respons (`meta`), dan aturan reset halaman ke 1 saat parameter filter berubah. |
 | `v1.3` | Penambahan kolom `deadline_time` (opsional) dan `google_event_id` pada tabel `tasks`, tabel `google_tokens` untuk integrasi Google Calendar, endpoint `/api/v1/google/*` untuk OAuth 2.0 & sinkronisasi event, serta kolom `deadline_time` opsional (`HH:MM` WIB) pada tugas. |
+| `v1.4` | Penambahan parameter `month` (`YYYY-MM`, WIB) pada `GET /api/v1/tasks` untuk filter daftar tugas per bulan di Dashboard; tugas tanpa `deadline_date` tetap disertakan dan pagination tetap berlaku. |

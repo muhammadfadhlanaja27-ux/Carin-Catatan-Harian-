@@ -24,6 +24,7 @@ class TaskController extends Controller
             'status' => 'nullable|in:todo,in_progress,done',
             'urgency' => 'nullable|in:urgent,soon,scheduled',
             'search' => 'nullable|string',
+            'month' => 'nullable|date_format:Y-m',
             'page' => 'nullable|integer|min:1',
             'per_page' => 'nullable|integer|min:1|max:100',
             'all' => 'nullable|in:true,false,1,0',
@@ -36,6 +37,7 @@ class TaskController extends Controller
         $status = $validated['status'] ?? null;
         $urgency = $validated['urgency'] ?? null;
         $search = $validated['search'] ?? null;
+        $month = $validated['month'] ?? null;
 
         $todayWib = Carbon::now('Asia/Jakarta')->toDateString();
 
@@ -43,6 +45,20 @@ class TaskController extends Controller
 
         if ($status) {
             $query->where('status', $status);
+        }
+
+        if ($month) {
+            $monthStart = Carbon::createFromFormat('Y-m', $month, 'Asia/Jakarta')
+                ->startOfMonth()
+                ->toDateString();
+            $monthEnd = Carbon::createFromFormat('Y-m', $month, 'Asia/Jakarta')
+                ->endOfMonth()
+                ->toDateString();
+
+            $query->where(function ($q) use ($monthStart, $monthEnd) {
+                $q->whereNull('deadline_date')
+                  ->orWhereBetween('deadline_date', [$monthStart, $monthEnd]);
+            });
         }
 
         if (!empty($search)) {
