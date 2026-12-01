@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ModalShell from './motion/ModalShell';
 import { fetchGoogleCalendarStatus, fetchGoogleAuthUrl, disconnectGoogleCalendar, syncAllToGoogleCalendar } from '../services/api';
 
 export default function GoogleCalendarModal({ isOpen, onClose, onConnected }) {
@@ -66,20 +67,16 @@ export default function GoogleCalendarModal({ isOpen, onClose, onConnected }) {
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-      onClick={onClose}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      className="max-w-md"
+      labelledBy="google-calendar-title"
     >
-      <div
-        className="bg-light-surface rounded-xl max-w-md w-full p-gutter-lg border border-light-outline-variant shadow-2xl flex flex-col gap-gutter-md animate-in fade-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
-      >
         <header className="flex items-center justify-between pb-2 border-b border-light-outline-variant/60">
           <div>
-            <h2 className="font-headline text-headline-md text-light-on-surface">Google Calendar</h2>
+            <h2 id="google-calendar-title" className="font-headline text-headline-md text-light-on-surface">Google Calendar</h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">Sinkronkan tugas ke Google Calendar</p>
           </div>
           <button
@@ -163,7 +160,6 @@ export default function GoogleCalendarModal({ isOpen, onClose, onConnected }) {
             Selesai
           </button>
         </footer>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

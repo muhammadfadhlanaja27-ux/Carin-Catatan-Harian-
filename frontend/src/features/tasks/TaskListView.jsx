@@ -10,6 +10,7 @@ import TaskFilterBar from './TaskFilterBar';
 import TaskCardFull from './TaskCardFull';
 import TaskFormModal from './TaskFormModal';
 import Pagination from '../../components/Pagination';
+import { useStaggerReveal } from '../../hooks/useStaggerReveal';
 
 export default function TaskListView({ onRecordProgress, showToast }) {
   const [tasks, setTasks] = useState([]);
@@ -25,6 +26,9 @@ export default function TaskListView({ onRecordProgress, showToast }) {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [paginationMeta, setPaginationMeta] = useState(null);
+  const staggerRef = useStaggerReveal(
+    `${status}-${urgency}-${search}-${page}-${perPage}-${loading ? 'loading' : 'ready'}-${tasks.length}`
+  );
 
   // Modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -170,7 +174,7 @@ export default function TaskListView({ onRecordProgress, showToast }) {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+          <div ref={staggerRef} className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
             {tasks.map((task) => (
               <TaskCardFull
                 key={task.id}

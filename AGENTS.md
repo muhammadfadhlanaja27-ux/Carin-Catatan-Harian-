@@ -17,6 +17,7 @@
 
 ## 2. Tech Stack & Arsitektur
 - **Frontend PWA:** React (JavaScript atau TypeScript), Vite, Tailwind CSS, dan `vite-plugin-pwa` (*manifest* + *service worker*).
+- **Animasi UI:** `motion` (`motion/react`) untuk transisi *stateful* (modal, *popover*, *toast*, *accordion*, *lightbox*), `gsap` (`gsap.context`) untuk *stagger/entrance* daftar yang di-*code-split*, dan komponen **Lens** lokal berbasis Motion untuk efek kaca pembesar pada pratinjau gambar bukti dokumentasi (desktop saja).
 - **Backend & Database:** Laravel REST API dengan database **`db_carin`** (database relasional) dan *storage* untuk file bukti dokumentasi.
 - **Export Spreadsheet:** Mendukung *export* rekap mingguan dan bulanan ke format Excel (`.xlsx` / `.csv`).
 - **Zona Waktu Acuan:** Seluruh perhitungan *"Hari Ini"*, indikator kalender, batas *deadline* tugas, dan rekap periode wajib menggunakan zona waktu **`Asia/Jakarta` (WIB)**.
@@ -37,6 +38,16 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
   - Indikator urgensi *deadline*: Mengikuti token urgensi (`urgent`, `soon`, `scheduled`) pada `DESIGN.md` dan aturan prioritas deadline di Bagian 4.
 - **Tata Letak & Navigasi:** *Bottom navigation bar* di tampilan HP, tata letak responsif yang lega di laptop, serta tombol *floating action button* (`+`) dengan menu pilihan aksi cepat (**"Tambah Jurnal"** dan **"Tambah Tugas"**).
 - **Bahasa Antarmuka:** Gunakan bahasa Indonesia yang natural dan konsisten pada label UI, status, pesan validasi, dan dokumentasi.
+
+### Aturan Animasi & Micro-interaction
+- **Pembagian Peran (wajib):**
+  - **Motion** memiliki animasi yang dikendalikan *state* React: modal/backdrop, *toast*, menu FAB, *accordion*, tab, dan *lightbox*. Gunakan `m` + `LazyMotion` (`domAnimation`) dan `MotionConfig reducedMotion="user"`.
+  - **GSAP** hanya untuk *entrance/stagger* daftar setelah data siap. Wajib memakai `gsap.context()` dan `revert()` saat *cleanup*, batas maksimal 10 item, dan *dynamic import* agar tidak masuk *bundle* awal.
+  - **Lens** hanya untuk pratinjau gambar bukti dokumentasi dan hanya aktif pada perangkat dengan pointer halus (`hover: hover` + `pointer: fine`). Di perangkat sentuh, gunakan *lightbox* biasa.
+- **Larangan Konflik:** Satu elemen hanya boleh dianimasikan oleh satu engine pada satu waktu. Jika butuh keduanya, gunakan *wrapper* bersarang (GSAP di luar, Motion di dalam) dan jangan menulis properti `transform`/`opacity` yang sama dari dua engine. Elemen yang dianimasikan GSAP tidak boleh memakai `transition-all`; gunakan transisi spesifik (e.g., `transition-colors`) untuk mencegah konflik antara CSS transition dan GSAP animation.
+- **Token Durasi:** Ikuti `docs/design/DESIGN.md` (`state-change` 120ms, `surface-enter` 220ms, `surface-exit` 150ms, easing `cubic-bezier(0.2, 0, 0, 1)` untuk masuk dan `cubic-bezier(0.3, 0, 1, 1)` untuk keluar).
+- **Aksesibilitas & Performa:** Hormati `prefers-reduced-motion` di Motion, GSAP, Lens, dan CSS global. Animasikan `opacity`/`transform` (dan `height` *auto* khusus *accordion*), hindari animasi layout yang memicu reflow, dan jaga agar animasi tetap ringan di HP maupun desktop. Modal harus mengunci scroll halaman (`overflow: hidden`) dan mengembalikan fokus ke elemen pemicu saat ditutup.
+- **Batasan Data:** Animasi tidak boleh mengubah alur modal, logika data, zona waktu `Asia/Jakarta`, pagination (`per_page` default `10`, reset `page = 1`), maupun ruang lingkup 5 fitur inti.
 
 ---
 

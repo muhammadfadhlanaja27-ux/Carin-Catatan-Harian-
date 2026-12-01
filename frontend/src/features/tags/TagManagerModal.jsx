@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { fetchTags, createTag, updateTag, deleteTag } from '../../services/api';
 import Pagination from '../../components/Pagination';
+import ModalShell from '../../components/motion/ModalShell';
 
 export default function TagManagerModal({ isOpen, onClose, onTagsChanged }) {
   const [tags, setTags] = useState([]);
@@ -36,8 +37,6 @@ export default function TagManagerModal({ isOpen, onClose, onTagsChanged }) {
       setError(null);
     }
   }, [isOpen, page, perPage]);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -96,17 +95,15 @@ export default function TagManagerModal({ isOpen, onClose, onTagsChanged }) {
   };
 
   return (
-    <div 
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-      onClick={onClose}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      className="max-w-md"
+      labelledBy="tag-manager-title"
     >
-      <div 
-        className="bg-light-surface rounded-xl max-w-md w-full p-gutter-lg border border-light-outline-variant shadow-2xl flex flex-col gap-gutter-md animate-in fade-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
-      >
         <header className="flex items-center justify-between border-b border-light-outline-variant/60 pb-2">
           <div>
-            <h2 className="font-headline text-headline-md text-light-on-surface">Kelola Tag</h2>
+            <h2 id="tag-manager-title" className="font-headline text-headline-md text-light-on-surface">Kelola Tag</h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">Atur kategori jurnal harian Anda</p>
           </div>
           <button 
@@ -215,7 +212,6 @@ export default function TagManagerModal({ isOpen, onClose, onTagsChanged }) {
             Selesai
           </button>
         </footer>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

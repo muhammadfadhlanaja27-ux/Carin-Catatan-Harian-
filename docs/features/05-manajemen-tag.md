@@ -59,3 +59,5 @@ Selaraskan dengan struktur aktual pada `SCHEMA_API.md`:
 - **2026-11-30:** Pembuatan spesifikasi awal fitur `05-manajemen-tag.md` untuk menambahkan CRUD Tag ke Carin.
 - **2026-11-30:** Implementasi penuh CRUD Tag (backend Laravel API, feature tests, dan frontend React modal tag manager).
 - **2026-11-30:** Penambahan fitur pagination pada daftar tag dengan pengaturan `per_page` (default 10) dan bypass `all=true` untuk dropdown form.
+- **2026-12-01:** Modal Kelola Tag memakai Motion (enter/exit, backdrop, Escape) tanpa mengubah CRUD, pagination, atau data tag.
+- **2026-12-01:** Modal mengunci scroll halaman dan mengembalikan fokus ke elemen pemicu saat ditutup.

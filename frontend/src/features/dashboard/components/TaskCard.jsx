@@ -29,7 +29,7 @@ export default function TaskCard({ task, onToggleDone, onRecordProgress }) {
   const isGoogleSynced = !!task.google_event_id;
 
   return (
-    <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex items-start justify-between gap-gutter-md transition-all duration-state-change hover:border-light-outline">
+    <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex items-start justify-between gap-gutter-md transition-colors duration-state-change hover:border-light-outline">
       <div className="flex items-start gap-3 min-w-0 flex-1">
         <button
           type="button"

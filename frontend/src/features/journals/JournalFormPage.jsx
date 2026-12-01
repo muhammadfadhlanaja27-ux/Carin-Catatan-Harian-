@@ -7,6 +7,7 @@ import {
   fetchTags,
   deleteJournalAttachment,
 } from '../../services/api';
+import Collapse from '../../components/motion/Collapse';
 import { getTodayWibDateString } from '../../utils/date';
 
 export default function JournalFormPage({ journalId, initialTaskId, initialActivityDate, onSaved, onCancel }) {
@@ -329,7 +330,7 @@ export default function JournalFormPage({ journalId, initialTaskId, initialActiv
               </span>
             </button>
 
-            {openKendala && (
+            <Collapse open={openKendala}>
               <div className="px-gutter-lg pb-gutter-lg pt-1 flex flex-col gap-gutter-sm border-t border-light-outline-variant">
                 <label className="flex flex-col gap-1">
                   <span className="font-label text-label-sm text-light-on-surface-variant">
@@ -356,7 +357,7 @@ export default function JournalFormPage({ journalId, initialTaskId, initialActiv
                   />
                 </label>
               </div>
-            )}
+            </Collapse>
           </div>
 
           {/* 2. Bukti Dokumentasi */}
@@ -387,7 +388,7 @@ export default function JournalFormPage({ journalId, initialTaskId, initialActiv
               </span>
             </button>
 
-            {openFoto && (
+            <Collapse open={openFoto}>
               <div className="px-gutter-lg pb-gutter-lg pt-3 flex flex-col gap-gutter-sm border-t border-light-outline-variant">
                 {/* Existing attachments in edit mode */}
                 {existingAttachments.length > 0 && (
@@ -477,7 +478,7 @@ export default function JournalFormPage({ journalId, initialTaskId, initialActiv
                   <span>Tambah Foto / Screenshot</span>
                 </button>
               </div>
-            )}
+            </Collapse>
           </div>
 
           {/* 3. Tag / Kategori */}
@@ -510,7 +511,7 @@ export default function JournalFormPage({ journalId, initialTaskId, initialActiv
               </span>
             </button>
 
-            {openTag && (
+            <Collapse open={openTag}>
               <div className="px-gutter-lg pb-gutter-lg pt-3 flex flex-col gap-3 border-t border-light-outline-variant">
                 <div className="flex flex-wrap gap-2">
                   {allTags.map((tag) => {
@@ -550,7 +551,7 @@ export default function JournalFormPage({ journalId, initialTaskId, initialActiv
                   </button>
                 </div>
               </div>
-            )}
+            </Collapse>
           </div>
         </section>
 

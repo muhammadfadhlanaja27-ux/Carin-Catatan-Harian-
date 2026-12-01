@@ -1,6 +1,7 @@
 import React from 'react';
 import { generateCalendarCells } from '../../../utils/date';
 import { getTodayWibDateString } from '../../../utils/date';
+import { useStaggerReveal } from '../../../hooks/useStaggerReveal';
 
 export default function CalendarGrid({
   currentMonth,
@@ -11,6 +12,7 @@ export default function CalendarGrid({
 }) {
   const cells = generateCalendarCells(currentMonth);
   const todayWib = getTodayWibDateString();
+  const staggerRef = useStaggerReveal(currentMonth);
 
   const dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
@@ -24,7 +26,7 @@ export default function CalendarGrid({
       </div>
 
       {/* Calendar Grid */}
-      <div className="grid grid-cols-7 gap-1.5 text-center tabular-nums">
+      <div ref={staggerRef} className="grid grid-cols-7 gap-1.5 text-center tabular-nums">
         {cells.map((cell) => {
           const { dateStr, dayNumber, isCurrentMonth, isWeekend } = cell;
           const isSelected = selectedDate === dateStr;

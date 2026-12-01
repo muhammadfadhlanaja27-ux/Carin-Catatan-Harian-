@@ -5,6 +5,7 @@ import JournalCard from './components/JournalCard';
 import TaskListView from '../tasks/TaskListView';
 import TagManagerModal from '../tags/TagManagerModal';
 import Pagination from '../../components/Pagination';
+import { useStaggerReveal } from '../../hooks/useStaggerReveal';
 
 export default function JournalHistoryPage({
   initialSubtab = 'jurnal',
@@ -30,6 +31,9 @@ export default function JournalHistoryPage({
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [paginationMeta, setPaginationMeta] = useState(null);
+  const staggerRef = useStaggerReveal(
+    `${subtab}-${search}-${activeTag}-${from}-${to}-${page}-${perPage}-${loading ? 'loading' : 'ready'}-${journals.length}`
+  );
 
   const loadData = async () => {
     setLoading(true);
@@ -215,7 +219,7 @@ export default function JournalHistoryPage({
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
+              <div ref={staggerRef} className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md">
                 {journals.map((journal) => (
                   <JournalCard
                     key={journal.id}

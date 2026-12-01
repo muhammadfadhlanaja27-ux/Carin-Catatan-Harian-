@@ -190,6 +190,24 @@ rounded:
 
 Transitions are gentle and immediate. Interactive taps and tab switches settle in `120ms`, while collapsible sections and modal drawers ease in over `220ms` without layout-shifting animations.
 
+### Navigasi (Navbar Animation)
+
+**Desktop Sidebar:**
+- Sliding indicator (4px height, full-width bg-primary-container) animates horizontally between nav items at `120ms` (`DURATION.state`).
+- Indicator appears only in non-reduced-motion mode; in reduced motion, active item shows solid background without animation.
+
+**Mobile Bottom Pill:**
+- Sliding indicator (8px wide × 4px tall) animates position below active icon at `120ms` (`DURATION.state`).
+- Indicator transitions horizontally with smooth easing (`EASE.state`).
+
+### Page Transition
+
+- Content pages use `AnimatePresence mode="wait"` with fade-in (opacity 0→1) and subtle vertical slide (y: 20→0) at `120ms` (`DURATION.state`).
+- Transition occurs **only** within the main content area; header, sidebar, FAB, and modals are excluded.
+- In reduced motion mode, pages cross-fade without slide movement.
+
+```yaml
+
 ```yaml
 motion:
   state-change:
@@ -205,6 +223,22 @@ motion:
     delay: 0ms
     timingFunction: cubic-bezier(0.3, 0, 1, 1)
 ```
+
+### Pembagian Peran Engine
+
+| Engine | Dipakai untuk | Tidak dipakai untuk |
+|---|---|---|
+| **Motion (`motion/react`)** | Modal/backdrop, toast, menu FAB, accordion, lightbox, sliding indicator navbar (desktop & mobile), page transition, dan transisi yang dikendalikan state React. | Stagger daftar hasil fetch. |
+| **GSAP** | Entrance/stagger daftar setelah data siap (maks. 10 item), dengan `gsap.context()` dan cleanup `revert()`. | Modal, accordion, hover, atau animasi layout. |
+| **Lens** | Kaca pembesar pada pratinjau gambar bukti dokumentasi di perangkat pointer halus. | Perangkat sentuh dan mode reduced motion. |
+
+Aturan:
+- Satu elemen hanya boleh dianimasikan oleh satu engine pada satu waktu. Bila perlu keduanya, gunakan wrapper bersarang (GSAP di luar, Motion di dalam).
+- GSAP wajib di-*code-split* lewat `dynamic import` dan tidak boleh memuat `ScrollTrigger` untuk daftar pendek.
+- Lens hanya aktif pada `@media (hover: hover) and (pointer: fine)`; di mobile gunakan lightbox biasa.
+- Hormati `prefers-reduced-motion: reduce` di Motion (`MotionConfig reducedMotion="user"`), GSAP (lewati animasi), Lens (nonaktif), dan CSS global (durasi transisi mendekati nol).
+- Modal mengunci scroll halaman saat terbuka, memindahkan fokus ke panel dialog, dan mengembalikan fokus ke elemen pemicu saat ditutup.
+- Elemen yang dianimasikan GSAP tidak boleh memakai `transition-all`; gunakan transisi spesifik seperti `transition-colors` agar CSS tidak bertabrakan dengan `transform`/`opacity` dari GSAP.
 
 ## Voice & Content Strategy
 

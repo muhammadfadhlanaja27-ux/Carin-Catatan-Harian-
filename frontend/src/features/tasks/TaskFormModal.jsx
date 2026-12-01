@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ModalShell from '../../components/motion/ModalShell';
 import { getTodayWibDateString } from '../../utils/date';
 
 export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
@@ -40,8 +41,6 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
     }
   }, [deadlineDate]);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title.trim()) {
@@ -79,17 +78,10 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-      onClick={onClose}
-    >
-      <div
-        className="bg-light-surface rounded-xl max-w-lg w-full p-gutter-lg border border-light-outline-variant shadow-2xl flex flex-col gap-gutter-md animate-in fade-in zoom-in-95 duration-150"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <ModalShell isOpen={isOpen} onClose={onClose} className="max-w-md" labelledBy="task-form-title">
         <header className="flex items-center justify-between pb-1 border-b border-light-outline-variant/60">
           <div>
-            <h2 className="font-headline text-headline-md text-light-on-surface">
+            <h2 id="task-form-title" className="font-headline text-headline-md text-light-on-surface">
               {isEdit ? 'Edit Tugas' : 'Tambah Tugas Baru'}
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -214,7 +206,6 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

@@ -7,6 +7,8 @@ import {
   fetchTags,
   deleteJournalAttachment,
 } from '../../services/api';
+import ModalShell from '../../components/motion/ModalShell';
+import Collapse from '../../components/motion/Collapse';
 import { getTodayWibDateString } from '../../utils/date';
 
 export default function JournalFormModal({ journalId, initialTaskId, initialActivityDate, onSaved, onCancel, isOpen, onClose }) {
@@ -101,18 +103,6 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
       setErrorMessage(null);
     }
   }, [journalId, isEdit, isOpen, initialActivityDate, initialTaskId]);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !submitting) {
-        if (onClose) onClose();
-        else if (onCancel) onCancel();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, submitting, onClose, onCancel]);
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files || []);
@@ -215,20 +205,17 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-      onClick={handleClose}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={handleClose}
+      className="max-w-lg max-h-[90vh] overflow-y-auto"
+      closeOnEscape={!submitting}
+      labelledBy="journal-form-title"
     >
-      <div
-        className="bg-light-surface rounded-xl max-w-lg w-full p-gutter-lg border border-light-outline-variant shadow-2xl flex flex-col gap-gutter-md animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
         <header className="flex items-center justify-between pb-1 border-b border-light-outline-variant/60">
           <div>
-            <h2 className="font-headline text-headline-md text-light-on-surface">
+            <h2 id="journal-form-title" className="font-headline text-headline-md text-light-on-surface">
               {isEdit ? 'Edit Jurnal Harian' : 'Catat Jurnal Harian'}
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
@@ -346,7 +333,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
                 </span>
               </button>
 
-              {openKendala && (
+              <Collapse open={openKendala}>
                 <div className="px-gutter-lg pb-gutter-lg pt-1 flex flex-col gap-gutter-sm border-t border-light-outline-variant">
                   <label className="flex flex-col gap-1">
                     <span className="font-label text-label-sm text-light-on-surface-variant">
@@ -373,7 +360,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
                     />
                   </label>
                 </div>
-              )}
+              </Collapse>
             </div>
 
             {/* 2. Bukti Dokumentasi */}
@@ -404,7 +391,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
                 </span>
               </button>
 
-              {openFoto && (
+              <Collapse open={openFoto}>
                 <div className="px-gutter-lg pb-gutter-lg pt-3 flex flex-col gap-gutter-sm border-t border-light-outline-variant">
                   {/* Existing attachments in edit mode */}
                   {existingAttachments.length > 0 && (
@@ -493,7 +480,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
                   <span>Tambah Foto / Screenshot</span>
                 </button>
               </div>
-            )}
+              </Collapse>
             </div>
 
             {/* 3. Tag / Kategori */}
@@ -526,7 +513,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
                 </span>
               </button>
 
-              {openTag && (
+              <Collapse open={openTag}>
                 <div className="px-gutter-lg pb-gutter-lg pt-3 flex flex-col gap-3 border-t border-light-outline-variant">
                   <div className="flex flex-wrap gap-2">
                     {allTags.map((tag) => {
@@ -566,7 +553,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
                     </button>
                   </div>
                 </div>
-              )}
+              </Collapse>
             </div>
           </section>
 
@@ -590,7 +577,6 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalShell>
   );
 }

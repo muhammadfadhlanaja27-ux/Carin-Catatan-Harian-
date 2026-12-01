@@ -15,6 +15,7 @@ import {
 import TaskCard from './TaskCard';
 import JournalCard from '../../journals/components/JournalCard';
 import Pagination from '../../../components/Pagination';
+import { useStaggerReveal } from '../../../hooks/useStaggerReveal';
 
 export default function DashboardListSection({
   onRecordProgress,
@@ -33,6 +34,9 @@ export default function DashboardListSection({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const requestIdRef = useRef(0);
+  const staggerRef = useStaggerReveal(
+    `${activeTab}-${month}-${page}-${perPage}-${loading ? 'loading' : 'ready'}-${items.length}`
+  );
 
   const loadList = useCallback(async () => {
     const requestId = requestIdRef.current + 1;
@@ -244,7 +248,7 @@ export default function DashboardListSection({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm">
+          <div ref={staggerRef} className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm">
             {isTaskTab
               ? items.map((task) => (
                   <TaskCard

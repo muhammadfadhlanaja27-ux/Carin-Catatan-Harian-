@@ -61,7 +61,7 @@ export default function TaskCardFull({
 
   return (
     <article
-      className={`rounded-xl border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-sm transition-all duration-state-change hover:border-light-outline ${
+      className={`rounded-xl border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change hover:border-light-outline ${
         isDone
           ? 'bg-light-surface-container-low opacity-85'
           : 'bg-light-surface-container-lowest'
