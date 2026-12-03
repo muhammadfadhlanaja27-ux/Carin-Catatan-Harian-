@@ -127,6 +127,13 @@ class GoogleCalendarService
         if ($task->status === 'done') {
             $description = '[SELESAI] ' . $description;
         }
+
+        // Tambahkan checklist subtask jika ada
+        $rootSubtasks = $task->subtasks()->whereNull('parent_id')->with('children')->get();
+        if ($rootSubtasks->count() > 0) {
+            $description .= "\n\nChecklist:\n" . $this->buildChecklistString($rootSubtasks);
+        }
+
         $description .= "\n\nPrioritas: " . ucfirst($task->priority);
         $description .= "\nStatus: " . ucfirst($task->status);
 
@@ -164,6 +171,19 @@ class GoogleCalendarService
         }
 
         return $event;
+    }
+
+    protected function buildChecklistString($subtasks, int $indent = 0): string
+    {
+        $lines = [];
+        foreach ($subtasks as $sub) {
+            $prefix = str_repeat('  ', $indent) . ($sub->is_completed ? '☑ ' : '☐ ');
+            $lines[] = $prefix . $sub->title;
+            if ($sub->children->count() > 0) {
+                $lines[] = $this->buildChecklistString($sub->children, $indent + 1);
+            }
+        }
+        return implode("\n", $lines);
     }
 
     public function isConnected(User $user): bool

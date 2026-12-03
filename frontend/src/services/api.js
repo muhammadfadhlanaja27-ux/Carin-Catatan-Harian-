@@ -189,6 +189,44 @@ export async function updateTaskStatus(taskId, status) {
   return updateTask(taskId, { status });
 }
 
+export async function fetchSubtasks(taskId) {
+  const res = await apiFetch(`/tasks/${taskId}/subtasks`);
+  if (!res.ok) throw new Error('Gagal memuat checklist');
+  return (await res.json()).data;
+}
+
+export async function createSubtask(taskId, payload) {
+  const res = await apiFetch(`/tasks/${taskId}/subtasks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal menambah subtask');
+  return (await res.json()).data;
+}
+
+export async function updateSubtask(taskId, subtaskId, payload) {
+  const res = await apiFetch(`/tasks/${taskId}/subtasks/${subtaskId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal memperbarui subtask');
+  return (await res.json()).data;
+}
+
+export async function toggleSubtask(taskId, subtaskId) {
+  const res = await apiFetch(`/tasks/${taskId}/subtasks/${subtaskId}/toggle`, { method: 'POST' });
+  if (!res.ok) throw await readError(res, 'Gagal mengubah status subtask');
+  return (await res.json()).data;
+}
+
+export async function deleteSubtask(taskId, subtaskId) {
+  const res = await apiFetch(`/tasks/${taskId}/subtasks/${subtaskId}`, { method: 'DELETE' });
+  if (!res.ok) throw await readError(res, 'Gagal menghapus subtask');
+  return (await res.json()).data;
+}
+
 export async function fetchJournals({ search = '', tag = '', from = '', to = '', page = 1, per_page = 10 } = {}) {
   const params = new URLSearchParams();
   if (search) params.append('search', search);

@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import ModalShell from '../../components/motion/ModalShell';
+import SubtaskList from './components/SubtaskList';
+import { fetchSubtasks } from '../../services/api';
 import { getTodayWibDateString } from '../../utils/date';
 
 export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
@@ -14,6 +16,24 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
   const [status, setStatus] = useState('todo');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [subtasks, setSubtasks] = useState([]);
+  const [loadingSubtasks, setLoadingSubtasks] = useState(false);
+
+  const loadSubtasks = async () => {
+    if (!task?.id) {
+      setSubtasks([]);
+      return;
+    }
+    setLoadingSubtasks(true);
+    try {
+      setSubtasks(await fetchSubtasks(task.id));
+    } catch (err) {
+      console.error(err);
+      setSubtasks([]);
+    } finally {
+      setLoadingSubtasks(false);
+    }
+  };
 
   useEffect(() => {
     if (task) {
@@ -33,6 +53,10 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
     }
     setError(null);
   }, [task, isOpen]);
+
+  useEffect(() => {
+    if (isOpen) loadSubtasks();
+  }, [task?.id, isOpen]);
 
   useEffect(() => {
     if (!isEdit && deadlineDate && deadlineDate < todayWib) {
@@ -186,6 +210,24 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
               </select>
             </label>
           </div>
+
+          {isEdit && (
+            <fieldset className="border-t border-light-outline-variant/60 pt-gutter-sm mt-1">
+              <legend className="font-label text-label-md text-light-on-surface mb-2">
+                Checklist
+              </legend>
+              {loadingSubtasks ? (
+                <p className="font-body text-body-sm text-light-on-surface-variant">Memuat checklist...</p>
+              ) : (
+                <SubtaskList
+                  taskId={task.id}
+                  subtasks={subtasks}
+                  isEditMode
+                  onChange={loadSubtasks}
+                />
+              )}
+            </fieldset>
+          )}
 
           <div className="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/60 mt-1">
             <button

@@ -58,6 +58,9 @@ export default function TaskCardFull({
   const urgencyBadge = getUrgencyBadge();
   const journalsCount = task.journals_count || 0;
   const isGoogleSynced = !!task.google_event_id;
+  const subtasksTotal = task.subtasks_total || 0;
+  const subtasksCompleted = task.subtasks_completed || 0;
+  const subtasksProgress = subtasksTotal > 0 ? Math.round((subtasksCompleted / subtasksTotal) * 100) : 0;
 
   return (
     <article
@@ -150,6 +153,21 @@ export default function TaskCardFull({
 
       {/* Footer Info & Actions */}
       <div className="flex flex-col gap-2 pt-2 border-t border-light-outline-variant/60 font-label text-label-sm text-light-on-surface-variant">
+        {subtasksTotal > 0 && (
+          <div className="flex items-center gap-2">
+            <div className="flex-1 h-2 rounded-full bg-light-surface-container overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-state-change ${
+                  subtasksProgress === 100 ? 'bg-success' : 'bg-light-primary'
+                }`}
+                style={{ width: `${subtasksProgress}%` }}
+              />
+            </div>
+            <span className="tabular-nums text-light-on-surface-variant">
+              {subtasksCompleted}/{subtasksTotal} · {subtasksProgress}%
+            </span>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span>
             {task.deadline_date

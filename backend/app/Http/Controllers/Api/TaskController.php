@@ -40,7 +40,14 @@ class TaskController extends Controller
 
         $todayWib = Carbon::now('Asia/Jakarta')->toDateString();
 
-        $query = $request->user()->tasks()->withCount('journals');
+        $query = $request->user()->tasks()
+            ->withCount('journals')
+            ->withCount([
+                'subtasks as subtasks_total',
+                'subtasks as subtasks_completed' => function ($q) {
+                    $q->where('is_completed', true);
+                },
+            ]);
 
         if ($status) {
             $query->where('status', $status);

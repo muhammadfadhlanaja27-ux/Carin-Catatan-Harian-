@@ -53,6 +53,11 @@ class Task extends Model
         return $this->hasMany(Journal::class);
     }
 
+    public function subtasks(): HasMany
+    {
+        return $this->hasMany(Subtask::class)->orderBy('order_index');
+    }
+
     public function getDiffDaysAttribute(): ?int
     {
         if (!$this->deadline_date) {

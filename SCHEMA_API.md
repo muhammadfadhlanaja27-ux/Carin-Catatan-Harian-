@@ -46,6 +46,25 @@ Menyimpan daftar tugas PKL, tanggal deadline, prioritas, dan status pengerjaan.
 | `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
 | `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
 
+### 1.1a. Tabel `subtasks` (Checklist Tugas, bisa nested)
+
+Menyimpan subtask/checklist milik satu tugas. Mendukung struktur nested via `parent_id` (self-referencing).
+
+| Kolom | Tipe Data | Wajib / Opsional | Keterangan |
+|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` (PK) | Wajib | Primary key auto-increment |
+| `task_id` | `BIGINT UNSIGNED` (FK) | Wajib | Relasi ke `tasks.id`. `ON DELETE CASCADE`. |
+| `parent_id` | `BIGINT UNSIGNED` (FK) | Opsional (`NULL`) | Relasi ke `subtasks.id` untuk nested. `NULL` = root checklist. `ON DELETE CASCADE`. |
+| `user_id` | `BIGINT UNSIGNED` (FK) | Wajib | Relasi ke `users.id`. `ON DELETE CASCADE`. |
+| `title` | `VARCHAR(200)` | Wajib | Judul subtask/checklist |
+| `is_completed` | `BOOLEAN` | Wajib | Status selesai. Default: `false` |
+| `order_index` | `INT UNSIGNED` | Wajib | Urutan tampil dalam level yang sama. Default: `0` |
+| `completed_at` | `TIMESTAMP` | Opsional (`NULL`) | Waktu subtask diselesaikan (WIB) |
+| `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
+| `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
+
+Indeks: `(task_id, parent_id, order_index)` dan `(task_id, user_id)`.
+
 ### 1.5. Tabel `google_tokens` (Token Integrasi Google Calendar)
 
 Menyimpan kredensial OAuth 2.0 Google Calendar untuk sinkronisasi event tugas.
@@ -528,6 +547,9 @@ Ketentuan:
 - Data tugas dihapus dari database.
 - Jurnal yang sebelumnya terhubung tetap dipertahankan.
 - Nilai `task_id` pada jurnal terkait diubah menjadi `NULL` melalui relasi `ON DELETE SET NULL`.
+- Seluruh subtask ikut terhapus melalui `ON DELETE CASCADE`.
+
+**Subtask/Checklist:** `GET /api/v1/tasks/{task}/subtasks`, `POST /api/v1/tasks/{task}/subtasks` (`title`, `parent_id` opsional, `order_index` opsional), `PUT /api/v1/tasks/{task}/subtasks/{subtask}`, `POST /api/v1/tasks/{task}/subtasks/{subtask}/toggle`, `POST /api/v1/tasks/{task}/subtasks/reorder`, `DELETE /api/v1/tasks/{task}/subtasks/{subtask}`. Seluruh endpoint hanya mengakses data milik `user_id` yang login. Saat semua root subtask selesai, status tugas otomatis menjadi `done`.
 
 ---
 
@@ -590,6 +612,8 @@ tasks
   |
   | 1 : N
   |
+  +--> subtasks (self-referencing via parent_id)
+  |
 journals
   |
   | 1 : N
@@ -611,6 +635,7 @@ Keterangan relasi:
 | `users` → `journals` | One-to-Many | `ON DELETE CASCADE` |
 | `users` → `tags` | One-to-Many | `ON DELETE CASCADE` |
 | `users` → `google_tokens` | One-to-One | `ON DELETE CASCADE` |
+| `tasks` → `subtasks` | One-to-Many (self) | `ON DELETE CASCADE` pada parent_id & task_id |
 | `tasks` → `journals` | One-to-Many | `ON DELETE SET NULL` |
 | `journals` → `journal_attachments` | One-to-Many | `ON DELETE CASCADE` |
 | `journals` ↔ `tags` | Many-to-Many | `ON DELETE CASCADE` pada kedua foreign key pivot |
@@ -627,3 +652,4 @@ Keterangan relasi:
 | `v1.3` | Penambahan kolom `deadline_time` (opsional) dan `google_event_id` pada tabel `tasks`, tabel `google_tokens` untuk integrasi Google Calendar, endpoint `/api/v1/google/*` untuk OAuth 2.0 & sinkronisasi event, serta kolom `deadline_time` opsional (`HH:MM` WIB) pada tugas. |
 | `v1.4` | Penambahan parameter `month` (`YYYY-MM`, WIB) pada `GET /api/v1/tasks` untuk filter daftar tugas per bulan di Dashboard; tugas tanpa `deadline_date` tetap disertakan dan pagination tetap berlaku. |
 | `v1.5` | Penambahan autentikasi Google (login + otorisasi Google Calendar dalam satu alur OAuth 2.0), tabel `users.google_id`/`avatar_url`, `user_id` pada `tasks`/`journals`/`tags`/`google_tokens`, unique tag per user, endpoint `auth/google/redirect`, `auth/google/callback`, `auth/me`, `auth/logout`, proteksi `auth:sanctum`, serta isolasi data per user. Endpoint `google/auth` dan `google/callback` lama dihapus. |
+| `v1.6` | Penambahan tabel `subtasks` (nested checklist dengan `parent_id`, `is_completed`, `order_index`), endpoint `/api/v1/tasks/{task}/subtasks*` (list/create/update/toggle/reorder/delete), auto-complete tugas saat semua root subtask selesai, checklist pada deskripsi event Google Calendar, dan progress bar kartu tugas di frontend. |

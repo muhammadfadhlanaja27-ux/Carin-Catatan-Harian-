@@ -281,3 +281,4 @@ Component implementations live as individual HTML sticker sheet files in
 ## Change Log
 
 - **2026-12-03:** Penambahan LoginPage dan ProfilePage, tombol Google Sign-In, status koneksi Google Calendar otomatis, serta navbar 4 item (termasuk Profil) dengan indikator geser berbasis pengukuran posisi. Token warna, tipografi, spacing, dan aturan Motion/GSAP/Lens tidak berubah.
+- **2026-12-03:** Penambahan UI Subtask/Checklist pada modal edit tugas (daftar nested, tambah/hapus/centang) dan progress bar checklist pada kartu tugas; tetap mobile-first, hormati `prefers-reduced-motion`, dan memakai token warna/spacing yang sama.

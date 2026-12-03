@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\GoogleCalendarController;
 use App\Http\Controllers\Api\JournalAttachmentController;
 use App\Http\Controllers\Api\JournalController;
 use App\Http\Controllers\Api\RecapExportController;
+use App\Http\Controllers\Api\SubtaskController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\TaskController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +25,15 @@ Route::prefix('v1')->group(function () {
         Route::get('/calendar', [CalendarController::class, 'index']);
 
         Route::apiResource('tasks', TaskController::class);
+
+        Route::prefix('tasks/{task}/subtasks')->group(function () {
+            Route::get('/', [SubtaskController::class, 'index']);
+            Route::post('/', [SubtaskController::class, 'store']);
+            Route::put('/{subtask}', [SubtaskController::class, 'update']);
+            Route::post('/{subtask}/toggle', [SubtaskController::class, 'toggle']);
+            Route::delete('/{subtask}', [SubtaskController::class, 'destroy']);
+            Route::post('/reorder', [SubtaskController::class, 'reorder']);
+        });
 
         Route::get('/journals', [JournalController::class, 'index']);
         Route::post('/journals', [JournalController::class, 'store']);

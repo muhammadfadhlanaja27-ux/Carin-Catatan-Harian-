@@ -37,6 +37,12 @@ class DashboardController extends Controller
         // 2. Daftar tugas aktif prioritas (status != 'done')
         $priorityTasks = $user->tasks()
             ->where('status', '!=', 'done')
+            ->withCount([
+                'subtasks as subtasks_total',
+                'subtasks as subtasks_completed' => function ($q) {
+                    $q->where('is_completed', true);
+                },
+            ])
             ->orderByUrgency($todayWib)
             ->limit(10)
             ->get();
