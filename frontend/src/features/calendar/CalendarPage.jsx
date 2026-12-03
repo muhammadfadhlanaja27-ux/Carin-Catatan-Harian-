@@ -54,10 +54,6 @@ export default function CalendarPage({ onNavigateToCreate, onEditJournal, onEdit
   };
 
   const handleSelectDate = (dateStr) => {
-    // Prevent selecting past dates
-    if (dateStr < todayWib) {
-      return;
-    }
     setSelectedDate(dateStr);
     const dateMonth = dateStr.substring(0, 7);
     if (dateMonth !== currentMonth) {

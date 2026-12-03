@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Models\GoogleToken;
 use App\Models\Task;
+use App\Models\User;
 use Carbon\Carbon;
 use Google\Client;
 use Google\Service\Calendar;
@@ -13,122 +13,71 @@ use Illuminate\Support\Facades\Log;
 
 class GoogleCalendarService
 {
-    protected Client $client;
-    protected Calendar $calendar;
-    protected GoogleToken $token;
-
-    public function __construct()
+    protected function makeClient(): Client
     {
-        $this->client = new Client();
-        $this->client->setClientId(config('services.google.client_id'));
-        $this->client->setClientSecret(config('services.google.client_secret'));
-        $this->client->setRedirectUri(config('services.google.redirect_uri'));
-        $this->client->addScope(Calendar::CALENDAR_EVENTS);
-        $this->client->setAccessType('offline');
-        $this->client->setPrompt('consent');
+        $client = new Client();
+        $client->setClientId(config('services.google.client_id'));
+        $client->setClientSecret(config('services.google.client_secret'));
+        $client->setRedirectUri(config('services.google.redirect_uri'));
+        $client->addScope(Calendar::CALENDAR_EVENTS);
+        $client->setAccessType('offline');
+        $client->setPrompt('consent');
+
+        return $client;
     }
 
     /**
-     * Mendapatkan URL otorisasi untuk memulai alur OAuth.
+     * Mendapatkan client Google dengan token valid milik user.
      */
-    public function getAuthUrl(): string
+    protected function clientFor(User $user): Client
     {
-        return $this->client->createAuthUrl();
-    }
-
-    /**
-     * Menyimpan token dari authorization code.
-     */
-    public function storeToken(string $code): GoogleToken
-    {
-        $this->client->fetchAccessTokenWithAuthCode($code);
-        $accessToken = $this->client->getAccessToken();
-
-        $tokenData = [
-            'access_token' => $accessToken['access_token'],
-            'refresh_token' => $accessToken['refresh_token'] ?? null,
-            'expires_at' => Carbon::now()->addSeconds($accessToken['expires_in']),
-            'calendar_id' => 'primary',
-            'email' => $this->getUserEmail($accessToken['access_token']),
-        ];
-
-        // Simpan atau perbarui token (single-user app, hanya 1 record)
-        $token = GoogleToken::updateOrCreate(
-            ['id' => 1],
-            $tokenData
-        );
-
-        return $token;
-    }
-
-    /**
-     * Memeriksa apakah token masih valid, jika tidak refresh otomatis.
-     */
-    protected function ensureValidToken(): void
-    {
-        $token = GoogleToken::first();
+        $token = $user->googleToken()->first();
 
         if (!$token) {
-            throw new \Exception('Google Calendar belum terhubung.');
+            throw new \RuntimeException('Google Calendar belum terhubung.');
         }
 
-        $this->client->setAccessToken([
+        $client = $this->makeClient();
+        $client->setAccessToken([
             'access_token' => $token->access_token,
             'refresh_token' => $token->refresh_token,
-            'expires_in' => $token->expires_at->diffInSeconds(Carbon::now()),
+            'expires_in' => Carbon::now()->diffInSeconds($token->expires_at, false),
         ]);
 
-        if ($this->client->isAccessTokenExpired()) {
+        if ($client->isAccessTokenExpired()) {
             if (!$token->refresh_token) {
-                throw new \Exception('Refresh token tidak tersedia. Silakan hubungkan ulang Google Calendar.');
+                throw new \RuntimeException('Refresh token tidak tersedia. Silakan hubungkan ulang Google Calendar.');
             }
 
-            $this->client->fetchAccessTokenWithRefreshToken($token->refresh_token);
-            $newAccessToken = $this->client->getAccessToken();
+            $client->fetchAccessTokenWithRefreshToken($token->refresh_token);
+            $newAccessToken = $client->getAccessToken();
+
+            if (!is_array($newAccessToken) || isset($newAccessToken['error'])) {
+                throw new \RuntimeException('Gagal memperbarui token Google Calendar. Silakan hubungkan ulang.');
+            }
 
             $token->update([
                 'access_token' => $newAccessToken['access_token'],
-                'expires_at' => Carbon::now()->addSeconds($newAccessToken['expires_in']),
+                'refresh_token' => $newAccessToken['refresh_token'] ?? $token->refresh_token,
+                'expires_at' => Carbon::now()->addSeconds((int) ($newAccessToken['expires_in'] ?? 3600)),
             ]);
         }
 
-        $this->token = $token;
+        return $client;
     }
 
-    /**
-     * Mendapatkan instance Google Calendar Service dengan token valid.
-     */
-    public function getCalendarService(): Calendar
+    public function getCalendarService(User $user): Calendar
     {
-        $this->ensureValidToken();
-        return new Calendar($this->client);
-    }
-
-    /**
-     * Mendapatkan email pengguna dari access token.
-     */
-    protected function getUserEmail(string $accessToken): ?string
-    {
-        try {
-            $this->client->setAccessToken($accessToken);
-            $oauth2 = new \Google\Service\Oauth2($this->client);
-            $userInfo = $oauth2->userinfo->get();
-            return $userInfo->email;
-        } catch (\Exception $e) {
-            Log::warning('Gagal mendapatkan email Google: ' . $e->getMessage());
-            return null;
-        }
+        return new Calendar($this->clientFor($user));
     }
 
     /**
      * Membuat event tugas di Google Calendar.
      */
-    public function createEvent(Task $task): ?string
+    public function createEvent(User $user, Task $task): ?string
     {
-        $calendar = $this->getCalendarService();
-        $event = $this->buildEvent($task);
-
-        $createdEvent = $calendar->events->insert('primary', $event);
+        $calendar = $this->getCalendarService($user);
+        $createdEvent = $calendar->events->insert('primary', $this->buildEvent($task));
 
         return $createdEvent->id;
     }
@@ -136,23 +85,23 @@ class GoogleCalendarService
     /**
      * Memperbarui event di Google Calendar.
      */
-    public function updateEvent(Task $task): ?string
+    public function updateEvent(User $user, Task $task): ?string
     {
         if (!$task->google_event_id) {
             return null;
         }
 
-        $calendar = $this->getCalendarService();
-        $event = $this->buildEvent($task);
+        $calendar = $this->getCalendarService($user);
 
         try {
-            $updatedEvent = $calendar->events->update('primary', $task->google_event_id, $event);
+            $updatedEvent = $calendar->events->update('primary', $task->google_event_id, $this->buildEvent($task));
+
             return $updatedEvent->id;
         } catch (\Google\Service\Exception $e) {
             if ($e->getCode() === 404) {
-                // Event tidak ditemukan, coba buat baru
-                return $this->createEvent($task);
+                return $this->createEvent($user, $task);
             }
+
             throw $e;
         }
     }
@@ -160,9 +109,9 @@ class GoogleCalendarService
     /**
      * Menghapus event dari Google Calendar.
      */
-    public function deleteEvent(string $eventId): void
+    public function deleteEvent(User $user, string $eventId): void
     {
-        $calendar = $this->getCalendarService();
+        $calendar = $this->getCalendarService($user);
         $calendar->events->delete('primary', $eventId);
     }
 
@@ -173,22 +122,24 @@ class GoogleCalendarService
     {
         $event = new Event();
         $event->setSummary('[Carin] ' . $task->title);
-        
+
         $description = $task->description ?? '';
         if ($task->status === 'done') {
             $description = '[SELESAI] ' . $description;
         }
         $description .= "\n\nPrioritas: " . ucfirst($task->priority);
         $description .= "\nStatus: " . ucfirst($task->status);
-        
+
         $event->setDescription($description);
 
         $timezone = 'Asia/Jakarta';
 
         if ($task->deadline_time) {
-            // Event dengan jam spesifik
-            $startDateTime = Carbon::parse($task->deadline_date . ' ' . $task->deadline_time, 'Asia/Jakarta');
-            $endDateTime = (clone $startDateTime)->addMinutes(30); // Durasi default 30 menit
+            $dateStr = $task->deadline_date instanceof \Carbon\Carbon
+                ? $task->deadline_date->format('Y-m-d')
+                : $task->deadline_date;
+            $startDateTime = Carbon::parse($dateStr . ' ' . $task->deadline_time, $timezone);
+            $endDateTime = (clone $startDateTime)->addMinutes(30);
 
             $event->setStart(new EventDateTime([
                 'dateTime' => $startDateTime->format('c'),
@@ -199,10 +150,9 @@ class GoogleCalendarService
                 'timeZone' => $timezone,
             ]));
         } else {
-            // All-day event - gunakan date tanpa time, start = date, end = date + 1 day
-            $startDate = Carbon::parse($task->deadline_date, 'Asia/Jakarta')->startOfDay();
+            $startDate = Carbon::parse($task->deadline_date, $timezone)->startOfDay();
             $endDate = (clone $startDate)->addDay();
-            
+
             $event->setStart(new EventDateTime([
                 'date' => $startDate->format('Y-m-d'),
                 'timeZone' => $timezone,
@@ -216,23 +166,17 @@ class GoogleCalendarService
         return $event;
     }
 
-    /**
-     * Mengecek apakah Google Calendar sudah terhubung.
-     */
-    public function isConnected(): bool
+    public function isConnected(User $user): bool
     {
-        $token = GoogleToken::first();
-        return $token !== null;
+        return $user->googleToken()->exists();
     }
 
     /**
      * Mendapatkan info koneksi untuk tampilan UI.
      */
-    public function getConnectionInfo(): array
+    public function getConnectionInfo(User $user): array
     {
-        $token = GoogleToken::first();
-        
-        if (!$token) {
+        if (!$user->googleToken()->exists()) {
             return [
                 'connected' => false,
                 'email' => null,
@@ -241,65 +185,43 @@ class GoogleCalendarService
             ];
         }
 
-        // Cek apakah token masih valid (belum expired)
-        $this->client->setAccessToken([
-            'access_token' => $token->access_token,
-            'refresh_token' => $token->refresh_token,
-            'expires_in' => $token->expires_at->diffInSeconds(Carbon::now()),
-        ]);
+        try {
+            $this->clientFor($user);
 
-        if ($this->client->isAccessTokenExpired()) {
-            // Token expired, coba refresh
-            if (!$token->refresh_token) {
-                return [
-                    'connected' => false,
-                    'email' => null,
-                    'calendar_id' => null,
-                    'error' => 'Token kedaluwarsa dan tidak ada refresh token. Silakan hubungkan ulang.',
-                ];
-            }
+            return [
+                'connected' => true,
+                'email' => $user->email,
+                'calendar_id' => $user->googleToken()->value('calendar_id'),
+            ];
+        } catch (\Exception $e) {
+            Log::warning('Gagal memeriksa koneksi Google Calendar: ' . $e->getMessage());
 
-            try {
-                $this->client->fetchAccessTokenWithRefreshToken($token->refresh_token);
-                $newAccessToken = $this->client->getAccessToken();
-                
-                $token->update([
-                    'access_token' => $newAccessToken['access_token'],
-                    'expires_at' => Carbon::now()->addSeconds($newAccessToken['expires_in']),
-                ]);
-            } catch (\Exception $e) {
-                return [
-                    'connected' => false,
-                    'email' => null,
-                    'calendar_id' => null,
-                    'error' => 'Gagal refresh token: ' . $e->getMessage(),
-                ];
-            }
+            return [
+                'connected' => false,
+                'email' => null,
+                'calendar_id' => null,
+                'error' => 'Koneksi Google Calendar bermasalah. Silakan hubungkan ulang.',
+            ];
         }
-
-        return [
-            'connected' => true,
-            'email' => $token->email,
-            'calendar_id' => $token->calendar_id,
-        ];
     }
 
     /**
-     * Memutus koneksi Google Calendar.
+     * Memutus koneksi Google Calendar milik user.
      */
-    public function disconnect(): void
+    public function disconnect(User $user): void
     {
-        GoogleToken::truncate();
+        $user->googleToken()->delete();
     }
 
     /**
-     * Sinkronisasi manual seluruh tugas aktif yang belum punya google_event_id.
+     * Sinkronisasi manual seluruh tugas aktif milik user yang belum punya google_event_id.
      */
-    public function syncAll(): array
+    public function syncAll(User $user): array
     {
-        $this->ensureValidToken();
-        
-        $tasks = Task::whereNull('google_event_id')
+        $this->clientFor($user);
+
+        $tasks = $user->tasks()
+            ->whereNull('google_event_id')
             ->whereNotNull('deadline_date')
             ->where('status', '!=', 'done')
             ->get();
@@ -310,7 +232,7 @@ class GoogleCalendarService
 
         foreach ($tasks as $task) {
             try {
-                $eventId = $this->createEvent($task);
+                $eventId = $this->createEvent($user, $task);
                 if ($eventId) {
                     $task->update(['google_event_id' => $eventId]);
                     $success++;
@@ -322,12 +244,10 @@ class GoogleCalendarService
                     'task_title' => $task->title,
                     'error' => $e->getMessage(),
                 ];
-                // Log error untuk debugging
-                \Log::error('Gagal sinkronisasi tugas ke Google Calendar', [
+                Log::error('Gagal sinkronisasi tugas ke Google Calendar', [
                     'task_id' => $task->id,
                     'task_title' => $task->title,
                     'error' => $e->getMessage(),
-                    'trace' => $e->getTraceAsString(),
                 ]);
             }
         }

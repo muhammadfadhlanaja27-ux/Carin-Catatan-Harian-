@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Task extends Model
@@ -13,6 +14,7 @@ class Task extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'title',
         'description',
         'deadline_date',
@@ -40,6 +42,11 @@ class Task extends Model
         'urgency_label',
         'deadline_datetime',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function journals(): HasMany
     {
@@ -120,7 +127,11 @@ class Task extends Model
             return null;
         }
 
-        return Carbon::parse($this->deadline_date . ' ' . $this->deadline_time, 'Asia/Jakarta')
+        $dateStr = $this->deadline_date instanceof \Carbon\Carbon
+            ? $this->deadline_date->format('Y-m-d')
+            : $this->deadline_date;
+
+        return Carbon::parse($dateStr . ' ' . $this->deadline_time, 'Asia/Jakarta')
             ->format('Y-m-d H:i:s');
     }
 

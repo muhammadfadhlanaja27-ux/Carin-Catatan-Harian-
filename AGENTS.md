@@ -3,14 +3,15 @@
 ## 1. Gambaran Proyek
 **Carin** (singkatan dari **Pencatatan Harian**) adalah aplikasi **Progressive Web App (PWA)** pribadi untuk mencatat jurnal kegiatan harian PKL, memantau tugas ber-*deadline*, melihat rekapan harian–mingguan–bulanan beserta *export* Excel, dan memantau jadwal melalui kalender interaktif.
 
-- **Penggunaan:** Pribadi (single-user / tanpa sistem multi-role kompleks).
+- **Penggunaan:** Pribadi dengan **Login Google** sebagai pintu masuk utama. Seluruh data (jurnal, tugas, tag, dan token Google Calendar) terikat pada akun pengguna (`user_id`) yang sedang login.
 - **Batasan Fitur (Scope Freeze):** Fokus pada 5 fitur utama:
   1. Dashboard Rekapan (Harian – Mingguan – Bulanan) & Prioritas Tugas
   2. Form Pencatatan Harian & Riwayat Jurnal
-  3. Kalender Interaktif (termasuk integrasi opsional Google Calendar)
+  3. Kalender Interaktif (termasuk integrasi Google Calendar)
   4. Manajemen Tugas & Deadline (termasuk jam deadline opsional `HH:MM` WIB)
   5. CRUD Manajemen Tag
-  - **Dilarang menambahkan fitur di luar 5 modul inti**, termasuk fitur generator draf laporan PKL otomatis.
+  - **Modul pendukung:** Autentikasi Google (login + otorisasi Google Calendar dalam satu alur OAuth 2.0) dan halaman Profil (info akun, status koneksi Calendar, logout). Modul ini bukan fitur bisnis baru dan tidak boleh berkembang di luar kebutuhan autentikasi/profil.
+  - **Dilarang menambahkan fitur di luar 5 modul inti + modul pendukung**, termasuk fitur generator draf laporan PKL otomatis.
 - **Perangkat Target:** Responsif untuk layar **HP (mobile-first)** dan **laptop/desktop**, serta dapat di-*install* sebagai PWA.
 
 ---
@@ -19,6 +20,7 @@
 - **Frontend PWA:** React (JavaScript atau TypeScript), Vite, Tailwind CSS, dan `vite-plugin-pwa` (*manifest* + *service worker*).
 - **Animasi UI:** `motion` (`motion/react`) untuk transisi *stateful* (modal, *popover*, *toast*, *accordion*, *lightbox*), `gsap` (`gsap.context`) untuk *stagger/entrance* daftar yang di-*code-split*, dan komponen **Lens** lokal berbasis Motion untuk efek kaca pembesar pada pratinjau gambar bukti dokumentasi (desktop saja).
 - **Backend & Database:** Laravel REST API dengan database **`db_carin`** (database relasional) dan *storage* untuk file bukti dokumentasi.
+- **Autentikasi:** **Google OAuth 2.0** sebagai satu-satunya pintu masuk, memakai **Laravel Sanctum (SPA session)**. Satu alur OAuth meminta scope profil + `calendar.events`, sehingga login sekaligus mengaktifkan Google Calendar tanpa tombol hubungkan terpisah. Seluruh endpoint `/api/v1` dilindungi middleware `auth:sanctum` kecuali endpoint publik `auth/google/redirect` dan `auth/google/callback`.
 - **Export Spreadsheet:** Mendukung *export* rekap mingguan dan bulanan ke format Excel (`.xlsx` / `.csv`).
 - **Zona Waktu Acuan:** Seluruh perhitungan *"Hari Ini"*, indikator kalender, batas *deadline* tugas, dan rekap periode wajib menggunakan zona waktu **`Asia/Jakarta` (WIB)**.
 
@@ -36,7 +38,7 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
   - Garis batas (*border*): Halus netral (`#E6E4DD`).
   - Aksen utama / tombol aksi aktif / *floating action button* (`+`): Gelap charcoal/forest (`#1A2421` atau `#222624`).
   - Indikator urgensi *deadline*: Mengikuti token urgensi (`urgent`, `soon`, `scheduled`) pada `DESIGN.md` dan aturan prioritas deadline di Bagian 4.
-- **Tata Letak & Navigasi:** *Bottom navigation bar* di tampilan HP, tata letak responsif yang lega di laptop, serta tombol *floating action button* (`+`) dengan menu pilihan aksi cepat (**"Tambah Jurnal"** dan **"Tambah Tugas"**).
+- **Tata Letak & Navigasi:** *Bottom navigation bar* di tampilan HP, tata letak responsif yang lega di laptop, serta tombol *floating action button* (`+`) dengan menu pilihan aksi cepat (**"Tambah Jurnal"** dan **"Tambah Tugas"**). Navigasi memiliki 4 item: **Dashboard**, **Kalender**, **Jurnal & Tugas**, dan **Profil**. Indikator aktif bergeser mulus mengikuti item aktif (Motion), dengan pengukuran posisi dinamis dan fallback tanpa animasi saat `prefers-reduced-motion`.
 - **Bahasa Antarmuka:** Gunakan bahasa Indonesia yang natural dan konsisten pada label UI, status, pesan validasi, dan dokumentasi.
 
 ### Aturan Animasi & Micro-interaction
@@ -72,6 +74,12 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
    - **Daftar Jurnal** memakai rentang `from` (tanggal 1) dan `to` (akhir bulan) pada endpoint jurnal.
    - **Daftar Tugas** memakai parameter `month` pada endpoint tugas; tugas dengan `deadline_date = NULL` tetap ditampilkan.
    - Setiap perubahan tab, bulan, atau `per_page` wajib mereset `page = 1`, dan pagination mengikuti standar `per_page` default `10`.
+6. **Autentikasi & Isolasi Data per User:**
+   - Login Google adalah satu-satunya cara masuk. Tidak ada halaman publik selain layar login dan endpoint OAuth.
+   - Seluruh query `tasks`, `journals`, `tags`, dan `google_tokens` wajib dibatasi `user_id` milik pengguna aktif; resource milik user lain diperlakukan sebagai `404`.
+   - Validasi relasi (mis. `task_id`, `tags[]`, lampiran) harus memastikan relasi tersebut milik user yang sama.
+   - Data lama tanpa `user_id` diklaim otomatis oleh akun Google pertama yang berhasil login (dalam satu transaksi).
+   - Logout mengakhiri session tanpa menghapus token Google Calendar; pemutusan integrasi Calendar dilakukan terpisah dari halaman Profil.
 
 ---
 
@@ -100,9 +108,23 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - Respons pagination menyertakan metadata halaman (`current_page`, `per_page`, `total`, `last_page` / `from`–`to`) agar navigasi halaman dan informasi jumlah data konsisten di tampilan HP (*mobile-first*) maupun *desktop*.
 
 ### Google OAuth Callback Redirect URL
-- Endpoint callback Google OAuth 2.0 (`GET /api/v1/google/callback`) melakukan redirect ke **`{FRONTEND_URL}/#kalender?google_connected=true`** setelah berhasil menyimpan token.
+- Endpoint publik `GET /api/v1/auth/google/redirect` membuat URL otorisasi Google dengan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events`.
+- Endpoint publik `GET /api/v1/auth/google/callback` menukar authorization code, membuat/memperbarui user, menyimpan token Google Calendar, lalu login session.
+- Setelah berhasil, callback melakukan redirect ke **`{FRONTEND_URL}/#profil?login=success`**.
 - `FRONTEND_URL` dikonfigurasi via `services.google.frontend_url` di `config/services.php` (default: `http://localhost:5173`).
-- Bisa diubah via environment variable `FRONTEND_URL` di `.env` untuk mendukung akses via IP LAN (misal `http://192.168.1.101:5173`) atau domain production.
-- Saat gagal, redirect ke `{FRONTEND_URL}/#kalender?google_error={message}`.
+- Bisa diubah via environment variable `FRONTEND_URL` di `.env` untuk mendukung akses via IP LAN atau domain production.
+- Saat gagal, redirect ke `{FRONTEND_URL}/#login?error={message}`.
+- Endpoint lama `/api/v1/google/auth` dan `/api/v1/google/callback` digantikan oleh endpoint `auth/google/*` di atas.
+
+### Sanctum & Session
+- API memakai Sanctum SPA session (`$middleware->statefulApi()`), dengan `SANCTUM_STATEFUL_DOMAINS`, `SESSION_DOMAIN`, `SESSION_SAME_SITE=lax`, dan `SESSION_SECURE_COOKIE` sesuai environment.
+- Frontend wajib memakai `credentials: 'include'` dan mengambil `/sanctum/csrf-cookie` sebelum request non-GET.
+- Host `FRONTEND_URL` otomatis ditambahkan ke `SANCTUM_STATEFUL_DOMAINS`. Untuk akses IP LAN, set `FRONTEND_URL` ke origin LAN, jalankan backend dengan `--host=0.0.0.0`, dan daftarkan redirect URI LAN di Google Console.
+- Logout (`POST /api/v1/auth/logout`) mengakhiri session; token Google Calendar tetap tersimpan. Pemutusan token dilakukan melalui `POST /api/v1/google/disconnect`.
+
+---
+
+## 7. Log Perubahan Dokumen
+- **2026-12-03:** Penambahan autentikasi Google (login + otorisasi Calendar satu alur), isolasi data per `user_id`, navigasi Profil, halaman Profil, dan pembaruan aturan endpoint/redirect. Pagination default `10` dan zona waktu `Asia/Jakarta` tidak berubah.
 
 ---

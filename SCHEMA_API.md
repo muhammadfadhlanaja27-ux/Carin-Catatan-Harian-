@@ -8,6 +8,25 @@ Seluruh perhitungan tanggal, batas deadline, dan periode rekap menggunakan zona 
 
 ## 1. Struktur Database (`db_carin`)
 
+### 1.0. Tabel `users` (Akun Google)
+
+Menyimpan akun pengguna yang login melalui Google. Login Google adalah satu-satunya pintu masuk aplikasi.
+
+| Kolom | Tipe Data | Wajib / Opsional | Keterangan |
+|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` (PK) | Wajib | Primary key auto-increment |
+| `google_id` | `VARCHAR(255)` | Opsional (`NULL`) | ID unik akun Google (`sub`). Unique. |
+| `name` | `VARCHAR(255)` | Wajib | Nama tampilan dari profil Google |
+| `email` | `VARCHAR(255)` | Wajib | Email akun Google. Unique. |
+| `avatar_url` | `VARCHAR(2048)` | Opsional (`NULL`) | URL foto profil Google |
+| `email_verified_at` | `TIMESTAMP` | Opsional (`NULL`) | Diisi saat login Google berhasil |
+| `password` | `VARCHAR(255)` | Opsional (`NULL`) | Tidak dipakai untuk login Google |
+| `remember_token` | `VARCHAR(100)` | Opsional (`NULL`) | Token remember session |
+| `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
+| `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
+
+> Catatan migrasi: kolom `user_id` pada `tasks`, `journals`, `tags`, dan `google_tokens` dibuat nullable untuk mengakomodasi data lama. Akun Google pertama yang berhasil login mengklaim data lama tersebut dalam satu transaksi; setelah itu seluruh data baru wajib memiliki `user_id`.
+
 ### 1.1. Tabel `tasks` (Daftar Tugas & Deadline)
 
 Menyimpan daftar tugas PKL, tanggal deadline, prioritas, dan status pengerjaan.
@@ -15,6 +34,7 @@ Menyimpan daftar tugas PKL, tanggal deadline, prioritas, dan status pengerjaan.
 | Kolom | Tipe Data | Wajib / Opsional | Keterangan |
 |---|---|---|---|
 | `id` | `BIGINT UNSIGNED` (PK) | Wajib | Primary key auto-increment |
+| `user_id` | `BIGINT UNSIGNED` (FK) | Wajib | Relasi ke `users.id`. `ON DELETE CASCADE`. |
 | `title` | `VARCHAR(200)` | Wajib | Judul tugas |
 | `description` | `TEXT` | Opsional (`NULL`) | Catatan atau detail singkat tugas |
 | `deadline_date` | `DATE` | Opsional (`NULL`) | Tanggal batas waktu tugas |
@@ -33,8 +53,9 @@ Menyimpan kredensial OAuth 2.0 Google Calendar untuk sinkronisasi event tugas.
 | Kolom | Tipe Data | Wajib / Opsional | Keterangan |
 |---|---|---|---|
 | `id` | `BIGINT UNSIGNED` (PK) | Wajib | Primary key auto-increment |
-| `access_token` | `TEXT` | Wajib | Access token Google OAuth |
-| `refresh_token` | `TEXT` | Wajib | Refresh token Google OAuth |
+| `user_id` | `BIGINT UNSIGNED` (FK) | Wajib | Relasi ke `users.id`. Unique. `ON DELETE CASCADE`. Satu token per user. |
+| `access_token` | `TEXT` | Wajib | Access token Google OAuth (disimpan terenkripsi) |
+| `refresh_token` | `TEXT` | Opsional (`NULL`) | Refresh token Google OAuth (disimpan terenkripsi) |
 | `expires_at` | `TIMESTAMP` | Wajib | Waktu kedaluwarsa access token |
 | `calendar_id` | `VARCHAR(255)` | Wajib | ID kalender Google (default: `primary`) |
 | `email` | `VARCHAR(255)` | Opsional (`NULL`) | Email akun Google yang terhubung |
@@ -48,7 +69,8 @@ Menyimpan catatan aktivitas harian PKL. Kolom kendala dan solusi bersifat opsion
 | Kolom | Tipe Data | Wajib / Opsional | Keterangan |
 |---|---|---|---|
 | `id` | `BIGINT UNSIGNED` (PK) | Wajib | Primary key auto-increment |
-| `task_id` | `BIGINT UNSIGNED` (FK) | Opsional (`NULL`) | Relasi ke `tasks.id`. Menggunakan `ON DELETE SET NULL` |
+| `user_id` | `BIGINT UNSIGNED` (FK) | Wajib | Relasi ke `users.id`. `ON DELETE CASCADE`. |
+| `task_id` | `BIGINT UNSIGNED` (FK) | Opsional (`NULL`) | Relasi ke `tasks.id` milik user yang sama. Menggunakan `ON DELETE SET NULL` |
 | `activity_date` | `DATE` | Wajib | Tanggal kegiatan. Default menggunakan tanggal hari ini berdasarkan WIB |
 | `title` | `VARCHAR(200)` | Wajib | Judul atau fokus kegiatan harian |
 | `description` | `TEXT` | Wajib | Rincian pekerjaan yang dilakukan |
@@ -79,8 +101,9 @@ Digunakan untuk memberikan label atau kategori pada jurnal, seperti `Frontend`, 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
 | `id` | `BIGINT UNSIGNED` (PK) | Primary key auto-increment |
-| `name` | `VARCHAR(50)` | Nama tag. Unique |
-| `slug` | `VARCHAR(60)` | Slug tag. Unique |
+| `user_id` | `BIGINT UNSIGNED` (FK) | Relasi ke `users.id`. `ON DELETE CASCADE`. |
+| `name` | `VARCHAR(50)` | Nama tag. Unique per `user_id`. |
+| `slug` | `VARCHAR(60)` | Slug tag. Unique per `user_id`. |
 | `created_at` | `TIMESTAMP` | Waktu data dibuat |
 | `updated_at` | `TIMESTAMP` | Waktu data diperbarui |
 
@@ -179,6 +202,8 @@ Keterangan:
 - `data`: Data hasil permintaan atau objek respons.
 - `meta`: Metadata tambahan (misalnya pagination pada endpoint daftar).
 
+**Autentikasi:** Seluruh endpoint di bawah ini dilindungi middleware `auth:sanctum` dan hanya mengakses data milik user yang sedang login, **kecuali** endpoint publik `auth/google/redirect` dan `auth/google/callback`. Request tanpa session valid menghasilkan `401`. Resource milik user lain menghasilkan `404`.
+
 ---
 
 ### 3.1.1. Standar Pagination (Endpoint Daftar)
@@ -219,6 +244,41 @@ Keterangan:
 - `last_page`: Nomor halaman terakhir.
 - `from`: Indeks data pertama pada halaman ini (1-based).
 - `to`: Indeks data terakhir pada halaman ini (1-based).
+
+### 3.1.2. Autentikasi Google & Profil
+
+**GET `/api/v1/auth/google/redirect`** *(publik)*
+
+Membuat URL otorisasi Google OAuth 2.0 dengan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events`. State CSRF disimpan di session.
+
+Data yang dikembalikan:
+- `auth_url`: URL lengkap halaman persetujuan Google.
+
+**GET `/api/v1/auth/google/callback`** *(publik)*
+
+Callback OAuth Google. Menukar authorization code, membuat/memperbarui user, menyimpan token Google Calendar, lalu login session.
+
+Parameter query:
+- `code` (string, wajib)
+- `state` (string, wajib)
+
+Respons:
+- Sukses: redirect `302` ke `{FRONTEND_URL}/#profil?login=success`.
+- Gagal: redirect `302` ke `{FRONTEND_URL}/#login?error={message}`.
+
+**GET `/api/v1/auth/me`**
+
+Mengambil data akun aktif dan status Google Calendar.
+
+Data yang dikembalikan:
+- `user`: `id`, `name`, `email`, `avatar_url`.
+- `google`: `connected`, `email`, `calendar_id`, `error` (opsional).
+
+**POST `/api/v1/auth/logout`**
+
+Mengakhiri session login. Token Google Calendar tetap tersimpan agar login berikutnya tidak memerlukan setup ulang; pemutusan token dilakukan melalui `POST /api/v1/google/disconnect`.
+
+---
 
 ### 3.2. Dashboard dan Rekap
 
@@ -473,6 +533,8 @@ Ketentuan:
 
 ### 3.6. Integrasi Google Calendar (`google`)
 
+Integrasi Google Calendar aktif otomatis setelah login Google berhasil. Seluruh endpoint di bawah memakai token milik user yang sedang login.
+
 **GET `/api/v1/google/status`**
 
 Memeriksa status koneksi Google Calendar.
@@ -485,27 +547,7 @@ Data yang dikembalikan:
 - `calendar_id`: ID kalender Google yang digunakan.
 - `error`: String (opsional), pesan error jika koneksi gagal (misal: token expired, refresh token tidak tersedia, gagal refresh).
 
-**GET `/api/v1/google/auth`**
-
-Mendapatkan URL otorisasi Google OAuth 2.0 untuk memulai alur koneksi.
-
-Parameter query: Tidak ada.
-
-Data yang dikembalikan:
-- `auth_url`: URL lengkap untuk mengarahkan pengguna ke halaman persetujuan Google OAuth 2.0 (dengan parameter `access_type=offline` dan `prompt=consent`).
-
-**GET `/api/v1/google/callback`**
-
-Endpoint callback Google OAuth 2.0 setelah pengguna memberikan persetujuan.
-
-Parameter query:
-- `code` (string, wajib): Authorization code dari Google.
-- `state` (string, opsional): State parameter untuk keamanan CSRF.
-
-Respons:
-- Redirect ke frontend (`{FRONTEND_URL}/#kalender?google_connected=true`) setelah menyimpan token ke database.
-- `FRONTEND_URL` diambil dari konfigurasi `services.google.frontend_url` (default: `http://localhost:5173`).
-- Jika gagal, redirect ke `{FRONTEND_URL}/#kalender?google_error={message}`.
+**Endpoint lama `/api/v1/google/auth` dan `/api/v1/google/callback` dihapus** dan digantikan oleh `/api/v1/auth/google/redirect` serta `/api/v1/auth/google/callback` (lihat 3.1.2).
 
 **POST `/api/v1/google/disconnect`**
 
@@ -536,6 +578,14 @@ Data yang dikembalikan:
 Struktur relasi database Carin:
 
 ```text
+users
+  |
+  | 1 : N
+  +--> tasks
+  +--> journals
+  +--> tags
+  +--> google_tokens (1 : 1)
+
 tasks
   |
   | 1 : N
@@ -551,22 +601,19 @@ journals
   | N : N
   |
 tags
-
-google_tokens
-  |
-  | 1 : 1 (referensi)
-  |
-tasks
 ```
 
 Keterangan relasi:
 
 | Relasi | Jenis | Aturan Penghapusan |
 |---|---|---|
+| `users` → `tasks` | One-to-Many | `ON DELETE CASCADE` |
+| `users` → `journals` | One-to-Many | `ON DELETE CASCADE` |
+| `users` → `tags` | One-to-Many | `ON DELETE CASCADE` |
+| `users` → `google_tokens` | One-to-One | `ON DELETE CASCADE` |
 | `tasks` → `journals` | One-to-Many | `ON DELETE SET NULL` |
 | `journals` → `journal_attachments` | One-to-Many | `ON DELETE CASCADE` |
 | `journals` ↔ `tags` | Many-to-Many | `ON DELETE CASCADE` pada kedua foreign key pivot |
-| `tasks` → `google_tokens` | Many-to-One (referensi) | Tidak ada cascade (token independen) |
 
 ---
 
@@ -579,3 +626,4 @@ Keterangan relasi:
 | `v1.2` | Penambahan standarisasi pagination pada seluruh endpoint daftar (`page`, `per_page` default `10`, max `100`), metadata pagination respons (`meta`), dan aturan reset halaman ke 1 saat parameter filter berubah. |
 | `v1.3` | Penambahan kolom `deadline_time` (opsional) dan `google_event_id` pada tabel `tasks`, tabel `google_tokens` untuk integrasi Google Calendar, endpoint `/api/v1/google/*` untuk OAuth 2.0 & sinkronisasi event, serta kolom `deadline_time` opsional (`HH:MM` WIB) pada tugas. |
 | `v1.4` | Penambahan parameter `month` (`YYYY-MM`, WIB) pada `GET /api/v1/tasks` untuk filter daftar tugas per bulan di Dashboard; tugas tanpa `deadline_date` tetap disertakan dan pagination tetap berlaku. |
+| `v1.5` | Penambahan autentikasi Google (login + otorisasi Google Calendar dalam satu alur OAuth 2.0), tabel `users.google_id`/`avatar_url`, `user_id` pada `tasks`/`journals`/`tags`/`google_tokens`, unique tag per user, endpoint `auth/google/redirect`, `auth/google/callback`, `auth/me`, `auth/logout`, proteksi `auth:sanctum`, serta isolasi data per user. Endpoint `google/auth` dan `google/callback` lama dihapus. |

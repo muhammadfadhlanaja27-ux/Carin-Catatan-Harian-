@@ -34,12 +34,11 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
     setError(null);
   }, [task, isOpen]);
 
-  // Clear deadlineTime when deadlineDate changes to a past date
   useEffect(() => {
-    if (deadlineDate && deadlineDate < todayWib) {
+    if (!isEdit && deadlineDate && deadlineDate < todayWib) {
       setDeadlineTime('');
     }
-  }, [deadlineDate]);
+  }, [deadlineDate, isEdit, todayWib]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -141,7 +140,7 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
                 type="date"
                 value={deadlineDate}
                 onChange={(e) => setDeadlineDate(e.target.value)}
-                min={todayWib}
+                min={isEdit && deadlineDate && deadlineDate < todayWib ? deadlineDate : todayWib}
                 className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-0"
               />
             </label>

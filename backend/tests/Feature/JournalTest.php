@@ -10,11 +10,23 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use App\Models\User;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class JournalTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+        Sanctum::actingAs($this->user);
+    }
 
     public function test_can_create_journal_with_only_mandatory_fields(): void
     {
@@ -50,7 +62,7 @@ class JournalTest extends TestCase
     {
         Storage::fake('public');
 
-        $task = Task::create([
+        $task = $this->user->tasks()->create([
             'title' => 'Tugas Frontend',
             'priority' => 'high',
             'status' => 'in_progress',
@@ -95,7 +107,7 @@ class JournalTest extends TestCase
     {
         Storage::fake('public');
 
-        $journal = Journal::create([
+        $journal = $this->user->journals()->create([
             'activity_date' => '2026-11-29',
             'title' => 'Judul Lama',
             'description' => 'Deskripsi lama',
@@ -128,17 +140,17 @@ class JournalTest extends TestCase
 
     public function test_can_filter_journals_by_search_tag_and_date(): void
     {
-        $tagFrontend = Tag::create(['name' => 'Frontend', 'slug' => 'frontend']);
-        $tagBackend = Tag::create(['name' => 'Backend', 'slug' => 'backend']);
+        $tagFrontend = $this->user->tags()->create(['name' => 'Frontend', 'slug' => 'frontend']);
+        $tagBackend = $this->user->tags()->create(['name' => 'Backend', 'slug' => 'backend']);
 
-        $j1 = Journal::create([
+        $j1 = $this->user->journals()->create([
             'activity_date' => '2026-11-20',
             'title' => 'Pengerjaan Frontend UI',
             'description' => 'Membuat sidebar dan navbar',
         ]);
         $j1->tags()->attach($tagFrontend->id);
 
-        $j2 = Journal::create([
+        $j2 = $this->user->journals()->create([
             'activity_date' => '2026-11-25',
             'title' => 'Pengerjaan Backend API',
             'description' => 'Membuat endpoint journal',
@@ -168,7 +180,7 @@ class JournalTest extends TestCase
     {
         Storage::fake('public');
 
-        $journal = Journal::create([
+        $journal = $this->user->journals()->create([
             'activity_date' => '2026-11-30',
             'title' => 'Untuk Dihapus',
             'description' => 'Akan segera dihapus',
@@ -196,7 +208,7 @@ class JournalTest extends TestCase
     {
         Storage::fake('public');
 
-        $journal = Journal::create([
+        $journal = $this->user->journals()->create([
             'activity_date' => '2026-11-30',
             'title' => 'Jurnal Multi Lampiran',
             'description' => 'Uji hapus satu lampiran',
@@ -239,7 +251,7 @@ class JournalTest extends TestCase
     public function test_journal_pagination_defaults_to_10_and_supports_custom_per_page(): void
     {
         for ($i = 1; $i <= 15; $i++) {
-            Journal::create([
+            $this->user->journals()->create([
                 'activity_date' => '2026-11-01',
                 'title' => "Jurnal Ke-{$i}",
                 'description' => "Rincian {$i}",

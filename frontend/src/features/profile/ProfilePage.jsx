@@ -1,0 +1,110 @@
+import React, { useState } from 'react';
+import ModalShell from '../../components/motion/ModalShell';
+import GoogleCalendarSection from './components/GoogleCalendarSection';
+
+function getInitials(name = '') {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || 'C';
+}
+
+export default function ProfilePage({ user, google, onGoogleChange, onLogout, showToast }) {
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await onLogout();
+    } catch (err) {
+      showToast(err.message || 'Gagal keluar. Silakan coba lagi.');
+    } finally {
+      setLoggingOut(false);
+      setConfirmLogoutOpen(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-gutter-lg">
+      <header>
+        <h1 className="font-headline text-headline-lg text-light-on-surface">Profil &amp; Pengaturan</h1>
+        <p className="font-body text-body-sm text-light-on-surface-variant">
+          Informasi akun Google dan status integrasi Calendar.
+        </p>
+      </header>
+
+      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col sm:flex-row sm:items-center gap-gutter-md">
+        {user?.avatar_url ? (
+          <img
+            src={user.avatar_url}
+            alt={`Foto profil ${user.name}`}
+            className="w-16 h-16 rounded-full object-cover border border-light-outline-variant shrink-0"
+            referrerPolicy="no-referrer"
+          />
+        ) : (
+          <div className="w-16 h-16 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-headline-md shrink-0">
+            {getInitials(user?.name)}
+          </div>
+        )}
+        <div className="flex-1 min-w-0">
+          <h2 className="font-headline text-headline-md text-light-on-surface truncate">{user?.name || 'Pengguna Carin'}</h2>
+          <p className="font-body text-body-md text-light-on-surface-variant truncate">{user?.email || '-'}</p>
+          <span className="inline-flex mt-2 px-3 py-1 rounded-full bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">
+            Akun Google
+          </span>
+        </div>
+      </section>
+
+      <GoogleCalendarSection google={google} onGoogleChange={onGoogleChange} showToast={showToast} />
+
+      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <div>
+          <h2 className="font-headline text-title-md text-light-on-surface">Akun</h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Keluar dari sesi Carin di perangkat ini. Token Google Calendar tetap tersimpan.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setConfirmLogoutOpen(true)}
+          className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-error-container hover:text-light-on-error-container transition-colors"
+        >
+          <span className="material-symbols-outlined text-title-md">logout</span>
+          <span>Logout</span>
+        </button>
+      </section>
+
+      <ModalShell
+        isOpen={confirmLogoutOpen}
+        onClose={() => setConfirmLogoutOpen(false)}
+        className="max-w-md"
+        labelledBy="logout-title"
+      >
+        <h2 id="logout-title" className="font-headline text-headline-md text-light-on-surface">Keluar dari Carin?</h2>
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          Anda dapat masuk kembali kapan saja menggunakan akun Google yang sama.
+        </p>
+        <div className="flex justify-end gap-gutter-sm pt-gutter-sm">
+          <button
+            type="button"
+            onClick={() => setConfirmLogoutOpen(false)}
+            className="px-4 py-2 rounded-full border border-light-outline-variant font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low transition-colors"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors disabled:opacity-50"
+          >
+            {loggingOut ? 'Keluar...' : 'Ya, Keluar'}
+          </button>
+        </div>
+      </ModalShell>
+    </div>
+  );
+}

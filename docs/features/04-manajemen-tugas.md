@@ -15,7 +15,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 1. **Form / Modal Tambah & Edit Tugas:**
    - **Judul Tugas (`title` — wajib):** Nama tugas yang jelas dan ringkas.
    - **Deskripsi (`description` — opsional):** Detail atau catatan tambahan tugas.
-   - **Tanggal Deadline (`deadline_date` — opsional):** Pemilih tanggal batas waktu. **Tidak dapat memilih tanggal yang sudah lewat (disabled).**
+   - **Tanggal Deadline (`deadline_date` — opsional):** Pemilih tanggal batas waktu. Saat **membuat tugas baru**, tanggal yang sudah lewat tidak dapat dipilih. Saat **mengedit tugas** yang `deadline_date`-nya sudah lewat, tanggal lama tetap dipertahankan agar tugas lampau masih dapat diperbarui.
    - **Jam Deadline (`deadline_time` — opsional, format `HH:MM` WIB):** Pemilih jam batas waktu. Hanya boleh diisi jika `deadline_date` terisi.
    - **Prioritas (`priority` — wajib, default `medium`):** Pilihan `low`, `medium`, atau `high`.
    - **Status (`status` — wajib, default `todo`):** Pilihan `todo`, `in_progress`, atau `done`.
@@ -51,6 +51,8 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 ---
 
 ## 4. Endpoint API Terkait
+> Seluruh endpoint memerlukan session login Google (`auth:sanctum`) dan hanya mengakses tugas milik `user_id` yang sedang login. Token Google Calendar yang dipakai juga token milik user tersebut.
+
 - `GET /api/v1/tasks?status=&urgency=&search=&month=YYYY-MM&page=&per_page=`
 - `POST /api/v1/tasks`
 - `PUT /api/v1/tasks/{id}`
@@ -80,3 +82,5 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - **v1.5:** Penambahan parameter filter `month` (`YYYY-MM`, WIB) pada `GET /api/v1/tasks` untuk daftar tugas per bulan di Dashboard; tugas tanpa deadline tetap ditampilkan. Filter terintegrasi dengan pagination dan reset halaman ke `1` saat bulan berubah.
 - **v1.6:** Modal tambah/edit tugas memakai Motion dan *stagger* daftar tugas memakai GSAP. Logika status, urgensi, deadline WIB, filter, dan pagination tidak berubah.
 - **v1.7:** Transisi CSS kartu tugas dipersempit ke `transition-colors` agar tidak bertabrakan dengan GSAP. Modal tugas mengunci scroll halaman dan mengembalikan fokus saat ditutup.
+- **v1.8:** Pembatasan tanggal lampau pada input *deadline* hanya berlaku saat membuat tugas baru. Saat mengedit tugas dengan *deadline* lampau, tanggal lama dipertahankan (tidak memicu *range underflow*) dan jam *deadline* tidak ikut terhapus.
+- **v1.9:** Tugas dibatasi per `user_id`; sinkronisasi Google Calendar memakai token user yang login. Google Calendar otomatis terhubung setelah login, tanpa tombol hubungkan terpisah. Pagination default `10` dan WIB tidak berubah.

@@ -47,6 +47,8 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 ---
 
 ## 4. Endpoint API Terkait
+> Seluruh endpoint memerlukan session login Google (`auth:sanctum`). Jurnal, lampiran, tag, dan `task_id` hanya boleh berasal dari `user_id` yang sama.
+
 - `GET /api/v1/journals?search=&tag=&from=&to=&page=&per_page=`
 - `GET /api/v1/journals/{id}`
 - `POST /api/v1/journals` (`multipart/form-data`)
@@ -74,3 +76,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - **v1.3:** Form tambah/edit jurnal diubah menjadi modal/pop-up (`JournalFormModal`) yang dapat dibuka dari Dashboard, Riwayat Jurnal, Kalender, dan tombol aksi cepat. Modal dapat ditutup lewat backdrop, tombol tutup, tombol Batal, atau tombol `Escape`; setelah simpan, modal ditutup dan daftar jurnal/kalender langsung dimuat ulang tanpa berpindah rute. Nilai awal `activity_date` dan `task_id` mengikuti konteks tombol asal.
 - **v1.4:** Dashboard menampilkan **Daftar Jurnal** per bulan (WIB) melalui rentang `from`/`to` pada `GET /api/v1/journals`, lengkap dengan pagination (`per_page` default `10`) dan reset halaman ke `1` saat tab atau bulan berubah.
 - **v1.5:** Modal form dan *accordion* Kendala/Solusi, Bukti Dokumentasi, serta Tag memakai Motion. Modal mengunci scroll halaman dan mengembalikan fokus saat ditutup. Pratinjau gambar bukti dokumentasi memakai *lightbox* Motion dan efek Lens berbasis Motion pada perangkat pointer halus; di perangkat sentuh tetap memakai *lightbox* biasa. Stagger daftar riwayat memakai GSAP dengan cleanup. Logika form, API, dan pagination tidak berubah.
+- **v1.6:** Jurnal, lampiran, tag, dan tautan tugas dibatasi per `user_id` akun Google yang login; endpoint dilindungi `auth:sanctum`. Pagination default `10` dan WIB tidak berubah.

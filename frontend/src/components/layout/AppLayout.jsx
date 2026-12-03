@@ -1,6 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
-import GoogleCalendarModal from '../GoogleCalendarModal';
 import Toast from '../motion/Toast';
 import { DURATION, EASE } from '../../lib/motion';
 
@@ -8,6 +7,7 @@ const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: 'home' },
   { key: 'kalender', label: 'Kalender', icon: 'calendar_month' },
   { key: 'jurnal-tugas', label: 'Jurnal & Tugas', icon: 'assignment' },
+  { key: 'profil', label: 'Profil', icon: 'person' },
 ];
 
 export default function AppLayout({
@@ -17,24 +17,47 @@ export default function AppLayout({
   toastMessage,
   onOpenQuickAdd,
   onOpenCreateTask,
+  user,
 }) {
   const [isFabOpen, setIsFabOpen] = useState(false);
-  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
   const reduceMotion = useReducedMotion();
+  const desktopNavRef = useRef(null);
+  const mobileNavRef = useRef(null);
+  const [desktopIndicator, setDesktopIndicator] = useState({ top: 0, left: 0, width: 0, height: 0 });
+  const [mobileIndicator, setMobileIndicator] = useState({ left: 0 });
 
-  const todayWib = new Intl.DateTimeFormat('id-ID', {
+  const [todayWib] = useState(() => new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     timeZone: 'Asia/Jakarta',
-  }).format(new Date());
-
-  const isDashboard = currentRoute === 'dashboard';
-  const isJurnalTugas = currentRoute === 'jurnal-tugas';
-  const isKalender = currentRoute === 'kalender';
+  }).format(new Date()));
 
   const currentIndex = useMemo(() => NAV_ITEMS.findIndex((i) => i.key === currentRoute), [currentRoute]);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const desktopActive = desktopNavRef.current?.querySelector('[data-nav-active="true"]');
+      if (desktopActive) {
+        setDesktopIndicator({
+          top: desktopActive.offsetTop,
+          left: desktopActive.offsetLeft,
+          width: desktopActive.offsetWidth,
+          height: desktopActive.offsetHeight,
+        });
+      }
+
+      const mobileActive = mobileNavRef.current?.querySelector('[data-nav-active="true"]');
+      if (mobileActive) {
+        setMobileIndicator({ left: mobileActive.offsetLeft + mobileActive.offsetWidth / 2 });
+      }
+    };
+
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [currentRoute]);
 
   const handleAddJournal = () => {
     setIsFabOpen(false);
@@ -47,9 +70,7 @@ export default function AppLayout({
   };
 
   const handleNavClick = (routeKey) => {
-    if (!reduceMotion) {
-      setIsFabOpen(false);
-    }
+    setIsFabOpen(false);
     onNavigate(routeKey);
   };
 
@@ -64,14 +85,13 @@ export default function AppLayout({
             </div>
           </div>
           <nav aria-label="Navigasi utama desktop" className="flex flex-col gap-gutter-xs">
-            <div className="relative">
-              {!reduceMotion && currentIndex >= 0 && (
+            <div ref={desktopNavRef} className="relative flex flex-col gap-gutter-xs">
+              {!reduceMotion && currentIndex >= 0 && desktopIndicator.width > 0 && (
                 <m.div
                   key="desktop-indicator-bg"
-                  className="absolute left-0 top-0 h-10 rounded-full bg-primary-container -z-10"
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 'calc(100% - 12px)', opacity: 1 }}
-                  exit={{ opacity: 0 }}
+                  className="absolute rounded-full bg-light-primary z-0"
+                  initial={false}
+                  animate={desktopIndicator}
                   transition={{ duration: DURATION.state, ease: EASE.enter }}
                 />
               )}
@@ -81,9 +101,13 @@ export default function AppLayout({
                   <button
                     key={item.key}
                     type="button"
+                    data-nav-active={isActive ? 'true' : 'false'}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => handleNavClick(item.key)}
                     className={`flex items-center gap-3 px-gutter-md py-3 rounded-full font-label text-label-lg transition-colors duration-state-change text-left w-full relative z-10 ${
-                      isActive ? 'bg-light-primary text-light-on-primary' : 'text-light-on-surface-variant hover:bg-light-surface-container-low'
+                      isActive
+                        ? `${reduceMotion || desktopIndicator.width === 0 ? 'bg-light-primary ' : ''}text-light-on-primary`
+                        : 'text-light-on-surface-variant hover:bg-light-surface-container-low'
                     }`}
                   >
                     <span
@@ -115,15 +139,28 @@ export default function AppLayout({
               <span className="material-symbols-outlined text-title-md">task_alt</span>
               <span>Tambah Tugas</span>
             </button>
-            <div className="flex items-center gap-3 pt-gutter-md border-t border-light-outline-variant">
-              <div className="w-10 h-10 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-bold text-sm">
-                PKL
-              </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('profil')}
+              className="flex items-center gap-3 pt-gutter-md border-t border-light-outline-variant text-left hover:opacity-80 transition-opacity"
+            >
+              {user?.avatar_url ? (
+                <img
+                  src={user.avatar_url}
+                  alt={`Foto profil ${user.name || 'pengguna'}`}
+                  className="w-10 h-10 rounded-full object-cover border border-light-outline-variant"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <div className="w-10 h-10 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-bold text-sm">
+                  {(user?.name || 'C').slice(0, 1).toUpperCase()}
+                </div>
+              )}
               <div className="min-w-0">
-                <p className="font-headline text-label-lg text-light-on-surface truncate">Peserta PKL</p>
-                <p className="font-body text-body-sm text-light-on-surface-variant truncate">Jurnal Harian &amp; Tugas</p>
+                <p className="font-headline text-label-lg text-light-on-surface truncate">{user?.name || 'Pengguna Carin'}</p>
+                <p className="font-body text-body-sm text-light-on-surface-variant truncate">{user?.email || 'Akun Google'}</p>
               </div>
-            </div>
+            </button>
           </div>
         </div>
         </aside>
@@ -139,7 +176,18 @@ export default function AppLayout({
               <span className="text-xs px-2.5 py-1 rounded-full bg-light-surface-container border border-light-outline-variant font-label text-light-on-surface-variant">
                 WIB (Asia/Jakarta)
               </span>
-              <GoogleCalendarStatusButton onClick={() => setIsGoogleModalOpen(true)} />
+              <button
+                type="button"
+                onClick={() => onNavigate('profil')}
+                aria-label="Buka Profil"
+                className="w-9 h-9 rounded-full overflow-hidden border border-light-outline-variant bg-light-surface-container-low flex items-center justify-center"
+              >
+                {user?.avatar_url ? (
+                  <img src={user.avatar_url} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                ) : (
+                  <span className="material-symbols-outlined text-title-md text-light-on-surface-variant">person</span>
+                )}
+              </button>
             </div>
           </div>
         </header>
@@ -187,56 +235,37 @@ export default function AppLayout({
 
         {/* Mobile Bottom Navigation Pill */}
         <div className="fixed bottom-4 left-4 right-20 z-30 pointer-events-none lg:hidden">
-          <nav aria-label="Navigasi bawah" className="pointer-events-auto max-w-xs bg-light-surface-container-lowest border border-light-outline-variant rounded-full px-3 py-2 shadow-md flex items-center justify-around">
+          <nav ref={mobileNavRef} aria-label="Navigasi bawah" className="pointer-events-auto relative max-w-xs bg-light-surface-container-lowest border border-light-outline-variant rounded-full px-3 py-2 shadow-md flex items-center justify-around">
             {!reduceMotion && currentIndex >= 0 && (
               <m.div
                 key="mobile-indicator"
-                className="absolute bottom-full mb-2 w-8 h-1 bg-primary-container rounded-full"
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
+                className="absolute bottom-full mb-2 w-2 h-1 bg-light-primary rounded-full"
+                initial={false}
+                animate={{ left: mobileIndicator.left }}
                 transition={{ duration: DURATION.state, ease: EASE.state }}
-                style={{
-                  left: `${12 + currentIndex * 64}px`,
-                }}
+                style={{ transform: 'translateX(-50%)' }}
               />
             )}
-            <button
-              type="button"
-              onClick={() => onNavigate('dashboard')}
-              aria-label="Dashboard"
-              className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-state-change ${
-                isDashboard ? 'bg-light-surface-container-low text-light-primary' : 'text-light-on-surface-variant'
-              }`}
-            >
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: isDashboard ? "'FILL' 1" : undefined }}>
-                home
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('kalender')}
-              aria-label="Kalender"
-              className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-state-change ${
-                isKalender ? 'bg-light-surface-container-low text-light-primary' : 'text-light-on-surface-variant'
-              }`}
-            >
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: isKalender ? "'FILL' 1" : undefined }}>
-                calendar_month
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('jurnal-tugas')}
-              aria-label="Jurnal dan Tugas"
-              className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-state-change ${
-                isJurnalTugas ? 'bg-light-surface-container-low text-light-primary' : 'text-light-on-surface-variant'
-              }`}
-            >
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: isJurnalTugas ? "'FILL' 1" : undefined }}>
-                assignment
-              </span>
-            </button>
+            {NAV_ITEMS.map((item) => {
+              const isActive = item.key === currentRoute;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  data-nav-active={isActive ? 'true' : 'false'}
+                  aria-label={item.label}
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => handleNavClick(item.key)}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-state-change ${
+                    isActive ? 'bg-light-surface-container-low text-light-primary' : 'text-light-on-surface-variant'
+                  }`}
+                >
+                  <span className="material-symbols-outlined" style={{ fontVariationSettings: isActive ? "'FILL' 1" : undefined }}>
+                    {item.icon}
+                  </span>
+                </button>
+              );
+            })}
           </nav>
         </div>
 
@@ -312,26 +341,6 @@ export default function AppLayout({
         {/* Toast Feedback */}
         <Toast message={toastMessage} />
 
-        <GoogleCalendarModal
-          isOpen={isGoogleModalOpen}
-          onClose={() => setIsGoogleModalOpen(false)}
-          onConnected={() => {
-            // Optional: refresh task list if on tasks page
-          }}
-        />
     </div>
-  );
-}
-
-function GoogleCalendarStatusButton({ onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="p-1.5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors"
-      aria-label="Kelola Google Calendar"
-    >
-      <span className="material-symbols-outlined text-title-md">calendar_month</span>
-    </button>
   );
 }

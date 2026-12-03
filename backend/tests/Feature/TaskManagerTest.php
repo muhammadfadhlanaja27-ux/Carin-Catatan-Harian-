@@ -6,11 +6,23 @@ use App\Models\Journal;
 use App\Models\Task;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\User;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class TaskManagerTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+        Sanctum::actingAs($this->user);
+    }
 
     public function test_can_create_task_with_default_values(): void
     {
@@ -36,19 +48,19 @@ class TaskManagerTest extends TestCase
     {
         $today = Carbon::now('Asia/Jakarta');
 
-        $tUrgent = Task::create([
+        $tUrgent = $this->user->tasks()->create([
             'title' => 'Tugas Mendesak',
             'deadline_date' => $today->copy()->addDay()->toDateString(),
             'status' => 'in_progress',
         ]);
 
-        $tSoon = Task::create([
+        $tSoon = $this->user->tasks()->create([
             'title' => 'Tugas Segera',
             'deadline_date' => $today->copy()->addDays(5)->toDateString(),
             'status' => 'todo',
         ]);
 
-        $tDone = Task::create([
+        $tDone = $this->user->tasks()->create([
             'title' => 'Tugas Selesai',
             'status' => 'done',
         ]);
@@ -68,12 +80,12 @@ class TaskManagerTest extends TestCase
 
     public function test_can_search_tasks_by_keyword(): void
     {
-        Task::create([
+        $this->user->tasks()->create([
             'title' => 'Desain Antarmuka Mobile',
             'description' => 'Gunakan Figma untuk layout HP',
         ]);
 
-        Task::create([
+        $this->user->tasks()->create([
             'title' => 'Integrasi API Database',
             'description' => 'Koneksikan controller dengan model',
         ]);
@@ -86,7 +98,7 @@ class TaskManagerTest extends TestCase
 
     public function test_setting_status_done_sets_and_clears_completed_at(): void
     {
-        $task = Task::create([
+        $task = $this->user->tasks()->create([
             'title' => 'Pengujian Status Done',
             'status' => 'todo',
         ]);
@@ -110,11 +122,11 @@ class TaskManagerTest extends TestCase
 
     public function test_deleting_task_sets_associated_journal_task_id_to_null(): void
     {
-        $task = Task::create([
+        $task = $this->user->tasks()->create([
             'title' => 'Tugas yang akan dihapus',
         ]);
 
-        $journal = Journal::create([
+        $journal = $this->user->journals()->create([
             'activity_date' => '2026-11-30',
             'title' => 'Jurnal Terkait Tugas',
             'description' => 'Deskripsi jurnal',
@@ -135,22 +147,22 @@ class TaskManagerTest extends TestCase
 
     public function test_can_filter_tasks_by_month_and_keep_undated_tasks(): void
     {
-        $inMonthStart = Task::create([
+        $inMonthStart = $this->user->tasks()->create([
             'title' => 'Tugas Awal November',
             'deadline_date' => '2026-11-01',
         ]);
 
-        $inMonthEnd = Task::create([
+        $inMonthEnd = $this->user->tasks()->create([
             'title' => 'Tugas Akhir November',
             'deadline_date' => '2026-11-30',
         ]);
 
-        $outsideMonth = Task::create([
+        $outsideMonth = $this->user->tasks()->create([
             'title' => 'Tugas Desember',
             'deadline_date' => '2026-12-01',
         ]);
 
-        $undated = Task::create([
+        $undated = $this->user->tasks()->create([
             'title' => 'Tugas Tanpa Deadline',
         ]);
 
@@ -173,7 +185,7 @@ class TaskManagerTest extends TestCase
     public function test_tasks_pagination_and_validation(): void
     {
         for ($i = 1; $i <= 12; $i++) {
-            Task::create([
+            $this->user->tasks()->create([
                 'title' => "Tugas Pagination {$i}",
                 'status' => 'todo',
             ]);

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Journal;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Rap2hpoutre\FastExcel\FastExcel;
@@ -33,7 +32,7 @@ class RecapExportController extends Controller
             $filename = 'rekap_jurnal_bulanan_' . $baseDate->format('Y_m') . '.xlsx';
         }
 
-        $journals = Journal::with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id'])
+        $journals = $request->user()->journals()->with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id'])
             ->whereBetween('activity_date', [$startDate->toDateString(), $endDate->toDateString()])
             ->orderBy('activity_date', 'asc')
             ->orderBy('id', 'asc')
