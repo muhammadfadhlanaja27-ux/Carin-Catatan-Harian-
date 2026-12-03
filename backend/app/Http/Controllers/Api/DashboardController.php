@@ -3,8 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Journal;
-use App\Models\Task;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,23 +25,31 @@ class DashboardController extends Controller
 
         $todayWib = Carbon::now('Asia/Jakarta')->toDateString();
 
+        $user = $request->user();
+
         // 1. Data rekap periode terpilih
         $recap = match ($period) {
-            'weekly' => $this->getWeeklyRecap($baseDate),
-            'monthly' => $this->getMonthlyRecap($baseDate),
-            default => $this->getDailyRecap($baseDate),
+            'weekly' => $this->getWeeklyRecap($user, $baseDate),
+            'monthly' => $this->getMonthlyRecap($user, $baseDate),
+            default => $this->getDailyRecap($user, $baseDate),
         };
 
         // 2. Daftar tugas aktif prioritas (status != 'done')
-        $priorityTasks = Task::query()
+        $priorityTasks = $user->tasks()
             ->where('status', '!=', 'done')
+            ->withCount([
+                'subtasks as subtasks_total',
+                'subtasks as subtasks_completed' => function ($q) {
+                    $q->where('is_completed', true);
+                },
+            ])
             ->orderByUrgency($todayWib)
             ->limit(10)
             ->get();
 
         // 3. Ringkasan umum progres tugas
-        $totalActiveTasks = Task::where('status', '!=', 'done')->count();
-        $totalCompletedTasks = Task::where('status', 'done')->count();
+        $totalActiveTasks = $user->tasks()->where('status', '!=', 'done')->count();
+        $totalCompletedTasks = $user->tasks()->where('status', 'done')->count();
 
         return response()->json([
             'success' => true,
@@ -61,10 +68,10 @@ class DashboardController extends Controller
         ]);
     }
 
-    private function getDailyRecap(Carbon $date): array
+    private function getDailyRecap(User $user, Carbon $date): array
     {
         $dateStr = $date->toDateString();
-        $journals = Journal::with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id,file_path,caption'])
+        $journals = $user->journals()->with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id,file_path,caption'])
             ->whereDate('activity_date', $dateStr)
             ->orderBy('id', 'desc')
             ->get();
@@ -82,12 +89,12 @@ class DashboardController extends Controller
         ];
     }
 
-    private function getWeeklyRecap(Carbon $date): array
+    private function getWeeklyRecap(User $user, Carbon $date): array
     {
         $startOfWeek = $date->copy()->startOfWeek(Carbon::MONDAY);
         $endOfWeek = $date->copy()->endOfWeek(Carbon::SUNDAY);
 
-        $journals = Journal::with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id,file_path,caption'])
+        $journals = $user->journals()->with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id,file_path,caption'])
             ->whereBetween('activity_date', [$startOfWeek->toDateString(), $endOfWeek->toDateString()])
             ->orderBy('activity_date', 'asc')
             ->get();
@@ -108,12 +115,12 @@ class DashboardController extends Controller
         ];
     }
 
-    private function getMonthlyRecap(Carbon $date): array
+    private function getMonthlyRecap(User $user, Carbon $date): array
     {
         $startOfMonth = $date->copy()->startOfMonth();
         $endOfMonth = $date->copy()->endOfMonth();
 
-        $journals = Journal::with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id,file_path,caption'])
+        $journals = $user->journals()->with(['task:id,title', 'tags:id,name', 'attachments:id,journal_id,file_path,caption'])
             ->whereBetween('activity_date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()])
             ->orderBy('activity_date', 'asc')
             ->get();

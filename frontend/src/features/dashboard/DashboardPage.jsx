@@ -48,7 +48,7 @@ export default function DashboardPage({ onNavigateToCreate, onEditJournal, showT
       <section className="flex flex-col gap-gutter-xs">
         <p className="font-body text-body-md text-light-on-surface-variant">Selamat datang,</p>
         <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface">
-          Dashboard Jurnal PKL
+          Aplikasi Pencatatan Harian
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant">
           Pantau progres aktivitas harian dan tugas mendekati deadline.

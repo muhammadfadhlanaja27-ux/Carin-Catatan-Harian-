@@ -6,25 +6,37 @@ use App\Models\Journal;
 use App\Models\Task;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\User;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CalendarTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+        Sanctum::actingAs($this->user);
+    }
+
     public function test_can_fetch_calendar_for_specified_month(): void
     {
         $month = '2026-11';
 
         // Buat jurnal pada 15 Nov 2026
-        Journal::create([
+        $this->user->journals()->create([
             'activity_date' => '2026-11-15',
             'title' => 'Kegiatan Tengah Bulan',
             'description' => 'Mengerjakan modul kalender',
         ]);
 
         // Buat tugas dengan deadline 15 Nov 2026
-        Task::create([
+        $this->user->tasks()->create([
             'title' => 'Tugas Deadline Tengah Bulan',
             'deadline_date' => '2026-11-15',
             'priority' => 'high',

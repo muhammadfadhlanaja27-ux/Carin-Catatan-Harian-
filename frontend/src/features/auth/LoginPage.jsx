@@ -1,0 +1,67 @@
+import React, { useState } from 'react';
+import { m, useReducedMotion } from 'motion/react';
+import GoogleIcon from '../../components/ui/GoogleIcon';
+import { fetchGoogleLoginUrl } from '../../services/api';
+
+export default function LoginPage({ errorMessage = '' }) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const reduceMotion = useReducedMotion();
+
+  const handleLogin = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const authUrl = await fetchGoogleLoginUrl();
+      window.location.href = authUrl;
+    } catch (err) {
+      setError(err.message || 'Gagal memulai login Google.');
+      setLoading(false);
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-light-surface flex items-center justify-center px-page-margin py-gutter-xl">
+      <m.section
+        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.2, 0, 0, 1] }}
+        className="w-full max-w-[420px] bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-gutter-xl shadow-sm flex flex-col gap-gutter-lg"
+        aria-labelledby="login-title"
+      >
+        <div className="flex flex-col items-center text-center gap-gutter-sm">
+          <div className="w-14 h-14 rounded-2xl bg-light-primary text-light-on-primary flex items-center justify-center shadow-sm">
+            <span className="material-symbols-outlined text-headline-lg">edit_note</span>
+          </div>
+          <div>
+            <p className="font-note text-note-hand text-light-secondary">Langkah kecil, hasil besar</p>
+            <h1 id="login-title" className="font-headline text-headline-lg text-light-on-surface">Masuk ke Carin</h1>
+          </div>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            Catat jurnal harian, pantau tugas, dan kelola jadwal PKL dalam satu tempat.
+          </p>
+        </div>
+
+        {(error || errorMessage) && (
+          <div role="alert" className="bg-light-error-container text-light-on-error-container px-4 py-3 rounded-xl font-body text-body-sm">
+            {error || errorMessage}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleLogin}
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-3 w-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface px-5 py-3.5 rounded-full font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change disabled:opacity-60"
+        >
+          <GoogleIcon />
+          <span>{loading ? 'Membuka Google...' : 'Masuk dengan Google'}</span>
+        </button>
+
+        <p className="font-body text-body-sm text-light-on-surface-variant text-center">
+          Login sekaligus mengaktifkan sinkronisasi Google Calendar. Data jurnal dan tugas terikat pada akun Google Anda.
+        </p>
+      </m.section>
+    </main>
+  );
+}

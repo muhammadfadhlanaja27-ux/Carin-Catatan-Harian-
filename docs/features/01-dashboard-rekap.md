@@ -58,6 +58,8 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
 ---
 
 ## 4. Endpoint API Terkait
+> Seluruh endpoint memerlukan session login Google (`auth:sanctum`) dan hanya mengembalikan data milik `user_id` yang sedang login.
+
 - `GET /api/v1/dashboard?period=daily|weekly|monthly&date=YYYY-MM-DD`
 - `GET /api/v1/recaps/export?period=weekly|monthly&date=YYYY-MM-DD`
 - `GET /api/v1/tasks?status=&urgency=&search=&month=YYYY-MM&page=&per_page=`
@@ -82,3 +84,4 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
 - **v1.1:** Implementasi penuh backend REST API (`/api/v1/dashboard`, `/api/v1/recaps/export`, `PUT /api/v1/tasks/{id}`) dengan migrasi database `db_carin`, pengurutan otomatis urgensi deadline WIB, dan frontend PWA React + Tailwind CSS (switcher tab rekap, kartu rekap, dan daftar tugas prioritas).
 - **v1.2:** Penambahan tab **Daftar Tugas / Daftar Jurnal** di Dashboard, filter bulan berbasis `Asia/Jakarta`, integrasi pagination (`per_page` default `10`, reset ke halaman `1` saat tab/bulan berubah), dukungan parameter `month` pada endpoint tugas, serta komponen `DashboardListSection`.
 - **v1.3:** Penambahan animasi *stagger/entrance* GSAP pada daftar tugas/jurnal (maksimal 10 item, *dynamic import*, cleanup `gsap.context`), animasi Motion pada menu FAB, *toast*, dan tab rekap. Tidak ada perubahan alur data, pagination, maupun zona waktu.
+- **v1.4:** Seluruh data Dashboard dibatasi `user_id` akun Google yang login; endpoint dilindungi `auth:sanctum`. Zona waktu WIB dan pagination default `10` tidak berubah.

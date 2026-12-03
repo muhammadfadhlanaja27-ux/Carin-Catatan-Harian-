@@ -1,11 +1,106 @@
-const API_BASE = '/api/v1';
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+const API_BASE = RAW_API_BASE;
+const API_ORIGIN = /^https?:\/\//.test(API_BASE) ? new URL(API_BASE).origin : '';
+
+let csrfReady = false;
+let csrfRequest = null;
+
+function getCookie(name) {
+  const prefix = `${name}=`;
+  const cookie = document.cookie.split('; ').find((item) => item.startsWith(prefix));
+  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : null;
+}
+
+async function ensureCsrfCookie() {
+  if (csrfReady) return;
+  if (!csrfRequest) {
+    csrfRequest = fetch(`${API_ORIGIN}/sanctum/csrf-cookie`, {
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    }).then((res) => {
+      if (!res.ok) throw new Error('Gagal menyiapkan sesi keamanan.');
+      csrfReady = true;
+    }).finally(() => {
+      csrfRequest = null;
+    });
+  }
+  await csrfRequest;
+}
+
+function buildHeaders(options, isSafeMethod) {
+  const headers = new Headers(options.headers || {});
+  headers.set('Accept', 'application/json');
+
+  if (!isSafeMethod) {
+    const token = getCookie('XSRF-TOKEN');
+    if (token) headers.set('X-XSRF-TOKEN', token);
+  }
+
+  return headers;
+}
+
+function sendRequest(path, options, headers) {
+  return fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
+}
+
+export async function apiFetch(path, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const isSafeMethod = ['GET', 'HEAD', 'OPTIONS'].includes(method);
+
+  if (!isSafeMethod) {
+    await ensureCsrfCookie();
+  }
+
+  let res = await sendRequest(path, options, buildHeaders(options, isSafeMethod));
+
+  if (res.status === 419 && !isSafeMethod) {
+    csrfReady = false;
+    await ensureCsrfCookie();
+    res = await sendRequest(path, options, buildHeaders(options, isSafeMethod));
+  }
+
+  if (res.status === 401 && !path.startsWith('/auth/me')) {
+    window.dispatchEvent(new CustomEvent('carin:unauthorized'));
+  }
+
+  return res;
+}
+
+async function readError(res, fallback) {
+  const err = await res.json().catch(() => ({}));
+  return new Error(err.message || fallback);
+}
+
+export async function fetchAuthMe() {
+  const res = await apiFetch('/auth/me');
+  if (!res.ok) throw new Error('Sesi tidak ditemukan');
+  const json = await res.json();
+  return json.data;
+}
+
+export async function fetchGoogleLoginUrl() {
+  const res = await apiFetch('/auth/google/redirect');
+  if (!res.ok) throw await readError(res, 'Gagal memuat URL login Google');
+  const json = await res.json();
+  return json.data.auth_url;
+}
+
+export async function logout() {
+  const res = await apiFetch('/auth/logout', { method: 'POST' });
+  if (!res.ok) throw await readError(res, 'Gagal keluar');
+  return true;
+}
 
 export async function fetchDashboard(period = 'daily', date = null) {
   const params = new URLSearchParams();
   if (period) params.append('period', period);
   if (date) params.append('date', date);
 
-  const res = await fetch(`${API_BASE}/dashboard?${params.toString()}`);
+  const res = await apiFetch(`/dashboard?${params.toString()}`);
   if (!res.ok) {
     throw new Error(`Gagal memuat data dashboard: ${res.statusText}`);
   }
@@ -32,7 +127,7 @@ export async function fetchTasks({ status = '', urgency = '', search = '', month
     if (per_page) params.append('per_page', per_page);
   }
 
-  const res = await fetch(`${API_BASE}/tasks?${params.toString()}`);
+  const res = await apiFetch(`/tasks?${params.toString()}`);
   if (!res.ok) {
     throw new Error('Gagal memuat daftar tugas');
   }
@@ -41,7 +136,7 @@ export async function fetchTasks({ status = '', urgency = '', search = '', month
 }
 
 export async function fetchTask(id) {
-  const res = await fetch(`${API_BASE}/tasks/${id}`);
+  const res = await apiFetch(`/tasks/${id}`);
   if (!res.ok) {
     throw new Error('Gagal memuat detail tugas');
   }
@@ -50,55 +145,39 @@ export async function fetchTask(id) {
 }
 
 export async function createTask(taskData) {
-  const res = await fetch(`${API_BASE}/tasks`, {
+  const res = await apiFetch('/tasks', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(taskData),
   });
 
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || 'Gagal membuat tugas');
-  }
+  if (!res.ok) throw await readError(res, 'Gagal membuat tugas');
   const json = await res.json();
   return json.data;
 }
 
 export async function updateTask(id, taskData) {
-  const res = await fetch(`${API_BASE}/tasks/${id}`, {
+  const res = await apiFetch(`/tasks/${id}`, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(taskData),
   });
 
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || 'Gagal memperbarui tugas');
-  }
+  if (!res.ok) throw await readError(res, 'Gagal memperbarui tugas');
   const json = await res.json();
   return json.data;
 }
 
 export async function deleteTask(id) {
-  const res = await fetch(`${API_BASE}/tasks/${id}`, {
-    method: 'DELETE',
-  });
+  const res = await apiFetch(`/tasks/${id}`, { method: 'DELETE' });
 
-  if (!res.ok) {
-    throw new Error('Gagal menghapus tugas');
-  }
+  if (!res.ok) throw new Error('Gagal menghapus tugas');
   const json = await res.json();
   return json.data;
 }
 
 export async function fetchActiveTasks() {
-  const res = await fetch(`${API_BASE}/tasks?all=true`);
+  const res = await apiFetch('/tasks?all=true');
   if (!res.ok) {
     throw new Error('Gagal memuat daftar tugas');
   }
@@ -110,7 +189,44 @@ export async function updateTaskStatus(taskId, status) {
   return updateTask(taskId, { status });
 }
 
-// Jurnal Harian Endpoints
+export async function fetchSubtasks(taskId) {
+  const res = await apiFetch(`/tasks/${taskId}/subtasks`);
+  if (!res.ok) throw new Error('Gagal memuat checklist');
+  return (await res.json()).data;
+}
+
+export async function createSubtask(taskId, payload) {
+  const res = await apiFetch(`/tasks/${taskId}/subtasks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal menambah subtask');
+  return (await res.json()).data;
+}
+
+export async function updateSubtask(taskId, subtaskId, payload) {
+  const res = await apiFetch(`/tasks/${taskId}/subtasks/${subtaskId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal memperbarui subtask');
+  return (await res.json()).data;
+}
+
+export async function toggleSubtask(taskId, subtaskId) {
+  const res = await apiFetch(`/tasks/${taskId}/subtasks/${subtaskId}/toggle`, { method: 'POST' });
+  if (!res.ok) throw await readError(res, 'Gagal mengubah status subtask');
+  return (await res.json()).data;
+}
+
+export async function deleteSubtask(taskId, subtaskId) {
+  const res = await apiFetch(`/tasks/${taskId}/subtasks/${subtaskId}`, { method: 'DELETE' });
+  if (!res.ok) throw await readError(res, 'Gagal menghapus subtask');
+  return (await res.json()).data;
+}
+
 export async function fetchJournals({ search = '', tag = '', from = '', to = '', page = 1, per_page = 10 } = {}) {
   const params = new URLSearchParams();
   if (search) params.append('search', search);
@@ -120,7 +236,7 @@ export async function fetchJournals({ search = '', tag = '', from = '', to = '',
   if (page) params.append('page', page);
   if (per_page) params.append('per_page', per_page);
 
-  const res = await fetch(`${API_BASE}/journals?${params.toString()}`);
+  const res = await apiFetch(`/journals?${params.toString()}`);
   if (!res.ok) {
     throw new Error('Gagal memuat riwayat jurnal');
   }
@@ -129,7 +245,7 @@ export async function fetchJournals({ search = '', tag = '', from = '', to = '',
 }
 
 export async function fetchJournal(id) {
-  const res = await fetch(`${API_BASE}/journals/${id}`);
+  const res = await apiFetch(`/journals/${id}`);
   if (!res.ok) {
     throw new Error('Gagal memuat detail jurnal');
   }
@@ -138,58 +254,43 @@ export async function fetchJournal(id) {
 }
 
 export async function createJournal(formData) {
-  const res = await fetch(`${API_BASE}/journals`, {
+  const res = await apiFetch('/journals', {
     method: 'POST',
     body: formData,
   });
 
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || 'Gagal menyimpan jurnal harian');
-  }
+  if (!res.ok) throw await readError(res, 'Gagal menyimpan jurnal harian');
   const json = await res.json();
   return json.data;
 }
 
 export async function updateJournal(id, formData) {
-  // Method spoofing for multipart/form-data
   if (!formData.has('_method')) {
     formData.append('_method', 'PUT');
   }
 
-  const res = await fetch(`${API_BASE}/journals/${id}`, {
+  const res = await apiFetch(`/journals/${id}`, {
     method: 'POST',
     body: formData,
   });
 
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || 'Gagal memperbarui jurnal harian');
-  }
+  if (!res.ok) throw await readError(res, 'Gagal memperbarui jurnal harian');
   const json = await res.json();
   return json.data;
 }
 
 export async function deleteJournal(id) {
-  const res = await fetch(`${API_BASE}/journals/${id}`, {
-    method: 'DELETE',
-  });
+  const res = await apiFetch(`/journals/${id}`, { method: 'DELETE' });
 
-  if (!res.ok) {
-    throw new Error('Gagal menghapus jurnal');
-  }
+  if (!res.ok) throw new Error('Gagal menghapus jurnal');
   const json = await res.json();
   return json.data;
 }
 
 export async function deleteJournalAttachment(attachmentId) {
-  const res = await fetch(`${API_BASE}/journal-attachments/${attachmentId}`, {
-    method: 'DELETE',
-  });
+  const res = await apiFetch(`/journal-attachments/${attachmentId}`, { method: 'DELETE' });
 
-  if (!res.ok) {
-    throw new Error('Gagal menghapus lampiran');
-  }
+  if (!res.ok) throw new Error('Gagal menghapus lampiran');
   const json = await res.json();
   return json.data;
 }
@@ -203,7 +304,7 @@ export async function fetchTags({ page = 1, per_page = 10, all = false } = {}) {
     if (per_page) params.append('per_page', per_page);
   }
 
-  const res = await fetch(`${API_BASE}/tags?${params.toString()}`);
+  const res = await apiFetch(`/tags?${params.toString()}`);
   if (!res.ok) {
     throw new Error('Gagal memuat daftar tag');
   }
@@ -212,59 +313,42 @@ export async function fetchTags({ page = 1, per_page = 10, all = false } = {}) {
 }
 
 export async function createTag(name) {
-  const res = await fetch(`${API_BASE}/tags`, {
+  const res = await apiFetch('/tags', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
   });
 
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || 'Gagal membuat tag');
-  }
+  if (!res.ok) throw await readError(res, 'Gagal membuat tag');
   const json = await res.json();
   return json.data;
 }
 
 export async function updateTag(id, name) {
-  const res = await fetch(`${API_BASE}/tags/${id}`, {
+  const res = await apiFetch(`/tags/${id}`, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
   });
 
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || 'Gagal memperbarui tag');
-  }
+  if (!res.ok) throw await readError(res, 'Gagal memperbarui tag');
   const json = await res.json();
   return json.data;
 }
 
 export async function deleteTag(id) {
-  const res = await fetch(`${API_BASE}/tags/${id}`, {
-    method: 'DELETE',
-  });
+  const res = await apiFetch(`/tags/${id}`, { method: 'DELETE' });
 
-  if (!res.ok) {
-    throw new Error('Gagal menghapus tag');
-  }
+  if (!res.ok) throw new Error('Gagal menghapus tag');
   const json = await res.json();
   return json.data;
 }
 
-// Kalender Interaktif
 export async function fetchCalendarData(month = null) {
   const params = new URLSearchParams();
   if (month) params.append('month', month);
 
-  const res = await fetch(`${API_BASE}/calendar?${params.toString()}`);
+  const res = await apiFetch(`/calendar?${params.toString()}`);
   if (!res.ok) {
     throw new Error('Gagal memuat data kalender');
   }
@@ -272,43 +356,16 @@ export async function fetchCalendarData(month = null) {
   return json.data;
 }
 
-// Google Calendar Integration
-export async function fetchGoogleCalendarStatus() {
-  const res = await fetch(`${API_BASE}/google/status`);
-  if (!res.ok) {
-    throw new Error('Gagal memuat status Google Calendar');
-  }
-  const json = await res.json();
-  return json.data;
-}
-
-export async function fetchGoogleAuthUrl() {
-  const res = await fetch(`${API_BASE}/google/auth`);
-  if (!res.ok) {
-    throw new Error('Gagal memuat URL otorisasi Google');
-  }
-  const json = await res.json();
-  return json.data;
-}
-
 export async function disconnectGoogleCalendar() {
-  const res = await fetch(`${API_BASE}/google/disconnect`, {
-    method: 'POST',
-  });
-  if (!res.ok) {
-    throw new Error('Gagal memutus koneksi Google Calendar');
-  }
+  const res = await apiFetch('/google/disconnect', { method: 'POST' });
+  if (!res.ok) throw await readError(res, 'Gagal memutus koneksi Google Calendar');
   const json = await res.json();
   return json.data;
 }
 
 export async function syncAllToGoogleCalendar() {
-  const res = await fetch(`${API_BASE}/google/sync-all`, {
-    method: 'POST',
-  });
-  if (!res.ok) {
-    throw new Error('Gagal sinkronisasi ke Google Calendar');
-  }
+  const res = await apiFetch('/google/sync-all', { method: 'POST' });
+  if (!res.ok) throw await readError(res, 'Gagal sinkronisasi ke Google Calendar');
   const json = await res.json();
   return json.data;
 }

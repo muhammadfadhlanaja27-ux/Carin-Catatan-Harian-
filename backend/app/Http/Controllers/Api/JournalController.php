@@ -3,13 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Journal;
-use App\Models\JournalAttachment;
-use App\Models\Tag;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class JournalController extends Controller
 {
@@ -28,7 +27,9 @@ class JournalController extends Controller
             'page.min' => 'Nomor halaman minimal 1.',
         ]);
 
-        $query = Journal::with([
+        $user = $request->user();
+
+        $query = $user->journals()->with([
             'task:id,title,status,priority,deadline_date',
             'tags:id,name,slug',
             'attachments:id,journal_id,file_path,caption',
@@ -46,9 +47,12 @@ class JournalController extends Controller
 
         if (!empty($validated['tag']) && $validated['tag'] !== 'all') {
             $tagParam = $validated['tag'];
-            $query->whereHas('tags', function ($q) use ($tagParam) {
-                $q->where('slug', $tagParam)
-                  ->orWhere('name', $tagParam);
+            $query->whereHas('tags', function ($q) use ($tagParam, $user) {
+                $q->where('user_id', $user->id)
+                  ->where(function ($tagQuery) use ($tagParam) {
+                      $tagQuery->where('slug', $tagParam)
+                          ->orWhere('name', $tagParam);
+                  });
             });
         }
 
@@ -81,9 +85,9 @@ class JournalController extends Controller
         ]);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        $journal = Journal::with([
+        $journal = $request->user()->journals()->with([
             'task:id,title,status,priority,deadline_date',
             'tags:id,name,slug',
             'attachments:id,journal_id,file_path,caption',
@@ -102,18 +106,20 @@ class JournalController extends Controller
             'activity_date' => 'required|date',
             'title' => 'required|string|max:200',
             'description' => 'required|string',
-            'task_id' => 'nullable|exists:tasks,id',
+            'task_id' => ['nullable', Rule::exists('tasks', 'id')->where('user_id', $request->user()->id)],
             'issue' => 'nullable|string',
             'solution' => 'nullable|string',
             'tags' => 'nullable|array',
             'tags.*' => 'nullable',
             'attachments' => 'nullable|array',
-            'attachments.*' => 'nullable|file|mimes:jpeg,jpg,png,webp|max:5120',
+            'attachments.*' => 'nullable|file|mimes:jpeg,jpg,png,webp|max:20480',
             'captions' => 'nullable|array',
             'captions.*' => 'nullable|string|max:255',
         ]);
 
-        $journal = Journal::create([
+        $user = $request->user();
+
+        $journal = $user->journals()->create([
             'activity_date' => $validated['activity_date'],
             'title' => $validated['title'],
             'description' => $validated['description'],
@@ -124,7 +130,7 @@ class JournalController extends Controller
 
         // Sync tags
         if (!empty($validated['tags'])) {
-            $tagIds = $this->resolveTagIds($validated['tags']);
+            $tagIds = $this->resolveTagIds($user, $validated['tags']);
             $journal->tags()->sync($tagIds);
         }
 
@@ -158,19 +164,20 @@ class JournalController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        $journal = Journal::findOrFail($id);
+        $user = $request->user();
+        $journal = $user->journals()->findOrFail($id);
 
         $validated = $request->validate([
             'activity_date' => 'sometimes|required|date',
             'title' => 'sometimes|required|string|max:200',
             'description' => 'sometimes|required|string',
-            'task_id' => 'nullable|exists:tasks,id',
+            'task_id' => ['nullable', Rule::exists('tasks', 'id')->where('user_id', $request->user()->id)],
             'issue' => 'nullable|string',
             'solution' => 'nullable|string',
             'tags' => 'nullable|array',
             'tags.*' => 'nullable',
             'attachments' => 'nullable|array',
-            'attachments.*' => 'nullable|file|mimes:jpeg,jpg,png,webp|max:5120',
+            'attachments.*' => 'nullable|file|mimes:jpeg,jpg,png,webp|max:20480',
             'captions' => 'nullable|array',
             'captions.*' => 'nullable|string|max:255',
         ]);
@@ -187,7 +194,7 @@ class JournalController extends Controller
 
         // Sync tags if provided in request
         if ($request->has('tags')) {
-            $tagIds = $this->resolveTagIds($request->input('tags', []));
+            $tagIds = $this->resolveTagIds($user, $request->input('tags', []));
             $journal->tags()->sync($tagIds);
         }
 
@@ -219,9 +226,9 @@ class JournalController extends Controller
         ]);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
-        $journal = Journal::with('attachments')->findOrFail($id);
+        $journal = $request->user()->journals()->with('attachments')->findOrFail($id);
 
         foreach ($journal->attachments as $attachment) {
             if ($attachment->file_path && Storage::disk('public')->exists($attachment->file_path)) {
@@ -238,15 +245,18 @@ class JournalController extends Controller
         ]);
     }
 
-    private function resolveTagIds(array $tags): array
+    private function resolveTagIds(User $user, array $tags): array
     {
         $tagIds = [];
         foreach ($tags as $item) {
             if (is_numeric($item)) {
-                $tagIds[] = (int) $item;
+                $tag = $user->tags()->find((int) $item);
+                if ($tag) {
+                    $tagIds[] = $tag->id;
+                }
             } elseif (is_string($item) && trim($item) !== '') {
                 $name = trim($item);
-                $tag = Tag::firstOrCreate(
+                $tag = $user->tags()->firstOrCreate(
                     ['slug' => Str::slug($name)],
                     ['name' => $name]
                 );

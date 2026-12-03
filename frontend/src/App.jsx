@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import AppLayout from './components/layout/AppLayout';
 import DashboardPage from './features/dashboard/DashboardPage';
 import JournalHistoryPage from './features/journals/JournalHistoryPage';
 import CalendarPage from './features/calendar/CalendarPage';
+import LoginPage from './features/auth/LoginPage';
+import ProfilePage from './features/profile/ProfilePage';
 import TaskFormModal from './features/tasks/TaskFormModal';
 import JournalFormModal from './features/journals/JournalFormModal';
-import { createTask, updateTask } from './services/api';
+import { createTask, fetchAuthMe, logout, updateTask } from './services/api';
 
 function parseHash() {
   const hash = window.location.hash.replace(/^#/, '');
@@ -24,6 +26,10 @@ function parseHash() {
 
 export default function App() {
   const [routeInfo, setRouteInfo] = useState(parseHash());
+  const [authStatus, setAuthStatus] = useState('loading');
+  const [user, setUser] = useState(null);
+  const [google, setGoogle] = useState(null);
+  const [loginError, setLoginError] = useState('');
   const [toastMessage, setToastMessage] = useState(null);
   const [isGlobalTaskModalOpen, setIsGlobalTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
@@ -32,6 +38,7 @@ export default function App() {
   const [initialJournalActivityDate, setInitialJournalActivityDate] = useState(null);
   const [initialJournalTaskId, setInitialJournalTaskId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const handledAuthHashRef = useRef(false);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -39,6 +46,32 @@ export default function App() {
       setToastMessage(null);
     }, 2800);
   };
+
+  const loadCurrentUser = async () => {
+    try {
+      const data = await fetchAuthMe();
+      setUser(data.user);
+      setGoogle(data.google);
+      setAuthStatus('authenticated');
+    } catch {
+      setUser(null);
+      setGoogle(null);
+      setAuthStatus('guest');
+    }
+  };
+
+  useEffect(() => {
+    loadCurrentUser();
+
+    const handleUnauthorized = () => {
+      setUser(null);
+      setGoogle(null);
+      setAuthStatus('guest');
+    };
+
+    window.addEventListener('carin:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('carin:unauthorized', handleUnauthorized);
+  }, []);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -48,16 +81,22 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  // Handle Google OAuth callback parameters
   useEffect(() => {
-    const params = routeInfo.params;
-    if (params.google_connected === 'true') {
-      showToast('Google Calendar berhasil terhubung');
-      // Clear the parameter by navigating without it
-      navigateTo('kalender');
-    } else if (params.google_error) {
-      showToast(`Google Calendar error: ${params.google_error}`);
-      navigateTo('kalender');
+    if (handledAuthHashRef.current) return;
+
+    const { login, error } = routeInfo.params;
+    if (login === 'success') {
+      handledAuthHashRef.current = true;
+      showToast('Login berhasil. Google Calendar otomatis terhubung.');
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#profil`);
+      setRouteInfo(parseHash());
+      loadCurrentUser();
+    } else if (error) {
+      handledAuthHashRef.current = true;
+      setLoginError(error);
+      setAuthStatus('guest');
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#login`);
+      setRouteInfo(parseHash());
     }
   }, [routeInfo.params]);
 
@@ -65,6 +104,16 @@ export default function App() {
     const query = new URLSearchParams(params).toString();
     const hash = query ? `#${route}?${query}` : `#${route}`;
     window.location.hash = hash;
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    setUser(null);
+    setGoogle(null);
+    setAuthStatus('guest');
+    setLoginError('');
+    navigateTo('login');
+    showToast('Berhasil keluar.');
   };
 
   const handleOpenCreateJournal = (taskId = null, activityDate = null) => {
@@ -117,7 +166,22 @@ export default function App() {
     setInitialJournalTaskId(null);
   };
 
-  const route = routeInfo.route;
+  if (authStatus === 'loading') {
+    return (
+      <div className="min-h-screen bg-light-surface flex items-center justify-center px-page-margin">
+        <div className="flex flex-col items-center gap-3 text-light-on-surface-variant">
+          <span className="material-symbols-outlined text-headline-lg animate-spin">progress_activity</span>
+          <p className="font-label text-label-md">Memuat sesi Carin...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authStatus === 'guest') {
+    return <LoginPage errorMessage={loginError} />;
+  }
+
+  const route = routeInfo.route === 'login' ? 'dashboard' : routeInfo.route;
   const params = routeInfo.params;
 
   return (
@@ -128,6 +192,7 @@ export default function App() {
         toastMessage={toastMessage}
         onOpenQuickAdd={() => handleOpenCreateJournal()}
         onOpenCreateTask={handleOpenCreateTask}
+        user={user}
       >
         {route === 'dashboard' && (
           <DashboardPage
@@ -138,7 +203,7 @@ export default function App() {
           />
         )}
 
-{route === 'jurnal-tugas' && (
+        {route === 'jurnal-tugas' && (
           <JournalHistoryPage
             key={refreshKey}
             initialSubtab={params.tab || 'jurnal'}
@@ -154,6 +219,16 @@ export default function App() {
             onNavigateToCreate={(taskId, date) => handleOpenCreateJournal(taskId, date)}
             onEditJournal={handleEditJournal}
             onEditTask={handleEditTask}
+          />
+        )}
+
+        {route === 'profil' && (
+          <ProfilePage
+            user={user}
+            google={google}
+            onGoogleChange={setGoogle}
+            onLogout={handleLogout}
+            showToast={showToast}
           />
         )}
       </AppLayout>

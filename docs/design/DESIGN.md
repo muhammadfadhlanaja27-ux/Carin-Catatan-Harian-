@@ -192,13 +192,33 @@ Transitions are gentle and immediate. Interactive taps and tab switches settle i
 
 ### Navigasi (Navbar Animation)
 
+Navigasi memiliki 4 item: **Dashboard**, **Kalender**, **Jurnal & Tugas**, dan **Profil**.
+
 **Desktop Sidebar:**
-- Sliding indicator (4px height, full-width bg-primary-container) animates horizontally between nav items at `120ms` (`DURATION.state`).
+- Sliding indicator berupa pill setinggi item aktif dan selebar item aktif (`bg-light-primary`) yang dianimasikan mengikuti posisi item aktif pada `120ms` (`DURATION.state`).
+- Posisi dan lebar indikator diukur dari elemen nav aktif (`offsetLeft`/`offsetWidth`), bukan nilai hardcoded, sehingga tetap akurat saat label/lebar berubah.
 - Indicator appears only in non-reduced-motion mode; in reduced motion, active item shows solid background without animation.
 
 **Mobile Bottom Pill:**
 - Sliding indicator (8px wide × 4px tall) animates position below active icon at `120ms` (`DURATION.state`).
+- Posisi indikator diukur dari tombol nav aktif; ukuran pill menyesuaikan 4 item.
 - Indicator transitions horizontally with smooth easing (`EASE.state`).
+- Fallback `prefers-reduced-motion`: indikator tidak ditampilkan, active state tetap ditandai background.
+
+### Login & Profil
+
+**LoginPage:**
+- Satu-satunya pintu masuk; tidak ada halaman publik lain.
+- Kartu terpusat di canvas `#F7F6F2`, maksimal `420px`, dengan brand Carin, copywriting Indonesia, dan tombol **“Masuk dengan Google”**.
+- Tombol memakai ikon Google resmi dan menjelaskan bahwa login sekaligus mengaktifkan sinkronisasi Google Calendar.
+- Pesan error OAuth ditampilkan di dalam kartu dengan token error-container.
+
+**ProfilePage:**
+- Mengikuti tata letak `profile.html`: header “Profil & Pengaturan”, kartu identitas, kartu Google Calendar, dan kartu akun.
+- Kartu identitas: avatar Google, nama, email, badge akun Google.
+- Kartu Google Calendar: status “Terhubung otomatis”, email Calendar, `calendar_id`, tombol “Sinkronkan Semua Tugas”, dan aksi “Hubungkan Ulang” bila token tidak valid.
+- Kartu akun: tombol Logout dengan konfirmasi modal Motion; logout tidak menghapus token Google Calendar.
+- Navigasi Profil juga tersedia melalui item navbar (desktop/mobile) dan kartu identitas user di sidebar/header.
 
 ### Page Transition
 
@@ -257,3 +277,8 @@ Component implementations live as individual HTML sticker sheet files in
 - **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
 - **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
 - **Tabs** → `@components/tabs.html` — `tabs-horizontal`, `tabs-with-icon`
+
+## Change Log
+
+- **2026-12-03:** Penambahan LoginPage dan ProfilePage, tombol Google Sign-In, status koneksi Google Calendar otomatis, serta navbar 4 item (termasuk Profil) dengan indikator geser berbasis pengukuran posisi. Token warna, tipografi, spacing, dan aturan Motion/GSAP/Lens tidak berubah.
+- **2026-12-03:** Penambahan UI Subtask/Checklist pada modal edit tugas (daftar nested, tambah/hapus/centang) dan progress bar checklist pada kartu tugas; tetap mobile-first, hormati `prefers-reduced-motion`, dan memakai token warna/spacing yang sama.

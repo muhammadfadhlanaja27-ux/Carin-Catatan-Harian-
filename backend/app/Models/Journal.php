@@ -13,6 +13,7 @@ class Journal extends Model
     use HasFactory;
 
     protected $fillable = [
+        'user_id',
         'task_id',
         'activity_date',
         'title',
@@ -24,6 +25,11 @@ class Journal extends Model
     protected $casts = [
         'activity_date' => 'date:Y-m-d',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function task(): BelongsTo
     {

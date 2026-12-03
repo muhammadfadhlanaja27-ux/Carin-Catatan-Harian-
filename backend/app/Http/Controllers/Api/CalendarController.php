@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Journal;
-use App\Models\Task;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +15,7 @@ class CalendarController extends Controller
             'month' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
         ]);
 
+        $user = $request->user();
         $todayWib = Carbon::now('Asia/Jakarta');
         $monthParam = $validated['month'] ?? $todayWib->format('Y-m');
 
@@ -24,7 +23,7 @@ class CalendarController extends Controller
         $endDate = $startDate->copy()->endOfMonth();
 
         // 1. Ambil seluruh jurnal dalam bulan ini
-        $journals = Journal::with([
+        $journals = $user->journals()->with([
             'task:id,title,status,priority',
             'tags:id,name,slug',
         ])
@@ -38,7 +37,7 @@ class CalendarController extends Controller
         });
 
         // 2. Ambil seluruh tugas dengan deadline_date dalam bulan ini
-        $tasks = Task::whereBetween('deadline_date', [$startDate->toDateString(), $endDate->toDateString()])
+        $tasks = $user->tasks()->whereBetween('deadline_date', [$startDate->toDateString(), $endDate->toDateString()])
             ->orderBy('deadline_date', 'asc')
             ->get();
 

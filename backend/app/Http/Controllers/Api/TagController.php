@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Tag;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -23,7 +22,7 @@ class TagController extends Controller
             'page.min' => 'Nomor halaman minimal 1.',
         ]);
 
-        $query = Tag::withCount('journals')->orderBy('name', 'asc');
+        $query = $request->user()->tags()->withCount('journals')->orderBy('name', 'asc');
 
         if ($request->boolean('all')) {
             return response()->json([
@@ -54,7 +53,12 @@ class TagController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:50|unique:tags,name',
+            'name' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('tags', 'name')->where('user_id', $request->user()->id),
+            ],
         ], [
             'name.required' => 'Nama tag wajib diisi.',
             'name.max' => 'Nama tag maksimal 50 karakter.',
@@ -64,7 +68,15 @@ class TagController extends Controller
         $name = trim($validated['name']);
         $slug = Str::slug($name);
 
-        $tag = Tag::create([
+        $duplicateSlug = $request->user()->tags()->where('slug', $slug)->exists();
+        if ($duplicateSlug) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nama tag tersebut sudah terdaftar.',
+            ], 422);
+        }
+
+        $tag = $request->user()->tags()->create([
             'name' => $name,
             'slug' => $slug,
         ]);
@@ -80,14 +92,14 @@ class TagController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        $tag = Tag::findOrFail($id);
+        $tag = $request->user()->tags()->findOrFail($id);
 
         $validated = $request->validate([
             'name' => [
                 'required',
                 'string',
                 'max:50',
-                Rule::unique('tags', 'name')->ignore($tag->id),
+                Rule::unique('tags', 'name')->where('user_id', $request->user()->id)->ignore($tag->id),
             ],
         ], [
             'name.required' => 'Nama tag wajib diisi.',
@@ -97,6 +109,17 @@ class TagController extends Controller
 
         $name = trim($validated['name']);
         $slug = Str::slug($name);
+
+        $duplicateSlug = $request->user()->tags()
+            ->where('slug', $slug)
+            ->whereKeyNot($tag->id)
+            ->exists();
+        if ($duplicateSlug) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Nama tag tersebut sudah terdaftar.',
+            ], 422);
+        }
 
         $tag->update([
             'name' => $name,
@@ -112,9 +135,9 @@ class TagController extends Controller
         ]);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
-        $tag = Tag::findOrFail($id);
+        $tag = $request->user()->tags()->findOrFail($id);
 
         // Detach pivot journals without deleting journals
         $tag->journals()->detach();

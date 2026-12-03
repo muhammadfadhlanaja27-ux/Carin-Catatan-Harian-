@@ -1,6 +1,5 @@
 import React from 'react';
 import { generateCalendarCells } from '../../../utils/date';
-import { getTodayWibDateString } from '../../../utils/date';
 import { useStaggerReveal } from '../../../hooks/useStaggerReveal';
 
 export default function CalendarGrid({
@@ -11,7 +10,6 @@ export default function CalendarGrid({
   todayDate,
 }) {
   const cells = generateCalendarCells(currentMonth);
-  const todayWib = getTodayWibDateString();
   const staggerRef = useStaggerReveal(currentMonth);
 
   const dayHeaders = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
@@ -32,9 +30,6 @@ export default function CalendarGrid({
           const isSelected = selectedDate === dateStr;
           const isToday = todayDate === dateStr;
 
-          // Check if date is in the past
-          const isPastDate = dateStr < todayWib;
-
           // Day metadata from backend
           const dayInfo = daysData[dateStr] || {};
           const hasJournal = Boolean(dayInfo.has_journal);
@@ -53,8 +48,7 @@ export default function CalendarGrid({
                 key={dateStr}
                 type="button"
                 onClick={() => onSelectDate(dateStr)}
-                disabled={isPastDate}
-                className="py-2.5 rounded-lg flex flex-col items-center justify-center gap-1 text-light-on-surface-variant/40 hover:bg-light-surface-container-low transition-colors duration-state-change disabled:opacity-30 disabled:cursor-not-allowed"
+                className="py-2.5 rounded-lg flex flex-col items-center justify-center gap-1 text-light-on-surface-variant/40 hover:bg-light-surface-container-low transition-colors duration-state-change"
               >
                 <span className="font-body text-body-sm">{dayNumber}</span>
                 <span className="h-1.5"></span>
@@ -70,9 +64,6 @@ export default function CalendarGrid({
           } else if (isEmptyWorkday) {
             buttonClasses +=
               'bg-light-surface-container border border-dashed border-light-outline-variant hover:bg-light-surface-container-high text-light-on-surface';
-          } else if (isPastDate) {
-            buttonClasses +=
-              'text-light-on-surface-variant/30 bg-light-surface-container-low opacity-50 cursor-not-allowed';
           } else {
             buttonClasses +=
               'hover:bg-light-surface-container-low text-light-on-surface';
@@ -87,12 +78,9 @@ export default function CalendarGrid({
               key={dateStr}
               type="button"
               onClick={() => onSelectDate(dateStr)}
-              disabled={isPastDate}
               className={buttonClasses}
               title={
-                isPastDate
-                  ? 'Tanggal sudah lewat'
-                  : hasJournal
+                hasJournal
                   ? `${dayNumber}: Jurnal tercatat`
                   : hasDeadline
                   ? `${dayNumber}: Ada deadline tugas`

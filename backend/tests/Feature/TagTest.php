@@ -5,17 +5,29 @@ namespace Tests\Feature;
 use App\Models\Journal;
 use App\Models\Tag;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\User;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class TagTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+        Sanctum::actingAs($this->user);
+    }
+
     public function test_can_fetch_tags_with_usage_count(): void
     {
-        $tag = Tag::create(['name' => 'Frontend', 'slug' => 'frontend']);
+        $tag = $this->user->tags()->create(['name' => 'Frontend', 'slug' => 'frontend']);
         
-        $journal = Journal::create([
+        $journal = $this->user->journals()->create([
             'activity_date' => '2026-11-30',
             'title' => 'Test Journal',
             'description' => 'Description'
@@ -41,7 +53,7 @@ class TagTest extends TestCase
 
     public function test_cannot_create_duplicate_tag(): void
     {
-        Tag::create(['name' => 'Frontend', 'slug' => 'frontend']);
+        $this->user->tags()->create(['name' => 'Frontend', 'slug' => 'frontend']);
 
         $response = $this->postJson('/api/v1/tags', ['name' => 'Frontend']);
 
@@ -51,7 +63,7 @@ class TagTest extends TestCase
 
     public function test_can_update_tag(): void
     {
-        $tag = Tag::create(['name' => 'Old Name', 'slug' => 'old-name']);
+        $tag = $this->user->tags()->create(['name' => 'Old Name', 'slug' => 'old-name']);
 
         $response = $this->putJson("/api/v1/tags/{$tag->id}", ['name' => 'New Name']);
 
@@ -63,8 +75,8 @@ class TagTest extends TestCase
 
     public function test_can_delete_tag_and_keep_journals(): void
     {
-        $tag = Tag::create(['name' => 'To Delete', 'slug' => 'to-delete']);
-        $journal = Journal::create([
+        $tag = $this->user->tags()->create(['name' => 'To Delete', 'slug' => 'to-delete']);
+        $journal = $this->user->journals()->create([
             'activity_date' => '2026-11-30',
             'title' => 'Journal to keep',
             'description' => 'Desc'
@@ -82,7 +94,7 @@ class TagTest extends TestCase
     public function test_tag_pagination_and_all_bypass(): void
     {
         for ($i = 1; $i <= 14; $i++) {
-            Tag::create([
+            $this->user->tags()->create([
                 'name' => "Tag {$i}",
                 'slug' => "tag-{$i}",
             ]);

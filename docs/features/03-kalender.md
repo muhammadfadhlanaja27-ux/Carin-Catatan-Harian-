@@ -14,7 +14,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 
 1. **Header Navigasi Bulan:**
    - Menampilkan bulan dan tahun aktif (dalam bahasa Indonesia, dengan zona waktu `Asia/Jakarta`), tombol navigasi bulan sebelumnya dan berikutnya, serta tombol pintas **"Hari Ini"** untuk kembali ke bulan/tanggal berjalan.
-   - Indikator status integrasi Google Calendar (terhubung/terputus) serta tombol sinkronisasi manual.
+   - Indikator status integrasi Google Calendar (terhubung/terputus) mengikuti status akun yang login; login Google otomatis mengaktifkan Google Calendar. Aksi sinkronisasi manual dan pengelolaan koneksi tersedia di halaman Profil.
 2. **Grid Kalender Bulanan:**
    - Menampilkan hari dalam sepekan (Senin s.d. Minggu) dan tanggal-tanggal pada bulan terpilih.
    - Menyorot tanggal yang sedang dipilih dan tanggal hari ini (`today_wib`).
@@ -22,7 +22,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
       - **Sudah ada jurnal (`has_journal = true`):** Ditandai indikator titik/badge yang jelas bahwa catatan jurnal pada tanggal tersebut sudah terisi.
       - **Ada *deadline* tugas (`deadlines` tidak kosong):** Ditandai indikator titik/badge berbeda atau terpisah agar jadwal *deadline* mudah dikenali.
       - **Belum terisi jurnal:** Tanggal tanpa indikator jurnal (terutama pada hari kerja / tanggal yang sudah lewat atau sedang berjalan) tampil bersih sehingga mudah terlihat mana yang belum dicatat.
-   - **Validasi Tanggal:** Tanggal yang sudah lewat dari hari ini (`today_wib`) ditampilkan dengan visual *disabled* (abu-abu) dan tidak dapat dipilih/klik.
+   - **Pemilihan Tanggal Lampau:** Tanggal yang sudah lewat dari hari ini (`today_wib`) **tetap dapat diklik/dipilih** untuk melihat jurnal dan *deadline* tugas pada tanggal tersebut (termasuk membuka/mengedit jurnal lampau). Pembatasan tanggal lampau **hanya** berlaku pada aksi penjadwalan/*deadline* tugas baru di form tugas, bukan pada navigasi riwayat Kalender.
 3. **Panel / Modal Detail Tanggal Terpilih:**
    - Saat sebuah tanggal diklik, tampilkan ringkasan untuk tanggal tersebut:
       - Daftar entri jurnal pada tanggal tersebut (judul, tag, dan tautan untuk melihat/mengedit detail).
@@ -37,14 +37,18 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
    - Seluruh pengelompokan tanggal pada bulan `YYYY-MM` mengacu pada zona waktu `Asia/Jakarta` (WIB).
    - Satu tanggal dapat memiliki lebih dari satu jurnal maupun lebih dari satu tugas yang jatuh tempo pada hari yang sama.
 2. **Keterkaitan dengan Fitur Lain:**
-   - Klik **"Buat Jurnal Tanggal Ini"** meneruskan tanggal terpilih (`YYYY-MM-DD`) ke Form Pencatatan Harian (`02-jurnal-harian.md`).
+   - Klik **"Buat Jurnal Tanggal Ini"** meneruskan tanggal terpilih (`YYYY-MM-DD`) ke Form Pencatatan Harian (`02-jurnal-harian.md`), termasuk untuk tanggal lampau (*backfill* jurnal).
+   - Aturan "tanggal lampau tidak dapat dipilih" hanya diterapkan pada input tanggal *deadline* tugas baru (`04-manajemen-tugas.md`); Kalender tetap membuka data riwayat tanggal lampau untuk dibaca maupun diedit.
    - Menyimpan atau menghapus jurnal maupun mengubah *deadline* tugas pada Manajemen Tugas (`04-manajemen-tugas.md`) wajib tercermin saat data kalender dimuat ulang.
 
 ---
 
 ## 4. Endpoint API Terkait
+> Seluruh endpoint memerlukan session login Google (`auth:sanctum`) dan hanya memuat jurnal/tugas milik `user_id` yang sedang login.
+
 - `GET /api/v1/calendar?month=YYYY-MM`
 - `GET /api/v1/journals/{id}` (saat membuka detail jurnal dari panel tanggal)
+- `GET /api/v1/auth/me` (status akun + koneksi Google Calendar)
 
 ---
 
@@ -63,3 +67,5 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - **v1.3:** Tugas di panel detail kalender bisa diklik untuk diedit (membuka form edit tugas), tanggal yang sudah lewat dinonaktifkan (disabled) di grid kalender dan input tanggal, perbaikan zona waktu Asia/Jakarta pada sinkronisasi Google Calendar, serta penanganan error sinkronisasi yang lebih informatif.
 - **v1.4:** Penambahan animasi *stagger* GSAP pada sel kalender saat bulan berubah dan pada item panel detail saat tanggal dipilih. Logika pemilihan tanggal, WIB, dan data kalender tidak berubah.
 - **v1.5:** Transisi CSS pada item panel detail dipersempit ke `transition-colors` agar tidak bertabrakan dengan GSAP. Modal Google Calendar mengunci scroll halaman dan mengembalikan fokus saat ditutup.
+- **v1.6:** Tanggal lampau (WIB) kembali dapat diklik/dipilih di grid Kalender untuk melihat dan membuka/mengedit jurnal serta *deadline* tugas pada tanggal tersebut. Aturan pembatasan tanggal lampau dipisahkan: hanya berlaku untuk penjadwalan/*deadline* tugas baru, bukan untuk navigasi riwayat.
+- **v1.7:** Integrasi Google Calendar aktif otomatis setelah login Google (satu alur OAuth). Status koneksi dan aksi sinkronisasi dipusatkan di halaman Profil; data kalender dibatasi per `user_id` dan endpoint dilindungi `auth:sanctum`.

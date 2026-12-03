@@ -31,7 +31,8 @@ Memberikan kemampuan penuh **Create, Read, Update, dan Delete (CRUD)** untuk **T
 
 ## 4. Kontrak Data & Endpoint API (`db_carin`)
 Selaraskan dengan struktur aktual pada `SCHEMA_API.md`:
-- Tabel utama tag (misalnya `tags` dengan kolom `id`, `name`, `slug`, `color`, `created_at`, `updated_at`) dan relasi ke jurnal (misalnya tabel pivot `journal_tag` / `journal_tags`).
+- Tabel utama tag (`tags` dengan kolom `id`, `user_id`, `name`, `slug`, `created_at`, `updated_at`) dan relasi ke jurnal (tabel pivot `journal_tag`).
+- Tag bersifat unik **per user**: kombinasi `(user_id, name)` dan `(user_id, slug)`. Seluruh endpoint tag memerlukan login Google (`auth:sanctum`) dan hanya mengakses tag milik user aktif.
 - Operasi standar REST API di bawah `/api/v1`:
   - `GET /api/v1/tags?page=&per_page=` — mengambil daftar tag (mendukung pagination, default `per_page=10`).
   - `POST /api/v1/tags` — membuat tag baru.
@@ -61,3 +62,4 @@ Selaraskan dengan struktur aktual pada `SCHEMA_API.md`:
 - **2026-11-30:** Penambahan fitur pagination pada daftar tag dengan pengaturan `per_page` (default 10) dan bypass `all=true` untuk dropdown form.
 - **2026-12-01:** Modal Kelola Tag memakai Motion (enter/exit, backdrop, Escape) tanpa mengubah CRUD, pagination, atau data tag.
 - **2026-12-01:** Modal mengunci scroll halaman dan mengembalikan fokus ke elemen pemicu saat ditutup.
+- **2026-12-03:** Tag dibatasi per `user_id` dengan unique `(user_id, name)` dan `(user_id, slug)`; endpoint dilindungi `auth:sanctum`. Pagination default `10` tidak berubah.

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Task;
 use App\Services\GoogleCalendarService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -41,7 +40,14 @@ class TaskController extends Controller
 
         $todayWib = Carbon::now('Asia/Jakarta')->toDateString();
 
-        $query = Task::withCount('journals');
+        $query = $request->user()->tasks()
+            ->withCount('journals')
+            ->withCount([
+                'subtasks as subtasks_total',
+                'subtasks as subtasks_completed' => function ($q) {
+                    $q->where('is_completed', true);
+                },
+            ]);
 
         if ($status) {
             $query->where('status', $status);
@@ -131,12 +137,12 @@ class TaskController extends Controller
             $validated['completed_at'] = Carbon::now('Asia/Jakarta');
         }
 
-        $task = Task::create($validated);
+        $task = $request->user()->tasks()->create($validated);
 
         // Sinkronisasi ke Google Calendar jika terhubung
-        if ($this->googleCalendarService->isConnected()) {
+        if ($this->googleCalendarService->isConnected($request->user())) {
             try {
-                $eventId = $this->googleCalendarService->createEvent($task->fresh());
+                $eventId = $this->googleCalendarService->createEvent($request->user(), $task->fresh());
                 if ($eventId) {
                     $task->update(['google_event_id' => $eventId]);
                 }
@@ -153,9 +159,9 @@ class TaskController extends Controller
         ], 201);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        $task = Task::with('journals')->findOrFail($id);
+        $task = $request->user()->tasks()->with('journals')->findOrFail($id);
 
         return response()->json([
             'success' => true,
@@ -166,7 +172,7 @@ class TaskController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        $task = Task::findOrFail($id);
+        $task = $request->user()->tasks()->findOrFail($id);
 
         $validated = $request->validate([
             'title' => 'sometimes|required|string|max:200',
@@ -198,12 +204,12 @@ class TaskController extends Controller
         $task->update($validated);
 
         // Sinkronisasi ke Google Calendar jika terhubung
-        if ($this->googleCalendarService->isConnected()) {
+        if ($this->googleCalendarService->isConnected($request->user())) {
             try {
                 if ($task->google_event_id) {
-                    $this->googleCalendarService->updateEvent($task->fresh());
+                    $this->googleCalendarService->updateEvent($request->user(), $task->fresh());
                 } else {
-                    $eventId = $this->googleCalendarService->createEvent($task->fresh());
+                    $eventId = $this->googleCalendarService->createEvent($request->user(), $task->fresh());
                     if ($eventId) {
                         $task->update(['google_event_id' => $eventId]);
                     }
@@ -221,14 +227,14 @@ class TaskController extends Controller
         ]);
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
-        $task = Task::findOrFail($id);
+        $task = $request->user()->tasks()->findOrFail($id);
 
         // Hapus event dari Google Calendar jika ada
-        if ($this->googleCalendarService->isConnected() && $task->google_event_id) {
+        if ($this->googleCalendarService->isConnected($request->user()) && $task->google_event_id) {
             try {
-                $this->googleCalendarService->deleteEvent($task->google_event_id);
+                $this->googleCalendarService->deleteEvent($request->user(), $task->google_event_id);
             } catch (\Exception $e) {
                 \Log::warning('Gagal menghapus event Google Calendar: ' . $e->getMessage());
             }
