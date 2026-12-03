@@ -108,7 +108,7 @@ class JournalController extends Controller
             'tags' => 'nullable|array',
             'tags.*' => 'nullable',
             'attachments' => 'nullable|array',
-            'attachments.*' => 'nullable|file|mimes:jpeg,jpg,png,webp|max:5120',
+            'attachments.*' => 'nullable|file|mimes:jpeg,jpg,png,webp|max:20480',
             'captions' => 'nullable|array',
             'captions.*' => 'nullable|string|max:255',
         ]);
@@ -170,7 +170,7 @@ class JournalController extends Controller
             'tags' => 'nullable|array',
             'tags.*' => 'nullable',
             'attachments' => 'nullable|array',
-            'attachments.*' => 'nullable|file|mimes:jpeg,jpg,png,webp|max:5120',
+            'attachments.*' => 'nullable|file|mimes:jpeg,jpg,png,webp|max:20480',
             'captions' => 'nullable|array',
             'captions.*' => 'nullable|string|max:255',
         ]);

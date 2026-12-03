@@ -9,6 +9,7 @@ import {
 } from '../../services/api';
 import Collapse from '../../components/motion/Collapse';
 import { getTodayWibDateString } from '../../utils/date';
+import { compressImage } from '../../utils/image';
 
 export default function JournalFormPage({ journalId, initialTaskId, initialActivityDate, onSaved, onCancel }) {
   const isEdit = Boolean(journalId);
@@ -91,15 +92,19 @@ export default function JournalFormPage({ journalId, initialTaskId, initialActiv
     }
   }, [journalId, isEdit]);
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
-    const added = files.map((file) => ({
-      file,
-      previewUrl: URL.createObjectURL(file),
-      caption: '',
-    }));
+    const added = [];
+    for (const file of files) {
+      const compressed = await compressImage(file);
+      added.push({
+        file: compressed,
+        previewUrl: URL.createObjectURL(compressed),
+        caption: '',
+      });
+    }
 
     setNewFiles((prev) => [...prev, ...added]);
     setOpenFoto(true);

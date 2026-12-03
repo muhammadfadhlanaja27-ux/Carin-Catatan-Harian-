@@ -37,7 +37,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 2. **Validasi Opsional:**
    - `task_id`: opsional, harus merujuk ke `tasks.id` yang valid jika diisi.
    - `issue` & `solution`: opsional (`nullable`).
-   - `attachments[]`: opsional, format gambar (`jpg`, `jpeg`, `png`, `webp`) dengan batas ukuran wajar per file (misalnya maksimal `5MB` per file).
+   - `attachments[]`: opsional, format gambar (`jpg`, `jpeg`, `png`, `webp`) dengan batas ukuran wajar per file (maksimal **20 MB** per file; secara otomatis dikompres di klien sebelum diunggah melalui fitur kompresi gambar, sehingga ukuran sesungguhnya biasanya 200–600 KB).
    - `captions[]`: opsional, maksimal `255` karakter per keterangan gambar.
    - `tags[]`: opsional, dapat memilih tag yang sudah ada atau menambahkan tag baru.
 3. **Perilaku Form:**
