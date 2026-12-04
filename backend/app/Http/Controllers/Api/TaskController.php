@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\GoogleCalendarService;
+use App\Services\RecurringTaskService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,10 +12,12 @@ use Illuminate\Http\Request;
 class TaskController extends Controller
 {
     protected $googleCalendarService;
+    protected $recurringTaskService;
 
-    public function __construct(GoogleCalendarService $googleCalendarService)
+    public function __construct(GoogleCalendarService $googleCalendarService, RecurringTaskService $recurringTaskService)
     {
         $this->googleCalendarService = $googleCalendarService;
+        $this->recurringTaskService = $recurringTaskService;
     }
 
     public function index(Request $request): JsonResponse
@@ -121,6 +124,11 @@ class TaskController extends Controller
             'deadline_time' => 'nullable|date_format:H:i',
             'priority' => 'nullable|in:low,medium,high',
             'status' => 'nullable|in:todo,in_progress,done',
+            'is_recurring' => 'nullable|boolean',
+            'recurrence_type' => 'nullable|in:daily,weekly,monthly,yearly',
+            'recurrence_days' => 'nullable|array',
+            'recurrence_days.*' => 'integer|min:0|max:6',
+            'recurrence_end_date' => 'nullable|date',
         ], [
             'deadline_time.date_format' => 'Format jam deadline harus HH:MM (format 24 jam).',
         ]);
@@ -133,11 +141,46 @@ class TaskController extends Controller
             ], 422);
         }
 
+        // Validasi recurring: wajib deadline_date dan recurrence_type jika is_recurring true
+        if (!empty($validated['is_recurring']) && $validated['is_recurring']) {
+            if (empty($validated['deadline_date'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tugas berulang wajib memiliki tanggal deadline sebagai acuan perulangan.',
+                ], 422);
+            }
+            if (empty($validated['recurrence_type'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tipe perulangan wajib dipilih untuk tugas berulang.',
+                ], 422);
+            }
+            if ($validated['recurrence_type'] === 'weekly' && empty($validated['recurrence_days'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pilih minimal satu hari untuk perulangan mingguan.',
+                ], 422);
+            }
+            if (!empty($validated['recurrence_end_date']) && $validated['recurrence_end_date'] < $validated['deadline_date']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tanggal akhir perulangan tidak boleh sebelum tanggal deadline.',
+                ], 422);
+            }
+        }
+
         if (isset($validated['status']) && $validated['status'] === 'done') {
             $validated['completed_at'] = Carbon::now('Asia/Jakarta');
         }
 
         $task = $request->user()->tasks()->create($validated);
+
+        // Generate instances untuk tugas berulang (30 hari ke depan)
+        if ($task->is_recurring) {
+            $start = Carbon::now('Asia/Jakarta')->startOfDay();
+            $end = $start->copy()->addDays(30);
+            $this->recurringTaskService->generateInstances($task, $start, $end);
+        }
 
         // Sinkronisasi ke Google Calendar jika terhubung
         if ($this->googleCalendarService->isConnected($request->user())) {
@@ -181,6 +224,11 @@ class TaskController extends Controller
             'deadline_time' => 'nullable|date_format:H:i',
             'priority' => 'sometimes|in:low,medium,high',
             'status' => 'sometimes|in:todo,in_progress,done',
+            'is_recurring' => 'nullable|boolean',
+            'recurrence_type' => 'nullable|in:daily,weekly,monthly,yearly',
+            'recurrence_days' => 'nullable|array',
+            'recurrence_days.*' => 'integer|min:0|max:6',
+            'recurrence_end_date' => 'nullable|date',
         ], [
             'deadline_time.date_format' => 'Format jam deadline harus HH:MM (format 24 jam).',
         ]);
@@ -193,6 +241,40 @@ class TaskController extends Controller
             ], 422);
         }
 
+        // Validasi recurring saat update
+        $willBeRecurring = !empty($validated['is_recurring']) ? $validated['is_recurring'] : $task->is_recurring;
+        $effectiveDeadline = $validated['deadline_date'] ?? $task->deadline_date;
+        $effectiveType = $validated['recurrence_type'] ?? $task->recurrence_type;
+
+        if ($willBeRecurring) {
+            if (empty($effectiveDeadline)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tugas berulang wajib memiliki tanggal deadline sebagai acuan perulangan.',
+                ], 422);
+            }
+            if (empty($effectiveType)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tipe perulangan wajib dipilih untuk tugas berulang.',
+                ], 422);
+            }
+            $effectiveDays = $validated['recurrence_days'] ?? $task->recurrence_days;
+            if ($effectiveType === 'weekly' && empty($effectiveDays)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pilih minimal satu hari untuk perulangan mingguan.',
+                ], 422);
+            }
+            $effectiveEndDate = $validated['recurrence_end_date'] ?? $task->recurrence_end_date;
+            if (!empty($effectiveEndDate) && $effectiveEndDate < $effectiveDeadline) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tanggal akhir perulangan tidak boleh sebelum tanggal deadline.',
+                ], 422);
+            }
+        }
+
         if (array_key_exists('status', $validated)) {
             if ($validated['status'] === 'done' && $task->status !== 'done') {
                 $validated['completed_at'] = Carbon::now('Asia/Jakarta');
@@ -202,6 +284,16 @@ class TaskController extends Controller
         }
 
         $task->update($validated);
+
+        // Jika pengaturan perulangan berubah, hapus instance lama dan generate ulang
+        if (array_key_exists('is_recurring', $validated) || array_key_exists('recurrence_type', $validated) || array_key_exists('recurrence_days', $validated) || array_key_exists('recurrence_end_date', $validated)) {
+            if ($task->is_recurring && !$task->is_recurring_instance) {
+                $task->recurrenceInstances()->delete();
+                $start = Carbon::now('Asia/Jakarta')->startOfDay();
+                $end = $start->copy()->addDays(30);
+                $this->recurringTaskService->generateInstances($task->fresh(), $start, $end);
+            }
+        }
 
         // Sinkronisasi ke Google Calendar jika terhubung
         if ($this->googleCalendarService->isConnected($request->user())) {
@@ -246,6 +338,71 @@ class TaskController extends Controller
             'success' => true,
             'message' => 'Tugas berhasil dihapus',
             'data' => null,
+        ]);
+    }
+
+    public function instances(Request $request, int $id): JsonResponse
+    {
+        $task = $request->user()->tasks()->findOrFail($id);
+
+        if (!$task->is_recurring || $task->is_recurring_instance) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tugas ini bukan tugas berulang induk.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'page' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|min:1|max:100',
+        ]);
+
+        $query = $task->recurrenceInstances();
+
+        $page = (int) ($validated['page'] ?? 1);
+        $perPage = (int) ($validated['per_page'] ?? 10);
+        $total = $query->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $items = $query->forPage($page, $perPage)->get();
+        $from = $items->isNotEmpty() ? (($page - 1) * $perPage) + 1 : null;
+        $to = $items->isNotEmpty() ? min($total, (($page - 1) * $perPage) + $items->count()) : null;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Daftar instance tugas berulang berhasil dimuat',
+            'data' => $items,
+            'meta' => [
+                'current_page' => $page,
+                'per_page' => $perPage,
+                'total' => $total,
+                'last_page' => $lastPage,
+                'from' => $from,
+                'to' => $to,
+            ],
+        ]);
+    }
+
+    public function generateInstances(Request $request, int $id): JsonResponse
+    {
+        $task = $request->user()->tasks()->findOrFail($id);
+
+        if (!$task->is_recurring || $task->is_recurring_instance) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tugas ini bukan tugas berulang induk.',
+            ], 422);
+        }
+
+        $start = Carbon::now('Asia/Jakarta')->startOfDay();
+        $end = $start->copy()->addDays(30);
+        $created = $this->recurringTaskService->generateInstances($task, $start, $end);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Instance tugas berulang berhasil dibuat',
+            'data' => [
+                'generated' => count($created),
+            ],
         ]);
     }
 }

@@ -18,13 +18,16 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
    - **Tanggal Deadline (`deadline_date` — opsional):** Pemilih tanggal batas waktu. Saat **membuat tugas baru**, tanggal yang sudah lewat tidak dapat dipilih. Saat **mengedit tugas** yang `deadline_date`-nya sudah lewat, tanggal lama tetap dipertahankan agar tugas lampau masih dapat diperbarui.
    - **Jam Deadline (`deadline_time` — opsional, format `HH:MM` WIB):** Pemilih jam batas waktu. Hanya boleh diisi jika `deadline_date` terisi.
    - **Prioritas (`priority` — wajib, default `medium`):** Pilihan `low`, `medium`, atau `high`.
-    - **Status (`status` — wajib, default `todo`):** Pilihan `todo`, `in_progress`, atau `done`.
+     - **Status (`status` — wajib, default `todo`):** Pilihan `todo`, `in_progress`, atau `done`.
+    - **Tugas Berulang (opsional):** Pengaktif `is_recurring`, pola perulangan (`daily` harian, `weekly` hari tertentu termasuk Senin–Jumat atau akhir pekan, `monthly` akhir bulan), dan tanggal berakhir perulangan opsional (`recurrence_end_date`, WIB). Tugas berulang wajib memiliki `deadline_date` sebagai acuan.
     - **Checklist / Subtask (opsional, hanya saat edit):** Daftar checklist nested (bisa punya sub-item) dengan tambah/hapus/centang dan urutan. Saat semua root subtask selesai, status tugas otomatis menjadi `done`.
  2. **Filter & Pengelompokan Daftar Tugas:**
    - Filter berdasarkan status (`Semua`, `Todo`, `In Progress`, `Done`) dan urgensi *deadline* (`Semua`, `Mendesak`, `Segera`, `Terjadwal`).
     - Setiap kartu/baris tugas menampilkan: judul, deskripsi singkat, tanggal *deadline* & sisa hari (termasuk jam jika tersedia), *badge* urgensi/prioritas, *badge* status, jumlah jurnal terkait (`journals_count`), progress checklist (`subtasks_completed/subtasks_total` + persentase) bila ada subtask, indikator sinkronisasi Google Calendar, aksi ubah status cepat / edit / hapus, dan tombol **"Catat Jurnal"** untuk membuat entri jurnal yang langsung tertaut ke tugas tersebut (`task_id`).
-3. **Edit Tugas dari Kalender:**
-   - Di panel detail tanggal Kalender, klik pada item tugas akan membuka form edit tugas dengan data terisi otomatis.
+  3. **Modal Detail Tugas:**
+    - Klik kartu/item tugas (di Jurnal & Tugas, Dashboard, maupun panel detail tanggal Kalender) membuka pop-up **Detail Tugas**, bukan langsung form edit.
+    - Pop-up menampilkan judul, deskripsi, deadline (tanggal & jam WIB), prioritas, status, label perulangan (`recurrence_label`), progres checklist, serta daftar subtask yang bisa langsung dicentang/di-uncheck dan memperbarui progres tugas.
+    - Tombol **"Edit"** di dalam pop-up membuka form Edit Tugas dengan data terisi otomatis.
 
 ---
 
@@ -97,4 +100,5 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - **v1.7:** Transisi CSS kartu tugas dipersempit ke `transition-colors` agar tidak bertabrakan dengan GSAP. Modal tugas mengunci scroll halaman dan mengembalikan fokus saat ditutup.
 - **v1.8:** Pembatasan tanggal lampau pada input *deadline* hanya berlaku saat membuat tugas baru. Saat mengedit tugas dengan *deadline* lampau, tanggal lama dipertahankan (tidak memicu *range underflow*) dan jam *deadline* tidak ikut terhapus.
 - **v1.9:** Tugas dibatasi per `user_id`; sinkronisasi Google Calendar memakai token user yang login. Google Calendar otomatis terhubung setelah login, tanpa tombol hubungkan terpisah. Pagination default `10` dan WIB tidak berubah.
-- **v2.0:** Penambahan Subtask/Checklist nested pada tugas: tabel `subtasks`, endpoint `/tasks/{task}/subtasks*`, auto-complete tugas saat semua root subtask selesai, checklist di deskripsi event Google Calendar, UI checklist pada modal edit tugas dan progress bar pada kartu tugas (mobile-first & desktop).
+ - **v2.0:** Penambahan Subtask/Checklist nested pada tugas: tabel `subtasks`, endpoint `/tasks/{task}/subtasks*`, auto-complete tugas saat semua root subtask selesai, checklist di deskripsi event Google Calendar, UI checklist pada modal edit tugas dan progress bar pada kartu tugas (mobile-first & desktop).
+ - **v2.1:** Form tugas berulang (aktif, pola harian/hari kerja/akhir pekan/hari tertentu/akhir bulan, tanggal berakhir WIB) pada modal Tambah & Edit Tugas; pop-up Detail Tugas saat kartu tugas diklik (Jurnal & Tugas, Dashboard, Kalender) dengan checklist yang bisa dicentang langsung dan tombol Edit. Pagination default 10, filter bulan, dan sinkronisasi Google Calendar tidak berubah.

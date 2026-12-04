@@ -13,6 +13,7 @@ import {
   formatMonthYearIndo,
 } from '../../../utils/date';
 import TaskCard from './TaskCard';
+import TaskDetailModal from '../../tasks/TaskDetailModal';
 import JournalCard from '../../journals/components/JournalCard';
 import Pagination from '../../../components/Pagination';
 import { useStaggerReveal } from '../../../hooks/useStaggerReveal';
@@ -20,9 +21,11 @@ import { useStaggerReveal } from '../../../hooks/useStaggerReveal';
 export default function DashboardListSection({
   onRecordProgress,
   onEditJournal,
+  onEditTask,
   showToast,
   onRefreshDashboard,
 }) {
+  const [detailTask, setDetailTask] = useState(null);
   const todayMonth = getTodayWibMonthString();
   const [activeTab, setActiveTab] = useState('tugas');
   const [month, setMonth] = useState(todayMonth);
@@ -251,12 +254,13 @@ export default function DashboardListSection({
           <div ref={staggerRef} className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-sm">
             {isTaskTab
               ? items.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    onToggleDone={handleToggleTaskDone}
-                    onRecordProgress={onRecordProgress}
-                  />
+                   <TaskCard
+                     key={task.id}
+                     task={task}
+                     onToggleDone={handleToggleTaskDone}
+                     onRecordProgress={onRecordProgress}
+                     onOpenTask={setDetailTask}
+                   />
                 ))
               : items.map((journal) => (
                   <JournalCard
@@ -275,6 +279,20 @@ export default function DashboardListSection({
           />
         </>
       )}
+
+      <TaskDetailModal
+        isOpen={Boolean(detailTask)}
+        task={detailTask}
+        onClose={() => setDetailTask(null)}
+        onEdit={(task) => {
+          setDetailTask(null);
+          onEditTask?.(task);
+        }}
+        onChanged={() => {
+          loadList();
+          if (onRefreshDashboard) onRefreshDashboard();
+        }}
+      />
     </section>
   );
 }

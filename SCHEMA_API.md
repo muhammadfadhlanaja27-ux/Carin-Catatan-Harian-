@@ -42,6 +42,12 @@ Menyimpan daftar tugas PKL, tanggal deadline, prioritas, dan status pengerjaan.
 | `priority` | `ENUM('low','medium','high')` | Wajib | Tingkat prioritas tugas. Default: `medium` |
 | `status` | `ENUM('todo','in_progress','done')` | Wajib | Status tugas. Default: `todo` |
 | `google_event_id` | `VARCHAR(255)` | Opsional (`NULL`) | ID event Google Calendar yang terhubung dengan tugas ini |
+| `is_recurring` | `BOOLEAN` | Wajib | Apakah tugas berulang. Default: `false` |
+| `recurrence_type` | `ENUM('daily','weekly','monthly','yearly')` | Opsional (`NULL`) | Pola perulangan; wajib jika `is_recurring = true` |
+| `recurrence_days` | `JSON` | Opsional (`NULL`) | Hari perulangan mingguan (`0=Min`–`6=Sab`); dipakai saat `recurrence_type = 'weekly'` |
+| `recurrence_end_date` | `DATE` | Opsional (`NULL`) | Tanggal berakhir perulangan (WIB); kosong = tanpa batas |
+| `recurrence_parent_id` | `BIGINT UNSIGNED` (FK) | Opsional (`NULL`) | Relasi ke `tasks.id` untuk instance perulangan. `ON DELETE CASCADE` |
+| `is_recurring_instance` | `BOOLEAN` | Wajib | Menandai instance hasil generate perulangan. Default: `false` |
 | `completed_at` | `TIMESTAMP` | Opsional (`NULL`) | Waktu saat tugas diselesaikan (`status = 'done'`) |
 | `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
 | `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
@@ -653,3 +659,4 @@ Keterangan relasi:
 | `v1.4` | Penambahan parameter `month` (`YYYY-MM`, WIB) pada `GET /api/v1/tasks` untuk filter daftar tugas per bulan di Dashboard; tugas tanpa `deadline_date` tetap disertakan dan pagination tetap berlaku. |
 | `v1.5` | Penambahan autentikasi Google (login + otorisasi Google Calendar dalam satu alur OAuth 2.0), tabel `users.google_id`/`avatar_url`, `user_id` pada `tasks`/`journals`/`tags`/`google_tokens`, unique tag per user, endpoint `auth/google/redirect`, `auth/google/callback`, `auth/me`, `auth/logout`, proteksi `auth:sanctum`, serta isolasi data per user. Endpoint `google/auth` dan `google/callback` lama dihapus. |
 | `v1.6` | Penambahan tabel `subtasks` (nested checklist dengan `parent_id`, `is_completed`, `order_index`), endpoint `/api/v1/tasks/{task}/subtasks*` (list/create/update/toggle/reorder/delete), auto-complete tugas saat semua root subtask selesai, checklist pada deskripsi event Google Calendar, dan progress bar kartu tugas di frontend. |
+| `v1.7` | Penambahan kolom perulangan pada `tasks` (`is_recurring`, `recurrence_type`, `recurrence_days`, `recurrence_end_date`, `recurrence_parent_id`, `is_recurring_instance`) dengan parameter `is_recurring`/`recurrence_type`/`recurrence_days`/`recurrence_end_date` pada `POST`/`PUT /api/v1/tasks`; instance digenerate 30 hari ke depan (WIB) dan RRULE ditambahkan pada event Google Calendar. |

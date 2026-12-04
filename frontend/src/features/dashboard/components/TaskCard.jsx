@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatFullDateIndo } from '../../../utils/date';
 
-export default function TaskCard({ task, onToggleDone, onRecordProgress }) {
+export default function TaskCard({ task, onToggleDone, onRecordProgress, onOpenTask }) {
   const isDone = task.status === 'done';
 
   const getUrgencyBadge = () => {
@@ -29,11 +29,17 @@ export default function TaskCard({ task, onToggleDone, onRecordProgress }) {
   const isGoogleSynced = !!task.google_event_id;
 
   return (
-    <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex items-start justify-between gap-gutter-md transition-colors duration-state-change hover:border-light-outline">
+    <article
+      onClick={() => onOpenTask?.(task)}
+      className="cursor-pointer bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex items-start justify-between gap-gutter-md transition-colors duration-state-change hover:border-light-outline"
+    >
       <div className="flex items-start gap-3 min-w-0 flex-1">
         <button
           type="button"
-          onClick={() => onToggleDone(task)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleDone(task);
+          }}
           aria-label={`Tandai selesai: ${task.title}`}
           className={`mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors duration-state-change ${
             isDone
@@ -78,7 +84,10 @@ export default function TaskCard({ task, onToggleDone, onRecordProgress }) {
 
             <button
               type="button"
-              onClick={() => onRecordProgress(task)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onRecordProgress(task);
+              }}
               className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low transition-colors duration-state-change"
             >
               <span className="material-symbols-outlined text-body-md">edit_note</span>

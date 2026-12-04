@@ -170,6 +170,14 @@ class GoogleCalendarService
             ]));
         }
 
+        // Tambahkan RRULE untuk tugas berulang (hanya parent, bukan instance)
+        if ($task->is_recurring && !$task->is_recurring_instance) {
+            $rrule = app(RecurringTaskService::class)->buildRrule($task);
+            if ($rrule) {
+                $event->setRecurrence(['RRULE:' . $rrule]);
+            }
+        }
+
         return $event;
     }
 

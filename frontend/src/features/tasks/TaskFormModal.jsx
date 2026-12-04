@@ -14,6 +14,10 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
   const [deadlineTime, setDeadlineTime] = useState('');
   const [priority, setPriority] = useState('medium');
   const [status, setStatus] = useState('todo');
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [recurrencePattern, setRecurrencePattern] = useState('daily');
+  const [recurrenceDays, setRecurrenceDays] = useState([]);
+  const [recurrenceEndDate, setRecurrenceEndDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [subtasks, setSubtasks] = useState([]);
@@ -43,6 +47,22 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
       setDeadlineTime(task.deadline_time || '');
       setPriority(task.priority || 'medium');
       setStatus(task.status || 'todo');
+      setIsRecurring(Boolean(task.is_recurring));
+      const days = Array.isArray(task.recurrence_days) ? task.recurrence_days : [];
+      if (task.recurrence_type === 'weekly') {
+        if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) {
+          setRecurrencePattern('weekdays');
+        } else if (days.length === 2 && days.includes(0) && days.includes(6)) {
+          setRecurrencePattern('weekend');
+        } else {
+          setRecurrencePattern('weekly');
+          setRecurrenceDays(days);
+        }
+      } else {
+        setRecurrencePattern(task.recurrence_type || 'daily');
+        setRecurrenceDays([]);
+      }
+      setRecurrenceEndDate(task.recurrence_end_date || '');
     } else {
       setTitle('');
       setDescription('');
@@ -50,6 +70,10 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
       setDeadlineTime('');
       setPriority('medium');
       setStatus('todo');
+      setIsRecurring(false);
+      setRecurrencePattern('daily');
+      setRecurrenceDays([]);
+      setRecurrenceEndDate('');
     }
     setError(null);
   }, [task, isOpen]);
@@ -77,8 +101,31 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
       return;
     }
 
+    if (isRecurring && !deadlineDate) {
+      setError('Tugas berulang wajib memiliki tanggal deadline sebagai acuan perulangan.');
+      return;
+    }
+
+    if (isRecurring && recurrencePattern === 'weekly' && recurrenceDays.length === 0) {
+      setError('Pilih minimal satu hari untuk pola "Hari tertentu dalam seminggu".');
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
+
+    const recurrenceType =
+      recurrencePattern === 'weekdays' || recurrencePattern === 'weekend' || recurrencePattern === 'weekly'
+        ? 'weekly'
+        : recurrencePattern;
+    const patternDays =
+      recurrencePattern === 'weekdays'
+        ? [1, 2, 3, 4, 5]
+        : recurrencePattern === 'weekend'
+          ? [0, 6]
+          : recurrencePattern === 'weekly'
+            ? recurrenceDays
+            : null;
 
     try {
       const payload = {
@@ -88,6 +135,10 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
         deadline_time: deadlineTime || null,
         priority,
         status,
+        is_recurring: isRecurring,
+        recurrence_type: isRecurring ? recurrenceType : null,
+        recurrence_days: isRecurring && patternDays && patternDays.length > 0 ? patternDays : null,
+        recurrence_end_date: isRecurring && recurrenceEndDate ? recurrenceEndDate : null,
       };
 
       await onSave(payload, task?.id);
@@ -210,6 +261,96 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
               </select>
             </label>
           </div>
+
+          <fieldset className="border-t border-light-outline-variant/60 pt-gutter-sm mt-1">
+            <legend className="font-label text-label-md text-light-on-surface mb-2">
+              Tugas Berulang
+            </legend>
+
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isRecurring}
+                onChange={(e) => setIsRecurring(e.target.checked)}
+                className="w-5 h-5 rounded border-light-outline-variant text-light-primary focus:ring-2 focus:ring-light-primary"
+              />
+              <span className="font-body text-body-md text-light-on-surface">
+                Ulangi tugas ini secara berkala
+              </span>
+            </label>
+
+            {isRecurring && (
+              <div className="flex flex-col gap-gutter-sm mt-2">
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-light-on-surface">Pola Perulangan</span>
+                  <select
+                    value={recurrencePattern}
+                    onChange={(e) => setRecurrencePattern(e.target.value)}
+                    className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-0"
+                  >
+                    <option value="daily">Harian</option>
+                    <option value="weekdays">Hari kerja (Senin–Jumat)</option>
+                    <option value="weekend">Akhir pekan (Sabtu–Minggu)</option>
+                    <option value="weekly">Hari tertentu dalam seminggu</option>
+                    <option value="monthly">Akhir bulan</option>
+                  </select>
+                </label>
+
+                {recurrencePattern === 'weekly' && (
+                  <div className="flex flex-col gap-1">
+                    <span className="font-label text-label-sm text-light-on-surface">Pilih hari</span>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        [1, 'Sen'],
+                        [2, 'Sel'],
+                        [3, 'Rab'],
+                        [4, 'Kam'],
+                        [5, 'Jum'],
+                        [6, 'Sab'],
+                        [0, 'Min'],
+                      ].map(([value, label]) => (
+                        <label
+                          key={value}
+                          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full border cursor-pointer font-label text-label-sm transition-colors ${
+                            recurrenceDays.includes(value)
+                              ? 'bg-light-primary text-light-on-primary border-light-primary'
+                              : 'border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={recurrenceDays.includes(value)}
+                            onChange={(e) =>
+                              setRecurrenceDays((prev) =>
+                                e.target.checked
+                                  ? [...prev, value].sort((a, b) => a - b)
+                                  : prev.filter((d) => d !== value)
+                              )
+                            }
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-light-on-surface">
+                    Berakhir pada (Opsional, WIB)
+                  </span>
+                  <input
+                    type="date"
+                    value={recurrenceEndDate}
+                    onChange={(e) => setRecurrenceEndDate(e.target.value)}
+                    min={deadlineDate || todayWib}
+                    className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-0"
+                  />
+                </label>
+              </div>
+            )}
+          </fieldset>
 
           {isEdit && (
             <fieldset className="border-t border-light-outline-variant/60 pt-gutter-sm mt-1">
