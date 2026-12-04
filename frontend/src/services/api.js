@@ -424,3 +424,56 @@ export async function syncAllToGoogleCalendar() {
   const json = await res.json();
   return json.data;
 }
+
+export async function fetchPushPublicKey() {
+  const res = await apiFetch('/push/public-key');
+  if (!res.ok) throw await readError(res, 'Gagal memuat public key notifikasi');
+  const json = await res.json();
+  return json.data.publicKey;
+}
+
+export async function subscribePush(subscription) {
+  const res = await apiFetch('/push/subscribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(subscription),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal mengaktifkan notifikasi');
+  const json = await res.json();
+  return json.data;
+}
+
+export async function unsubscribePush(endpoint) {
+  const res = await apiFetch('/push/unsubscribe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ endpoint }),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal menonaktifkan notifikasi');
+  return true;
+}
+
+export async function testPush() {
+  const res = await apiFetch('/push/test', { method: 'POST' });
+  if (!res.ok) throw await readError(res, 'Gagal mengirim notifikasi uji');
+  const json = await res.json();
+  return json.data;
+}
+
+export async function fetchNotificationPreferences() {
+  const res = await apiFetch('/notification-preferences');
+  if (!res.ok) throw await readError(res, 'Gagal memuat preferensi notifikasi');
+  const json = await res.json();
+  return json.data;
+}
+
+export async function updateNotificationPreferences(preferences) {
+  const res = await apiFetch('/notification-preferences', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(preferences),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal memperbarui preferensi notifikasi');
+  const json = await res.json();
+  return json.data;
+}

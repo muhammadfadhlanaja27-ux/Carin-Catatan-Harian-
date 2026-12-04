@@ -40,6 +40,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
    - Klik **"Buat Jurnal Tanggal Ini"** meneruskan tanggal terpilih (`YYYY-MM-DD`) ke Form Pencatatan Harian (`02-jurnal-harian.md`), termasuk untuk tanggal lampau (*backfill* jurnal).
    - Aturan "tanggal lampau tidak dapat dipilih" hanya diterapkan pada input tanggal *deadline* tugas baru (`04-manajemen-tugas.md`); Kalender tetap membuka data riwayat tanggal lampau untuk dibaca maupun diedit.
    - Menyimpan atau menghapus jurnal maupun mengubah *deadline* tugas pada Manajemen Tugas (`04-manajemen-tugas.md`) wajib tercermin saat data kalender dimuat ulang.
+   - Event Google Calendar yang dibuat/diperbarui dari tugas memakai `reminders.overrides` popup **1440 menit (H-1)** dan **120 menit (2 jam)** sebelum tenggat (lihat `07-notifikasi-pengingat.md`).
 
 ---
 
@@ -57,6 +58,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - Tanggal yang memiliki jurnal dan tanggal dengan *deadline* tugas dapat dibedakan secara visual dengan jelas.
 - Mengklik tanggal menampilkan jurnal dan *deadline* pada tanggal tersebut serta tombol pintas buat jurnal dengan tanggal yang sudah terpilih.
 - Klik item jurnal pada panel tanggal membuka Pop-up Detail Jurnal dengan data lengkap dan foto yang dapat diperbesar/diunduh; item tugas tetap membuka form edit tugas.
+- Event Google Calendar dari tugas memiliki popup reminder H-1 dan2 jam sebelum tenggat.
 - Tampilan kalender dan panel detail tetap rapi dan mudah diakses di layar HP maupun laptop.
 
 ---
@@ -71,3 +73,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - **v1.6:** Tanggal lampau (WIB) kembali dapat diklik/dipilih di grid Kalender untuk melihat dan membuka/mengedit jurnal serta *deadline* tugas pada tanggal tersebut. Aturan pembatasan tanggal lampau dipisahkan: hanya berlaku untuk penjadwalan/*deadline* tugas baru, bukan untuk navigasi riwayat.
 - **v1.7:** Integrasi Google Calendar aktif otomatis setelah login Google (satu alur OAuth). Status koneksi dan aksi sinkronisasi dipusatkan di halaman Profil; data kalender dibatasi per `user_id` dan endpoint dilindungi `auth:sanctum`.
 - **v1.8:** Klik item jurnal pada panel tanggal kini membuka Pop-up Detail Jurnal (data lengkap, foto lightbox/unduh, tombol Edit). Payload `GET /api/v1/calendar` menyertakan `attachments` jurnal agar detail dari Kalender lengkap. Item tugas tetap membuka form edit; WIB dan pagination default `10` tidak berubah.
+- **v1.9:** Event Google Calendar yang disinkronkan dari tugas kini memiliki `reminders.overrides` popup 1440 menit (H-1) dan120 menit (2 jam) sebelum tenggat; event lama ikut diperbarui saat **Sinkronkan Semua Tugas**. Tampilan kalender dan aturan WIB tidak berubah.

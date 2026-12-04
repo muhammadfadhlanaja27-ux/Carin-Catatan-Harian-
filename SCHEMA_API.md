@@ -49,6 +49,8 @@ Menyimpan daftar tugas PKL, tanggal deadline, prioritas, dan status pengerjaan.
 | `recurrence_parent_id` | `BIGINT UNSIGNED` (FK) | Opsional (`NULL`) | Relasi ke `tasks.id` untuk instance perulangan. `ON DELETE CASCADE` |
 | `is_recurring_instance` | `BOOLEAN` | Wajib | Menandai instance hasil generate perulangan. Default: `false` |
 | `completed_at` | `TIMESTAMP` | Opsional (`NULL`) | Waktu saat tugas diselesaikan (`status = 'done'`) |
+| `reminder_h1_sent_at` | `TIMESTAMP` | Opsional (`NULL`) | Penanda pengingat Web Push H-1 sudah dikirim (WIB); di-reset saat deadline berubah |
+| `reminder_h2_sent_at` | `TIMESTAMP` | Opsional (`NULL`) | Penanda pengingat Web Push 2 jam sudah dikirim (WIB); di-reset saat deadline berubah |
 | `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
 | `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
 
@@ -104,6 +106,37 @@ Menyimpan kredensial OAuth 2.0 Google Calendar untuk sinkronisasi event tugas.
 | `expires_at` | `TIMESTAMP` | Wajib | Waktu kedaluwarsa access token |
 | `calendar_id` | `VARCHAR(255)` | Wajib | ID kalender Google (default: `primary`) |
 | `email` | `VARCHAR(255)` | Opsional (`NULL`) | Email akun Google yang terhubung |
+| `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
+| `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
+
+### 1.6. Tabel `push_subscriptions` (Langganan Web Push)
+
+Menyimpan endpoint PushSubscription browser milik setiap user untuk pengiriman Web Push Notification.
+
+| Kolom | Tipe Data | Wajib / Opsional | Keterangan |
+|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` (PK) | Wajib | Primary key auto-increment |
+| `user_id` | `BIGINT UNSIGNED` (FK) | Wajib | Relasi ke `users.id`. `ON DELETE CASCADE`. |
+| `endpoint` | `VARCHAR(512)` | Wajib | URL endpoint push dari browser. Unique. |
+| `p256dh` | `VARCHAR(255)` | Wajib | Kunci enkripsi publik (`keys.p256dh`) |
+| `auth` | `VARCHAR(255)` | Wajib | Secret autentikasi (`keys.auth`) |
+| `created_at` | `TIMESTAMP` | Wajib | Waktu subscription dibuat |
+| `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
+
+### 1.7. Tabel `notification_preferences` (Preferensi Notifikasi)
+
+Menyimpan preferensi pengingat per user (satu baris per `user_id`).
+
+| Kolom | Tipe Data | Wajib / Opsional | Keterangan |
+|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` (PK) | Wajib | Primary key auto-increment |
+| `user_id` | `BIGINT UNSIGNED` (FK) | Wajib | Relasi ke `users.id`, **unique**. `ON DELETE CASCADE`. |
+| `push_enabled` | `BOOLEAN` | Wajib | Sakelar server-side Web Push. Default `true`. |
+| `journal_reminder_enabled` | `BOOLEAN` | Wajib | Pengingat pengisian jurnal. Default `true`. |
+| `journal_reminder_time` | `TIME` | Wajib | Jam pengingat jurnal WIB. Default `17:00`. |
+| `deadline_h1_enabled` | `BOOLEAN` | Wajib | Pengingat deadline H-1. Default `true`. |
+| `deadline_h2_enabled` | `BOOLEAN` | Wajib | Pengingat deadline 2 jam. Default `true`. |
+| `last_journal_reminder_date` | `DATE` | Opsional (`NULL`) | Penanda anti-duplikat pengingat jurnal per hari (WIB) |
 | `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
 | `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
 
@@ -634,7 +667,7 @@ Data yang dikembalikan:
 
 **POST `/api/v1/google/sync-all`**
 
-Sinkronisasi manual seluruh tugas aktif yang belum memiliki `google_event_id` ke Google Calendar.
+Sinkronisasi manual seluruh tugas aktif yang belum memiliki `google_event_id` ke Google Calendar, sekaligus memperbarui event lama agar memiliki `reminders.overrides` popup 1440 &120 menit (backfill setelah deploy).
 
 Parameter query: Tidak ada.
 
@@ -644,6 +677,51 @@ Data yang dikembalikan:
 - `errors`: Array of objects dengan `task_id`, `task_title`, `error` untuk setiap tugas yang gagal.
 
 ---
+
+### 3.7. Notifikasi & Pengingat (`push`, `notification-preferences`)
+
+**GET `/api/v1/push/public-key`**
+
+Mengembalikan VAPID public key untuk `PushManager.subscribe()`.
+
+Data yang dikembalikan:
+- `publicKey`: VAPID public key (base64url).
+
+**POST `/api/v1/push/subscribe`**
+
+Menyimpan/memperbarui subscription Web Push milik user yang login.
+
+Body:
+
+| Field | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `endpoint` | `string` | Wajib | URL endpoint PushSubscription |
+| `keys.p256dh` | `string` | Wajib | Kunci enkripsi publik |
+| `keys.auth` | `string` | Wajib | Secret autentikasi |
+
+Ketentuan: upsert berdasarkan `endpoint` unique; hanya milik `user_id` yang login.
+
+**POST `/api/v1/push/unsubscribe`**
+
+Menghapus subscription berdasarkan `endpoint` (idempoten; menghapus yang tidak ada tetap dianggap sukses).
+
+**POST `/api/v1/push/test`**
+
+Mengirim notifikasi uji `{title:"Uji Notifikasi Carin", ...}` ke semua subscription user. `422` bila belum ada subscription.
+
+**GET `/api/v1/notification-preferences`**
+
+Mengambil preferensi notifikasi user (auto-create baris default bila belum ada):
+`push_enabled`, `journal_reminder_enabled`, `journal_reminder_time`, `deadline_h1_enabled`, `deadline_h2_enabled`, `last_journal_reminder_date`.
+
+**PUT `/api/v1/notification-preferences`**
+
+Memperbarui preferensi. Field boolean opsional + `journal_reminder_time` format `HH:MM` (WIB).
+
+**Aturan scheduler (WIB):**
+- `notifications:journal`: Senin–Jumat, jendela `[jam, jam+5 menit]`, skip bila jurnal hari ini sudah ada, marker `last_journal_reminder_date`.
+- `notifications:deadline`: tugas `status != 'done'`, jendela ±5 menit terhadap `deadlineAt-24jam` dan `deadlineAt-2jam` (`deadlineAt` = deadline_date+deadline_time, atau `23:59:59` bila tanpa jam), marker `reminder_h1_sent_at`/`reminder_h2_sent_at`.
+- Endpoint push basi (`404`/`410`) dihapus dari `push_subscriptions`.
 
 ---
 
@@ -658,6 +736,8 @@ users
   +--> tasks
   +--> journals
   +--> tags
+  +--> push_subscriptions
+  +--> notification_preferences (1 : 1)
   +--> google_tokens (1 : 1)
 
 tasks
@@ -711,3 +791,4 @@ Keterangan relasi:
 | `v1.10` | Penambahan endpoint `GET /api/v1/task-attachments/{id}/file?download=0|1` untuk pratinjau/unduh foto dari lampiran jurnal yang tertaut ke tugas, dengan isolasi `user_id` dan nama file bersih; `GET /api/v1/tasks/{id}` memuat `journals.attachments`. Tanpa tabel/migrasi baru; pagination default `10` dan WIB tidak berubah. |
 | `v1.11` | Penambahan endpoint `GET /api/v1/journal-attachments/{id}/file?download=0|1` untuk pratinjau/unduh foto jurnal dengan isolasi `user_id`, guard path traversal, dan nama file bersih; payload `GET /api/v1/calendar` memuat `journals.attachments` untuk Pop-up Detail Jurnal. Tanpa tabel/migrasi baru; pagination default `10` dan WIB tidak berubah. |
 | `v1.12` | Export `GET /api/v1/recaps/export` dirombak menjadi workbook `.xlsx` 3 worksheet (Ringkasan, Jurnal, Tugas) dengan PhpSpreadsheet: KPI rumus dinamis, grafik, data tugas/progres/perulangan/Google Calendar, styling hangat, freeze panes, auto-filter, conditional formatting, lebar kolom otomatis, dan page setup A4 Landscape. Hanya data `user_id` yang login; tanpa tabel/migrasi baru, pagination default `10` dan WIB tidak berubah. |
+| `v1.13` | Penambahan modul Notifikasi & Pengingat: tabel `push_subscriptions` & `notification_preferences`, kolom marker `tasks.reminder_h1_sent_at`/`reminder_h2_sent_at`, endpoint `/api/v1/push/*` dan `/api/v1/notification-preferences`, command scheduler WIB (`notifications:journal`, `notifications:deadline`), serta `reminders.overrides` popup 1440/120 menit pada event Google Calendar (termasuk backfill via `sync-all`). Isolasi `user_id`, pagination default `10`, dan zona waktu `Asia/Jakarta` tidak berubah. |

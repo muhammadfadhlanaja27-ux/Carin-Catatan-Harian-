@@ -10,7 +10,7 @@
   3. Kalender Interaktif (termasuk integrasi Google Calendar)
   4. Manajemen Tugas & Deadline (termasuk jam deadline opsional `HH:MM` WIB)
   5. CRUD Manajemen Tag
-  - **Modul pendukung:** Autentikasi Google (login + otorisasi Google Calendar dalam satu alur OAuth 2.0) dan halaman Profil (info akun, status koneksi Calendar, logout). Modul ini bukan fitur bisnis baru dan tidak boleh berkembang di luar kebutuhan autentikasi/profil.
+  - **Modul pendukung:** Autentikasi Google (login + otorisasi Google Calendar dalam satu alur OAuth 2.0), halaman Profil (info akun, status koneksi Calendar, logout), serta **Notifikasi & Pengingat** (Web Push PWA, pengingat jurnal harian, pengingat deadline tugas, dan Google Calendar reminder). Modul ini bukan fitur bisnis baru dan tidak boleh berkembang di luar kebutuhan autentikasi/profil/notifikasi-pengingat.
   - **Dilarang menambahkan fitur di luar 5 modul inti + modul pendukung**, termasuk fitur generator draf laporan PKL otomatis.
 - **Perangkat Target:** Responsif untuk layar **HP (mobile-first)** dan **laptop/desktop**, serta dapat di-*install* sebagai PWA.
 
@@ -21,6 +21,7 @@
 - **Animasi UI:** `motion` (`motion/react`) untuk transisi *stateful* (modal, *popover*, *toast*, *accordion*, *lightbox*), `gsap` (`gsap.context`) untuk *stagger/entrance* daftar yang di-*code-split*, dan komponen **Lens** lokal berbasis Motion untuk efek kaca pembesar pada pratinjau gambar bukti dokumentasi (desktop saja).
 - **Backend & Database:** Laravel REST API dengan database **`db_carin`** (database relasional) dan *storage* untuk file bukti dokumentasi.
 - **Autentikasi:** **Google OAuth 2.0** sebagai satu-satunya pintu masuk, memakai **Laravel Sanctum (SPA session)**. Satu alur OAuth meminta scope profil + `calendar.events`, sehingga login sekaligus mengaktifkan Google Calendar tanpa tombol hubungkan terpisah. Seluruh endpoint `/api/v1` dilindungi middleware `auth:sanctum` kecuali endpoint publik `auth/google/redirect` dan `auth/google/callback`.
+- **Notifikasi & Pengingat:** Web Push Notification PWA memakai **VAPID** + `minishlink/web-push` (backend) dan Service Worker `injectManifest` (frontend). Pengingat dijalankan oleh command Laravel yang dijadwalkan **setiap menit** (`schedule:run` cron) dengan perhitungan `Asia/Jakarta`; event Google Calendar memakai `reminders.overrides` popup 1440 &120 menit.
 - **Export Spreadsheet:** Mendukung *export* rekap mingguan dan bulanan ke format Excel (`.xlsx` / `.csv`).
 - **Zona Waktu Acuan:** Seluruh perhitungan *"Hari Ini"*, indikator kalender, batas *deadline* tugas, dan rekap periode wajib menggunakan zona waktu **`Asia/Jakarta` (WIB)**.
 
@@ -122,6 +123,12 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - Host `FRONTEND_URL` otomatis ditambahkan ke `SANCTUM_STATEFUL_DOMAINS`. Untuk akses IP LAN, set `FRONTEND_URL` ke origin LAN, jalankan backend dengan `--host=0.0.0.0`, dan daftarkan redirect URI LAN di Google Console.
 - Logout (`POST /api/v1/auth/logout`) mengakhiri session; token Google Calendar tetap tersimpan. Pemutusan token dilakukan melalui `POST /api/v1/google/disconnect`.
 
+### Notifikasi & Scheduler
+- VAPID dikonfigurasi via `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` di `backend/.env` (dibaca `config/services.php` bagian `push`).
+- Command `notifications:journal` dan `notifications:deadline` dijadwalkan `everyMinute()` di `routes/console.php`; cron wajib menjalankan `php artisan schedule:run` setiap menit.
+- Pengiriman push memakai `minishlink/web-push`; endpoint basi (`404`/`410`) dihapus dari `push_subscriptions`.
+- Web Push hanya berjalan pada secure context (HTTPS atau `localhost`); akses IP LAN non-HTTPS menampilkan pesan error yang jelas tanpa crash.
+
 ---
 
 ## 7. Log Perubahan Dokumen
@@ -133,5 +140,6 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - **2026-12-04:** Foto Terkait pada pop-up Detail Tugas (thumbnail, lightbox Lens, tombol unduh) dari lampiran jurnal yang tertaut ke tugas, plus endpoint terautentikasi `GET /api/v1/task-attachments/{id}/file?download=0|1` dengan nama file bersih. Tanpa tabel baru; isolasi `user_id`, pagination default `10`, dan WIB tidak berubah.
 - **2026-12-04:** Pop-up Detail Jurnal dari Dashboard, Riwayat Jurnal, dan panel tanggal Kalender (data lengkap, tag, tugas tertaut, kendala/solusi, galeri foto dengan lightbox/Lens dan unduhan), plus endpoint terautentikasi `GET /api/v1/journal-attachments/{id}/file?download=0|1`. Payload `GET /api/v1/calendar` menyertakan `journals.attachments`. Tanpa tabel baru; isolasi `user_id`, pagination default `10`, WIB, dan alur edit/hapus tidak berubah.
 - **2026-12-04:** Export Excel dirombak menjadi workbook 3 worksheet (Ringkasan, Jurnal, Tugas) memakai PhpSpreadsheet: metadata periode/WIB, KPI rumus dinamis, grafik, data jurnal dengan jumlah foto, data tugas dengan progres/perulangan/Google Calendar, palet hangat DESIGN, freeze panes, auto-filter, conditional formatting, dan page setup A4 Landscape. Hanya data `user_id` yang login; tanpa tabel baru, pagination default `10` dan WIB tidak berubah.
+- **2026-12-04:** Penambahan modul pendukung Notifikasi & Pengingat: Web Push PWA (VAPID, `push_subscriptions`, `notification_preferences`), scheduler WIB tiap menit untuk pengingat jurnal Senin–Jumat 17:00 dan deadline H-1/2 jam, serta Google Calendar `reminders.overrides` popup 1440/120 menit. Scope Freeze diperbarui; isolasi `user_id`, pagination default `10`, dan WIB tidak berubah.
 
 ---
