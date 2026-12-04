@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { fetchJournals, deleteJournal, fetchTags } from '../../services/api';
 import JournalFilterBar from './components/JournalFilterBar';
 import JournalCard from './components/JournalCard';
+import JournalDetailModal from './JournalDetailModal';
 import TaskListView from '../tasks/TaskListView';
 import TagManagerModal from '../tags/TagManagerModal';
 import Pagination from '../../components/Pagination';
@@ -20,6 +21,7 @@ export default function JournalHistoryPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isTagModalOpen, setTagModalOpen] = useState(false);
+  const [detailJournal, setDetailJournal] = useState(null);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -226,6 +228,7 @@ export default function JournalHistoryPage({
                     journal={journal}
                     onEdit={onEditJournal}
                     onDelete={handleDeleteJournal}
+                    onOpenDetail={setDetailJournal}
                   />
                 ))}
               </div>
@@ -253,6 +256,12 @@ export default function JournalHistoryPage({
         isOpen={isTagModalOpen} 
         onClose={() => setTagModalOpen(false)} 
         onTagsChanged={loadData}
+      />
+      <JournalDetailModal
+        isOpen={Boolean(detailJournal)}
+        journal={detailJournal}
+        onClose={() => setDetailJournal(null)}
+        onEdit={onEditJournal}
       />
     </div>
   );

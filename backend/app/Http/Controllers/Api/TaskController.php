@@ -232,7 +232,9 @@ class TaskController extends Controller
 
     public function show(Request $request, int $id): JsonResponse
     {
-        $task = $request->user()->tasks()->with('journals')->findOrFail($id);
+        $task = $request->user()->tasks()
+            ->with('journals.attachments:id,journal_id,file_path,caption')
+            ->findOrFail($id);
 
         return response()->json([
             'success' => true,

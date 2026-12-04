@@ -9,6 +9,7 @@ import {
 import CalendarHeader from './components/CalendarHeader';
 import CalendarGrid from './components/CalendarGrid';
 import CalendarDetailPanel from './components/CalendarDetailPanel';
+import JournalDetailModal from '../journals/JournalDetailModal';
 
 export default function CalendarPage({ onNavigateToCreate, onEditJournal, onEditTask }) {
   const todayWib = getTodayWibDateString();
@@ -18,6 +19,7 @@ export default function CalendarPage({ onNavigateToCreate, onEditJournal, onEdit
   const [calendarData, setCalendarData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [detailJournal, setDetailJournal] = useState(null);
 
   const loadCalendar = async (month) => {
     setLoading(true);
@@ -130,11 +132,18 @@ export default function CalendarPage({ onNavigateToCreate, onEditJournal, onEdit
             selectedDate={selectedDate}
             dayData={selectedDayData}
             onCreateJournal={(date) => onNavigateToCreate(null, date)}
-            onEditJournal={onEditJournal}
+            onOpenJournalDetail={setDetailJournal}
             onEditTask={onEditTask}
           />
         </section>
       </div>
+
+      <JournalDetailModal
+        isOpen={Boolean(detailJournal)}
+        journal={detailJournal}
+        onClose={() => setDetailJournal(null)}
+        onEdit={onEditJournal}
+      />
     </div>
   );
 }
