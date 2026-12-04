@@ -227,6 +227,29 @@ export async function deleteSubtask(taskId, subtaskId) {
   return (await res.json()).data;
 }
 
+export async function fetchTaskActivities(taskId, limit = '5') {
+  const res = await apiFetch(`/tasks/${taskId}/activities?limit=${limit}`);
+  if (!res.ok) throw new Error('Gagal memuat aktivitas tugas');
+  const json = await res.json();
+  return { activities: json.data, total: json.meta?.total ?? json.data.length };
+}
+
+export async function createTaskActivity(taskId, description) {
+  const res = await apiFetch(`/tasks/${taskId}/activities`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ description }),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal menambah catatan progres');
+  return (await res.json()).data;
+}
+
+export async function deleteTaskActivity(taskId, activityId) {
+  const res = await apiFetch(`/tasks/${taskId}/activities/${activityId}`, { method: 'DELETE' });
+  if (!res.ok) throw await readError(res, 'Gagal menghapus catatan progres');
+  return (await res.json()).data;
+}
+
 export async function fetchJournals({ search = '', tag = '', from = '', to = '', page = 1, per_page = 10 } = {}) {
   const params = new URLSearchParams();
   if (search) params.append('search', search);

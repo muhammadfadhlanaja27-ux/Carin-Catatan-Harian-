@@ -81,6 +81,11 @@ class Task extends Model
         return $this->hasMany(Task::class, 'recurrence_parent_id')->orderBy('deadline_date', 'asc');
     }
 
+    public function activities(): HasMany
+    {
+        return $this->hasMany(TaskActivity::class)->orderBy('created_at', 'desc')->orderBy('id', 'desc');
+    }
+
     public function getRecurrenceLabelAttribute(): ?string
     {
         if (!$this->is_recurring) {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\GoogleCalendarService;
 use App\Services\RecurringTaskService;
+use App\Services\TaskActivityService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,11 +14,13 @@ class TaskController extends Controller
 {
     protected $googleCalendarService;
     protected $recurringTaskService;
+    protected $activityService;
 
-    public function __construct(GoogleCalendarService $googleCalendarService, RecurringTaskService $recurringTaskService)
+    public function __construct(GoogleCalendarService $googleCalendarService, RecurringTaskService $recurringTaskService, TaskActivityService $activityService)
     {
         $this->googleCalendarService = $googleCalendarService;
         $this->recurringTaskService = $recurringTaskService;
+        $this->activityService = $activityService;
     }
 
     public function index(Request $request): JsonResponse
@@ -129,8 +132,14 @@ class TaskController extends Controller
             'recurrence_days' => 'nullable|array',
             'recurrence_days.*' => 'integer|min:0|max:6',
             'recurrence_end_date' => 'nullable|date',
+            'subtasks' => 'nullable|array',
+            'subtasks.*.title' => 'required|string|max:200',
+            'subtasks.*.is_completed' => 'nullable|boolean',
+            'subtasks.*.deadline_date' => 'nullable|date',
+            'subtasks.*.deadline_time' => 'nullable|date_format:H:i',
         ], [
             'deadline_time.date_format' => 'Format jam deadline harus HH:MM (format 24 jam).',
+            'subtasks.*.deadline_time.date_format' => 'Format jam selesai checklist harus HH:MM (format 24 jam).',
         ]);
 
         // Validasi: deadline_time hanya boleh diisi jika deadline_date terisi
@@ -173,7 +182,25 @@ class TaskController extends Controller
             $validated['completed_at'] = Carbon::now('Asia/Jakarta');
         }
 
+        $subtasksInput = $validated['subtasks'] ?? [];
+        unset($validated['subtasks']);
+
         $task = $request->user()->tasks()->create($validated);
+
+        foreach ($subtasksInput as $index => $sub) {
+            $task->subtasks()->create([
+                'user_id' => $request->user()->id,
+                'title' => trim($sub['title']),
+                'is_completed' => !empty($sub['is_completed']),
+                'deadline_date' => !empty($sub['deadline_date'])
+                    ? Carbon::parse($sub['deadline_date'], 'Asia/Jakarta')->toDateString()
+                    : null,
+                'deadline_time' => !empty($sub['deadline_date']) && !empty($sub['deadline_time']) ? $sub['deadline_time'] : null,
+                'order_index' => $index,
+            ]);
+        }
+
+        $this->activityService->log($task, 'created', 'Tugas dibuat');
 
         // Generate instances untuk tugas berulang (30 hari ke depan)
         if ($task->is_recurring) {
@@ -188,6 +215,7 @@ class TaskController extends Controller
                 $eventId = $this->googleCalendarService->createEvent($request->user(), $task->fresh());
                 if ($eventId) {
                     $task->update(['google_event_id' => $eventId]);
+                    $this->activityService->log($task, 'google_synced', 'Tersinkron ke Google Calendar');
                 }
             } catch (\Exception $e) {
                 // Log error tapi jangan gagal kan pembuatan tugas
@@ -216,6 +244,9 @@ class TaskController extends Controller
     public function update(Request $request, int $id): JsonResponse
     {
         $task = $request->user()->tasks()->findOrFail($id);
+
+        $oldStatus = $task->status;
+        $oldDeadline = $task->deadline_date?->toDateString() . '|' . $task->deadline_time;
 
         $validated = $request->validate([
             'title' => 'sometimes|required|string|max:200',
@@ -285,6 +316,28 @@ class TaskController extends Controller
 
         $task->update($validated);
 
+        if (array_key_exists('status', $validated) && $validated['status'] !== $oldStatus) {
+            $statusLabels = ['todo' => 'Belum Dimulai', 'in_progress' => 'Sedang Dikerjakan', 'done' => 'Selesai'];
+            $this->activityService->log(
+                $task,
+                'status_changed',
+                'Status diubah ke ' . ($statusLabels[$validated['status']] ?? $validated['status']),
+                ['from' => $oldStatus, 'to' => $validated['status']]
+            );
+        }
+
+        $newDeadline = $task->deadline_date?->toDateString() . '|' . $task->deadline_time;
+        if ((array_key_exists('deadline_date', $validated) || array_key_exists('deadline_time', $validated)) && $newDeadline !== $oldDeadline) {
+            $this->activityService->log(
+                $task,
+                'deadline_changed',
+                'Tenggat waktu diubah menjadi ' . ($task->deadline_date
+                    ? Carbon::parse($task->deadline_date, 'Asia/Jakarta')->format('d M Y') . ($task->deadline_time ? ', ' . $task->deadline_time . ' WIB' : '')
+                    : 'tanpa tenggat'),
+                ['from' => $oldDeadline, 'to' => $newDeadline]
+            );
+        }
+
         // Jika pengaturan perulangan berubah, hapus instance lama dan generate ulang
         if (array_key_exists('is_recurring', $validated) || array_key_exists('recurrence_type', $validated) || array_key_exists('recurrence_days', $validated) || array_key_exists('recurrence_end_date', $validated)) {
             if ($task->is_recurring && !$task->is_recurring_instance) {
@@ -300,10 +353,12 @@ class TaskController extends Controller
             try {
                 if ($task->google_event_id) {
                     $this->googleCalendarService->updateEvent($request->user(), $task->fresh());
+                    $this->activityService->log($task, 'google_synced', 'Event Google Calendar diperbarui');
                 } else {
                     $eventId = $this->googleCalendarService->createEvent($request->user(), $task->fresh());
                     if ($eventId) {
                         $task->update(['google_event_id' => $eventId]);
+                        $this->activityService->log($task, 'google_synced', 'Tersinkron ke Google Calendar');
                     }
                 }
             } catch (\Exception $e) {

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\JournalAttachmentController;
 use App\Http\Controllers\Api\JournalController;
 use App\Http\Controllers\Api\RecapExportController;
 use App\Http\Controllers\Api\SubtaskController;
+use App\Http\Controllers\Api\TaskActivityController;
 use App\Http\Controllers\Api\TagController;
 use App\Http\Controllers\Api\TaskController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,12 @@ Route::prefix('v1')->group(function () {
             Route::post('/{subtask}/toggle', [SubtaskController::class, 'toggle']);
             Route::delete('/{subtask}', [SubtaskController::class, 'destroy']);
             Route::post('/reorder', [SubtaskController::class, 'reorder']);
+        });
+
+        Route::prefix('tasks/{task}/activities')->group(function () {
+            Route::get('/', [TaskActivityController::class, 'index']);
+            Route::post('/', [TaskActivityController::class, 'store']);
+            Route::delete('/{activity}', [TaskActivityController::class, 'destroy']);
         });
 
         Route::get('/journals', [JournalController::class, 'index']);

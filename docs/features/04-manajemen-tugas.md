@@ -20,7 +20,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
    - **Prioritas (`priority` — wajib, default `medium`):** Pilihan `low`, `medium`, atau `high`.
      - **Status (`status` — wajib, default `todo`):** Pilihan `todo`, `in_progress`, atau `done`.
     - **Tugas Berulang (opsional):** Pengaktif `is_recurring`, pola perulangan (`daily` harian, `weekly` hari tertentu termasuk Senin–Jumat atau akhir pekan, `monthly` akhir bulan), dan tanggal berakhir perulangan opsional (`recurrence_end_date`, WIB). Tugas berulang wajib memiliki `deadline_date` sebagai acuan.
-    - **Checklist / Subtask (opsional, hanya saat edit):** Daftar checklist nested (bisa punya sub-item) dengan tambah/hapus/centang dan urutan. Saat semua root subtask selesai, status tugas otomatis menjadi `done`.
+     - **Checklist / Subtask (opsional, saat Tambah & Edit Tugas):** Daftar checklist dengan tambah/hapus/centang. Pada mode **Tambah Tugas Baru**, item disimpan sementara di state form lalu dikirim sebagai array `subtasks` pada `POST /api/v1/tasks` sehingga langsung tersimpan bersama tugas. Setiap item checklist memiliki **Tanggal Selesai (`deadline_date`)** dan **Jam Selesai (`deadline_time` `HH:MM` WIB)** opsional (jam hanya jika tanggal terisi). Saat semua root subtask selesai, status tugas otomatis menjadi `done`.
  2. **Filter & Pengelompokan Daftar Tugas:**
    - Filter berdasarkan status (`Semua`, `Todo`, `In Progress`, `Done`) dan urgensi *deadline* (`Semua`, `Mendesak`, `Segera`, `Terjadwal`).
     - Setiap kartu/baris tugas menampilkan: judul, deskripsi singkat, tanggal *deadline* & sisa hari (termasuk jam jika tersedia), *badge* urgensi/prioritas, *badge* status, jumlah jurnal terkait (`journals_count`), progress checklist (`subtasks_completed/subtasks_total` + persentase) bila ada subtask, indikator sinkronisasi Google Calendar, aksi ubah status cepat / edit / hapus, dan tombol **"Catat Jurnal"** untuk membuat entri jurnal yang langsung tertaut ke tugas tersebut (`task_id`).
@@ -28,6 +28,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
     - Klik kartu/item tugas (di Jurnal & Tugas, Dashboard, maupun panel detail tanggal Kalender) membuka pop-up **Detail Tugas**, bukan langsung form edit.
     - Pop-up menampilkan judul, deskripsi, deadline (tanggal & jam WIB), prioritas, status, label perulangan (`recurrence_label`), progres checklist, serta daftar subtask yang bisa langsung dicentang/di-uncheck dan memperbarui progres tugas.
     - Tombol **"Edit"** di dalam pop-up membuka form Edit Tugas dengan data terisi otomatis.
+    - **Activity Timeline** di bagian bawah pop-up: daftar vertikal aktivitas tugas (5 terbaru + opsi "Lihat semua", dikelompokkan per tanggal, waktu tampil `HH.MM WIB`). Log otomatis (`system`: dibuat, status berubah, progres checklist, deadline diubah, sinkron Google Calendar) dibedakan halus dari catatan progres manual (`manual_note`) yang dapat ditambahkan lewat input singkat dan dihapus bila salah ketik (hanya milik sendiri). Mengikuti `docs/design/DESIGN.md`, mobile-first dan desktop. Endpoint daftar tugas tidak memuat timeline sehingga pagination default `10` tidak terpengaruh.
 
 ---
 
@@ -48,7 +49,10 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
     - Subtask dapat nested via `parent_id`; penghapusan subtask menghapus turunannya (`ON DELETE CASCADE`).
     - Progres dihitung dari seluruh subtask: `subtasks_completed / subtasks_total`.
     - Jika semua root subtask selesai dan tugas belum `done`, status tugas otomatis menjadi `done` dengan `completed_at` WIB.
-    - Tugas tanpa subtask tetap berfungsi normal (tanpa progress bar).
+     - Tugas tanpa subtask tetap berfungsi normal (tanpa progress bar).
+     - Setiap subtask dapat memiliki target `deadline_date` (WIB) dan `deadline_time` (`HH:MM` WIB, hanya jika tanggal terisi); info target ditampilkan di daftar checklist dan pop-up Detail Tugas serta dicantumkan pada deskripsi event Google Calendar.
+     - Setiap subtask dapat memiliki target `deadline_date` (WIB) dan `deadline_time` (`HH:MM` WIB, hanya jika tanggal terisi); info target ditampilkan di daftar checklist dan pop-up Detail Tugas serta dicantumkan pada deskripsi event Google Calendar.
+     - Setiap subtask dapat memiliki target `deadline_date` (WIB) dan `deadline_time` (`HH:MM` WIB, hanya jika tanggal terisi); info target ditampilkan di daftar checklist dan pop-up Detail Tugas serta dicantumkan pada deskripsi event Google Calendar.
  5. **Integrasi Google Calendar (Opsional):**
     - Tugas dengan `deadline_date` (dan opsional `deadline_time`) disinkronkan ke Google Calendar sebagai event.
     - Jika tugas memiliki subtask, deskripsi event memuat daftar checklist (`☐`/`☑`) tanpa memecah menjadi banyak event.
@@ -68,11 +72,15 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - `PUT /api/v1/tasks/{id}`
 - `DELETE /api/v1/tasks/{id}`
 - `GET /api/v1/tasks/{task}/subtasks`
-- `POST /api/v1/tasks/{task}/subtasks` (`title`, `parent_id` opsional, `order_index` opsional)
+ - `POST /api/v1/tasks` dengan `subtasks[]` (`title` wajib, `is_completed`/`deadline_date`/`deadline_time` opsional) untuk membuat checklist bersamaan dengan tugas baru
+ - `POST /api/v1/tasks/{task}/subtasks` (`title`, `parent_id` opsional, `order_index` opsional, `deadline_date` opsional, `deadline_time` opsional)
 - `PUT /api/v1/tasks/{task}/subtasks/{subtask}`
 - `POST /api/v1/tasks/{task}/subtasks/{subtask}/toggle`
 - `POST /api/v1/tasks/{task}/subtasks/reorder`
-- `DELETE /api/v1/tasks/{task}/subtasks/{subtask}`
+ - `DELETE /api/v1/tasks/{task}/subtasks/{subtask}`
+ - `GET /api/v1/tasks/{task}/activities?limit=5|all`
+ - `POST /api/v1/tasks/{task}/activities` (`description` wajib, maks 255)
+ - `DELETE /api/v1/tasks/{task}/activities/{activity}` (hanya `manual_note` milik sendiri)
 
 **Catatan Filter Bulan:** Parameter `month` (`YYYY-MM`, acuan `Asia/Jakarta`) memfilter tugas yang memiliki `deadline_date` di dalam bulan tersebut. Tugas dengan `deadline_date = NULL` tetap disertakan agar tugas terjadwal tidak hilang dari daftar.
 
@@ -102,3 +110,6 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - **v1.9:** Tugas dibatasi per `user_id`; sinkronisasi Google Calendar memakai token user yang login. Google Calendar otomatis terhubung setelah login, tanpa tombol hubungkan terpisah. Pagination default `10` dan WIB tidak berubah.
  - **v2.0:** Penambahan Subtask/Checklist nested pada tugas: tabel `subtasks`, endpoint `/tasks/{task}/subtasks*`, auto-complete tugas saat semua root subtask selesai, checklist di deskripsi event Google Calendar, UI checklist pada modal edit tugas dan progress bar pada kartu tugas (mobile-first & desktop).
  - **v2.1:** Form tugas berulang (aktif, pola harian/hari kerja/akhir pekan/hari tertentu/akhir bulan, tanggal berakhir WIB) pada modal Tambah & Edit Tugas; pop-up Detail Tugas saat kartu tugas diklik (Jurnal & Tugas, Dashboard, Kalender) dengan checklist yang bisa dicentang langsung dan tombol Edit. Pagination default 10, filter bulan, dan sinkronisasi Google Calendar tidak berubah.
+ - **v2.2:** Activity Timeline pada pop-up Detail Tugas — tabel `task_activities`, log otomatis (`system`) saat tugas dibuat/status berubah/progres subtask berubah/deadline diubah/sinkron Google Calendar, catatan progres manual (`manual_note`) yang bisa ditambah dan dihapus, tampil 5 terbaru + "Lihat semua" dengan waktu `HH.MM WIB`. Pagination default 10 dan zona waktu `Asia/Jakarta` tidak berubah.
+ - **v2.3:** Checklist tersedia juga pada mode Tambah Tugas Baru (state lokal, dikirim sebagai `subtasks[]` saat `POST /tasks`) serta kolom `deadline_date`/`deadline_time` (WIB) pada setiap subtask dengan input Tanggal & Jam Selesai opsional; target selesai tampil di Detail Tugas dan ikut di deskripsi event Google Calendar.
+ - **v2.3:** Checklist tersedia juga pada mode Tambah Tugas Baru (state lokal, dikirim sebagai `subtasks[]` saat `POST /tasks`) serta kolom `deadline_date`/`deadline_time` (WIB) pada setiap subtask dengan input Tanggal & Jam Selesai opsional; target selesai tampil di Detail Tugas dan ikut di deskripsi event Google Calendar.
