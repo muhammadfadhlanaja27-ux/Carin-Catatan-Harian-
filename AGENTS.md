@@ -127,5 +127,6 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 ## 7. Log Perubahan Dokumen
 - **2026-12-03:** Penambahan autentikasi Google (login + otorisasi Calendar satu alur), isolasi data per `user_id`, navigasi Profil, halaman Profil, dan pembaruan aturan endpoint/redirect. Pagination default `10` dan zona waktu `Asia/Jakarta` tidak berubah.
 - **2026-12-03:** Penambahan Subtask/Checklist nested pada Manajemen Tugas (`subtasks`, endpoint `/api/v1/tasks/{task}/subtasks*`, auto-complete saat semua root subtask selesai, checklist di deskripsi event Google Calendar, progress bar kartu tugas). Masih dalam ruang lingkup fitur Manajemen Tugas; pagination default `10` dan WIB tidak berubah.
+- **2026-12-04:** Form tugas berulang (Recurring Tasks) pada modal Tambah/Edit Tugas dan pop-up Detail Tugas saat kartu tugas diklik (Jurnal & Tugas, Dashboard, Kalender) dengan checklist yang bisa dicentang langsung serta tombol Edit. Pagination default `10`, filter bulan, zona waktu `Asia/Jakarta`, dan sinkronisasi Google Calendar tidak berubah.
 
 ---

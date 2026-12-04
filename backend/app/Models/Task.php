@@ -23,17 +23,29 @@ class Task extends Model
         'status',
         'google_event_id',
         'completed_at',
+        'is_recurring',
+        'recurrence_type',
+        'recurrence_days',
+        'recurrence_end_date',
+        'recurrence_parent_id',
+        'is_recurring_instance',
     ];
 
     protected $attributes = [
         'priority' => 'medium',
         'status' => 'todo',
+        'is_recurring' => false,
+        'is_recurring_instance' => false,
     ];
 
     protected $casts = [
         'deadline_date' => 'date:Y-m-d',
         'deadline_time' => 'string',
         'completed_at' => 'datetime',
+        'is_recurring' => 'boolean',
+        'recurrence_days' => 'array',
+        'recurrence_end_date' => 'date:Y-m-d',
+        'is_recurring_instance' => 'boolean',
     ];
 
     protected $appends = [
@@ -41,6 +53,7 @@ class Task extends Model
         'diff_days',
         'urgency_label',
         'deadline_datetime',
+        'recurrence_label',
     ];
 
     public function user(): BelongsTo
@@ -56,6 +69,44 @@ class Task extends Model
     public function subtasks(): HasMany
     {
         return $this->hasMany(Subtask::class)->orderBy('order_index');
+    }
+
+    public function recurrenceParent(): BelongsTo
+    {
+        return $this->belongsTo(Task::class, 'recurrence_parent_id');
+    }
+
+    public function recurrenceInstances(): HasMany
+    {
+        return $this->hasMany(Task::class, 'recurrence_parent_id')->orderBy('deadline_date', 'asc');
+    }
+
+    public function getRecurrenceLabelAttribute(): ?string
+    {
+        if (!$this->is_recurring) {
+            return null;
+        }
+
+        $labels = [
+            'daily' => 'Harian',
+            'weekly' => 'Mingguan',
+            'monthly' => 'Bulanan',
+            'yearly' => 'Tahunan',
+        ];
+
+        $label = $labels[$this->recurrence_type] ?? 'Berulang';
+
+        if ($this->recurrence_type === 'weekly' && !empty($this->recurrence_days)) {
+            $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+            $days = array_map(fn($d) => $dayNames[$d] ?? '', $this->recurrence_days);
+            $label .= ' (' . implode(', ', $days) . ')';
+        }
+
+        if ($this->recurrence_end_date) {
+            $label .= ' · s/d ' . Carbon::parse($this->recurrence_end_date, 'Asia/Jakarta')->format('d M Y');
+        }
+
+        return $label;
     }
 
     public function getDiffDaysAttribute(): ?int

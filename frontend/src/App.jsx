@@ -6,6 +6,7 @@ import CalendarPage from './features/calendar/CalendarPage';
 import LoginPage from './features/auth/LoginPage';
 import ProfilePage from './features/profile/ProfilePage';
 import TaskFormModal from './features/tasks/TaskFormModal';
+import TaskDetailModal from './features/tasks/TaskDetailModal';
 import JournalFormModal from './features/journals/JournalFormModal';
 import { createTask, fetchAuthMe, logout, updateTask } from './services/api';
 
@@ -33,6 +34,7 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState(null);
   const [isGlobalTaskModalOpen, setIsGlobalTaskModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [detailTask, setDetailTask] = useState(null);
   const [isJournalModalOpen, setIsJournalModalOpen] = useState(false);
   const [editingJournal, setEditingJournal] = useState(null);
   const [initialJournalActivityDate, setInitialJournalActivityDate] = useState(null);
@@ -145,7 +147,12 @@ export default function App() {
     setIsJournalModalOpen(true);
   };
 
+  const handleOpenTaskDetail = (task) => {
+    setDetailTask(task);
+  };
+
   const handleEditTask = (task) => {
+    setDetailTask(null);
     setEditingTask(task);
     setIsGlobalTaskModalOpen(true);
   };
@@ -199,6 +206,7 @@ export default function App() {
             key={refreshKey}
             onNavigateToCreate={(taskId) => handleOpenCreateJournal(taskId)}
             onEditJournal={handleEditJournal}
+            onEditTask={handleOpenTaskDetail}
             showToast={showToast}
           />
         )}
@@ -218,7 +226,7 @@ export default function App() {
             key={refreshKey}
             onNavigateToCreate={(taskId, date) => handleOpenCreateJournal(taskId, date)}
             onEditJournal={handleEditJournal}
-            onEditTask={handleEditTask}
+            onEditTask={handleOpenTaskDetail}
           />
         )}
 
@@ -241,6 +249,14 @@ export default function App() {
           setEditingTask(null);
         }}
         onSave={editingTask ? handleSaveGlobalTaskEdit : handleSaveGlobalTask}
+      />
+
+      <TaskDetailModal
+        isOpen={Boolean(detailTask)}
+        task={detailTask}
+        onClose={() => setDetailTask(null)}
+        onEdit={handleEditTask}
+        onChanged={() => setRefreshKey((k) => k + 1)}
       />
 
       <JournalFormModal

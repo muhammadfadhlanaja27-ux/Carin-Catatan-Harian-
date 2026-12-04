@@ -4,7 +4,7 @@ import { formatFullDateIndo } from '../../utils/date';
 export default function TaskCardFull({
   task,
   onToggleStatus,
-  onEdit,
+  onOpenDetail,
   onDelete,
   onRecordProgress,
 }) {
@@ -64,7 +64,8 @@ export default function TaskCardFull({
 
   return (
     <article
-      className={`rounded-xl border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change hover:border-light-outline ${
+      onClick={() => onOpenDetail?.(task)}
+      className={`cursor-pointer rounded-xl border border-light-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change hover:border-light-outline ${
         isDone
           ? 'bg-light-surface-container-low opacity-85'
           : 'bg-light-surface-container-lowest'
@@ -97,18 +98,24 @@ export default function TaskCardFull({
             )}
           </div>
 
-          <div className="flex items-center gap-1">
+           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => onEdit(task)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenDetail?.(task);
+              }}
               className="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors"
-              title="Edit tugas"
+              title="Lihat detail tugas"
             >
-              <span className="material-symbols-outlined text-title-md">edit</span>
+              <span className="material-symbols-outlined text-title-md">visibility</span>
             </button>
             <button
               type="button"
-              onClick={() => onDelete(task)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(task);
+              }}
               className="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:text-urgent hover:bg-light-surface-container-low transition-colors"
               title="Hapus tugas"
             >
@@ -121,7 +128,10 @@ export default function TaskCardFull({
         <div className="flex items-start gap-3 pt-1">
           <button
             type="button"
-            onClick={() => onToggleStatus(task)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleStatus(task);
+            }}
             aria-label={`Ubah status ${task.title}`}
             className={`mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
               isDone
@@ -190,7 +200,10 @@ export default function TaskCardFull({
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => onRecordProgress(task)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onRecordProgress(task);
+              }}
               className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low transition-colors"
             >
               <span className="material-symbols-outlined text-body-md">edit_note</span>

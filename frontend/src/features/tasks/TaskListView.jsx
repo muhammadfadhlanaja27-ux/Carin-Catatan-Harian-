@@ -9,6 +9,7 @@ import {
 import TaskFilterBar from './TaskFilterBar';
 import TaskCardFull from './TaskCardFull';
 import TaskFormModal from './TaskFormModal';
+import TaskDetailModal from './TaskDetailModal';
 import Pagination from '../../components/Pagination';
 import { useStaggerReveal } from '../../hooks/useStaggerReveal';
 
@@ -33,6 +34,7 @@ export default function TaskListView({ onRecordProgress, showToast }) {
   // Modal
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
+  const [detailTask, setDetailTask] = useState(null);
 
   const loadTasks = async () => {
     setLoading(true);
@@ -99,7 +101,12 @@ export default function TaskListView({ onRecordProgress, showToast }) {
     }
   };
 
+  const handleOpenDetail = (task) => {
+    setDetailTask(task);
+  };
+
   const handleOpenEdit = (task) => {
+    setDetailTask(null);
     setEditingTask(task);
     setModalOpen(true);
   };
@@ -180,7 +187,7 @@ export default function TaskListView({ onRecordProgress, showToast }) {
                 key={task.id}
                 task={task}
                 onToggleStatus={handleToggleStatus}
-                onEdit={handleOpenEdit}
+                onOpenDetail={handleOpenDetail}
                 onDelete={handleDeleteTask}
                 onRecordProgress={onRecordProgress}
               />
@@ -200,6 +207,14 @@ export default function TaskListView({ onRecordProgress, showToast }) {
         task={editingTask}
         onClose={() => setModalOpen(false)}
         onSave={handleSaveTask}
+      />
+
+      <TaskDetailModal
+        isOpen={Boolean(detailTask)}
+        task={detailTask}
+        onClose={() => setDetailTask(null)}
+        onEdit={handleOpenEdit}
+        onChanged={loadTasks}
       />
     </div>
   );

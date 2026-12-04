@@ -6,7 +6,7 @@ import WeeklyCard from './components/WeeklyCard';
 import MonthlyCard from './components/MonthlyCard';
 import DashboardListSection from './components/DashboardListSection';
 
-export default function DashboardPage({ onNavigateToCreate, onEditJournal, showToast }) {
+export default function DashboardPage({ onNavigateToCreate, onEditJournal, onEditTask, showToast }) {
   const [period, setPeriod] = useState('daily');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -94,6 +94,7 @@ export default function DashboardPage({ onNavigateToCreate, onEditJournal, showT
       <DashboardListSection
         onRecordProgress={handleRecordProgress}
         onEditJournal={onEditJournal}
+        onEditTask={onEditTask}
         showToast={showToast}
         onRefreshDashboard={() => loadDashboard(period, true)}
       />

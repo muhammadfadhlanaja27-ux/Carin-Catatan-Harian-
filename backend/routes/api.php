@@ -25,6 +25,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/calendar', [CalendarController::class, 'index']);
 
         Route::apiResource('tasks', TaskController::class);
+        Route::get('/tasks/{task}/instances', [TaskController::class, 'instances']);
+        Route::post('/tasks/{task}/generate-instances', [TaskController::class, 'generateInstances']);
 
         Route::prefix('tasks/{task}/subtasks')->group(function () {
             Route::get('/', [SubtaskController::class, 'index']);
