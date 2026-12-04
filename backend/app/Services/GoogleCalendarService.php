@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Log;
 
 class GoogleCalendarService
 {
+    public function __construct(private TaskActivityService $activityService) {}
+
     protected function makeClient(): Client
     {
         $client = new Client();
@@ -186,7 +188,15 @@ class GoogleCalendarService
         $lines = [];
         foreach ($subtasks as $sub) {
             $prefix = str_repeat('  ', $indent) . ($sub->is_completed ? '☑ ' : '☐ ');
-            $lines[] = $prefix . $sub->title;
+            $line = $prefix . $sub->title;
+            if ($sub->deadline_date) {
+                $line .= ' (target: ' . Carbon::parse($sub->deadline_date, 'Asia/Jakarta')->format('d M Y');
+                if ($sub->deadline_time) {
+                    $line .= ' ' . $sub->deadline_time . ' WIB';
+                }
+                $line .= ')';
+            }
+            $lines[] = $line;
             if ($sub->children->count() > 0) {
                 $lines[] = $this->buildChecklistString($sub->children, $indent + 1);
             }
@@ -263,6 +273,7 @@ class GoogleCalendarService
                 $eventId = $this->createEvent($user, $task);
                 if ($eventId) {
                     $task->update(['google_event_id' => $eventId]);
+                    $this->activityService->log($task, 'google_synced', 'Tersinkron ke Google Calendar');
                     $success++;
                 }
             } catch (\Exception $e) {

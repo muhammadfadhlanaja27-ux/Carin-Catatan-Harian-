@@ -63,6 +63,35 @@ export function formatDayHeaderIndo(dateStr) {
   }).format(date);
 }
 
+export function formatTimeWib(isoString) {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  const hhmm = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+  return `${hhmm.replace(':', '.')} WIB`;
+}
+
+export function formatActivityDateGroup(isoString) {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  const dateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(date);
+  const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+  const dayMs = 86400000;
+  const diff = Math.round((Date.parse(todayStr) - Date.parse(dateStr)) / dayMs);
+  if (diff === 0) return 'Hari ini';
+  if (diff === 1) return 'Kemarin';
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(date);
+}
+
 export function formatMonthYearIndo(monthStr) {
   if (!monthStr) return '';
   const [year, month] = monthStr.split('-');

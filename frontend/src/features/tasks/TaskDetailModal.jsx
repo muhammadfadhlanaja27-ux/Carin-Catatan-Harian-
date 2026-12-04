@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import ModalShell from '../../components/motion/ModalShell';
 import SubtaskList from './components/SubtaskList';
+import TaskActivityTimeline from './components/TaskActivityTimeline';
 import { fetchSubtasks } from '../../services/api';
 import { formatFullDateIndo } from '../../utils/date';
 
@@ -174,6 +175,8 @@ export default function TaskDetailModal({ task, isOpen, onClose, onEdit, onChang
             <SubtaskList taskId={task.id} subtasks={subtasks} isEditMode={false} onChange={handleSubtaskChange} />
           )}
         </fieldset>
+
+        <TaskActivityTimeline taskId={task.id} onChanged={onChanged} />
       </div>
 
       <div className="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/60">

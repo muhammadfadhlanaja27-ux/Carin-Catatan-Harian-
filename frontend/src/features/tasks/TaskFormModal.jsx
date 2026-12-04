@@ -21,6 +21,7 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [subtasks, setSubtasks] = useState([]);
+  const [newSubtasks, setNewSubtasks] = useState([]);
   const [loadingSubtasks, setLoadingSubtasks] = useState(false);
 
   const loadSubtasks = async () => {
@@ -75,6 +76,7 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
       setRecurrenceDays([]);
       setRecurrenceEndDate('');
     }
+    setNewSubtasks([]);
     setError(null);
   }, [task, isOpen]);
 
@@ -140,6 +142,17 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
         recurrence_days: isRecurring && patternDays && patternDays.length > 0 ? patternDays : null,
         recurrence_end_date: isRecurring && recurrenceEndDate ? recurrenceEndDate : null,
       };
+
+      if (!isEdit) {
+        payload.subtasks = newSubtasks
+          .filter((s) => s.title.trim())
+          .map((s) => ({
+            title: s.title.trim(),
+            is_completed: Boolean(s.is_completed),
+            deadline_date: s.deadline_date || null,
+            deadline_time: s.deadline_date && s.deadline_time ? s.deadline_time : null,
+          }));
+      }
 
       await onSave(payload, task?.id);
       onClose();
@@ -352,12 +365,12 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
             )}
           </fieldset>
 
-          {isEdit && (
-            <fieldset className="border-t border-light-outline-variant/60 pt-gutter-sm mt-1">
-              <legend className="font-label text-label-md text-light-on-surface mb-2">
-                Checklist
-              </legend>
-              {loadingSubtasks ? (
+          <fieldset className="border-t border-light-outline-variant/60 pt-gutter-sm mt-1">
+            <legend className="font-label text-label-md text-light-on-surface mb-2">
+              Checklist
+            </legend>
+            {isEdit ? (
+              loadingSubtasks ? (
                 <p className="font-body text-body-sm text-light-on-surface-variant">Memuat checklist...</p>
               ) : (
                 <SubtaskList
@@ -366,9 +379,16 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
                   isEditMode
                   onChange={loadSubtasks}
                 />
-              )}
-            </fieldset>
-          )}
+              )
+            ) : (
+              <SubtaskList
+                taskId={null}
+                subtasks={newSubtasks}
+                isEditMode
+                onChange={setNewSubtasks}
+              />
+            )}
+          </fieldset>
 
           <div className="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/60 mt-1">
             <button

@@ -66,10 +66,30 @@ Menyimpan subtask/checklist milik satu tugas. Mendukung struktur nested via `par
 | `is_completed` | `BOOLEAN` | Wajib | Status selesai. Default: `false` |
 | `order_index` | `INT UNSIGNED` | Wajib | Urutan tampil dalam level yang sama. Default: `0` |
 | `completed_at` | `TIMESTAMP` | Opsional (`NULL`) | Waktu subtask diselesaikan (WIB) |
+| `deadline_date` | `DATE` | Opsional (`NULL`) | Target tanggal selesai subtask (WIB) |
+| `deadline_time` | `TIME` | Opsional (`NULL`) | Target jam selesai subtask (`HH:MM` WIB); hanya boleh diisi jika `deadline_date` terisi |
 | `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
 | `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
 
 Indeks: `(task_id, parent_id, order_index)` dan `(task_id, user_id)`.
+
+### 1.1b. Tabel `task_activities` (Activity Timeline Tugas)
+
+Menyimpan log aktivitas otomatis (`system`) dan catatan progres manual (`manual_note`) pada satu tugas. Seluruh timestamp dicatat dalam zona waktu `Asia/Jakarta` (WIB).
+
+| Kolom | Tipe Data | Wajib / Opsional | Keterangan |
+|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` (PK) | Wajib | Primary key auto-increment |
+| `task_id` | `BIGINT UNSIGNED` (FK) | Wajib | Relasi ke `tasks.id`. `ON DELETE CASCADE`. |
+| `user_id` | `BIGINT UNSIGNED` (FK) | Wajib | Relasi ke `users.id`. `ON DELETE CASCADE`. |
+| `type` | `ENUM('system','manual_note')` | Wajib | `system` = log otomatis sistem; `manual_note` = catatan progres manual pengguna |
+| `action` | `VARCHAR(60)` | Wajib | Kode aksi: `created`, `status_changed`, `subtask_completed`, `subtask_uncompleted`, `deadline_changed`, `google_synced`, `note` |
+| `description` | `VARCHAR(255)` | Wajib | Teks Bahasa Indonesia siap tampil di timeline |
+| `metadata` | `JSON` | Opsional (`NULL`) | Detail tambahan (status lama→baru, judul subtask, deadline lama→baru) |
+| `created_at` | `TIMESTAMP` | Wajib | Waktu aktivitas dicatat (WIB) |
+| `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
+
+Indeks: `(task_id, created_at)`.
 
 ### 1.5. Tabel `google_tokens` (Token Integrasi Google Calendar)
 
@@ -534,6 +554,7 @@ Content-Type: `application/json`
 | `deadline_date` | `date` | Tidak | Tanggal deadline |
 | `priority` | `string` | Tidak | `low`, `medium`, atau `high` |
 | `status` | `string` | Tidak | `todo`, `in_progress`, atau `done` |
+| `subtasks` | `array` | Tidak | Checklist awal saat membuat tugas baru: `subtasks.*.title` (wajib), `subtasks.*.is_completed`, `subtasks.*.deadline_date` (`YYYY-MM-DD`), `subtasks.*.deadline_time` (`HH:MM`, hanya jika `deadline_date` terisi) |
 
 **PUT `/api/v1/tasks/{id}`**
 
@@ -555,7 +576,9 @@ Ketentuan:
 - Nilai `task_id` pada jurnal terkait diubah menjadi `NULL` melalui relasi `ON DELETE SET NULL`.
 - Seluruh subtask ikut terhapus melalui `ON DELETE CASCADE`.
 
-**Subtask/Checklist:** `GET /api/v1/tasks/{task}/subtasks`, `POST /api/v1/tasks/{task}/subtasks` (`title`, `parent_id` opsional, `order_index` opsional), `PUT /api/v1/tasks/{task}/subtasks/{subtask}`, `POST /api/v1/tasks/{task}/subtasks/{subtask}/toggle`, `POST /api/v1/tasks/{task}/subtasks/reorder`, `DELETE /api/v1/tasks/{task}/subtasks/{subtask}`. Seluruh endpoint hanya mengakses data milik `user_id` yang login. Saat semua root subtask selesai, status tugas otomatis menjadi `done`.
+**Subtask/Checklist:** `GET /api/v1/tasks/{task}/subtasks`, `POST /api/v1/tasks/{task}/subtasks` (`title`, `parent_id` opsional, `order_index` opsional, `deadline_date` opsional, `deadline_time` opsional `HH:MM` — hanya boleh diisi jika `deadline_date` terisi; dinormalisasi ke `YYYY-MM-DD`/`HH:MM` WIB), `PUT /api/v1/tasks/{task}/subtasks/{subtask}`, `POST /api/v1/tasks/{task}/subtasks/{subtask}/toggle`, `POST /api/v1/tasks/{task}/subtasks/reorder`, `DELETE /api/v1/tasks/{task}/subtasks/{subtask}`. Seluruh endpoint hanya mengakses data milik `user_id` yang login. Saat semua root subtask selesai, status tugas otomatis menjadi `done`. Target tanggal/jam selesai subtask ikut dicantumkan pada deskripsi event Google Calendar.
+
+**Activity Timeline:** `GET /api/v1/tasks/{task}/activities` (query `limit`, default `5`, nilai `all` untuk seluruh aktivitas; respons memuat `meta.total`), `POST /api/v1/tasks/{task}/activities` (`description` wajib, maks 255 karakter; otomatis `type=manual_note` dengan waktu WIB), `DELETE /api/v1/tasks/{task}/activities/{activity}` (hanya untuk `type=manual_note` milik user yang login; selain itu `404`). Log otomatis (`type=system`) dicatat saat tugas dibuat, status berubah, progres subtask berubah, deadline diubah, atau tersinkron ke Google Calendar. Endpoint daftar tugas tidak memuat aktivitas sehingga pagination default `10` tidak terpengaruh.
 
 ---
 
@@ -660,3 +683,5 @@ Keterangan relasi:
 | `v1.5` | Penambahan autentikasi Google (login + otorisasi Google Calendar dalam satu alur OAuth 2.0), tabel `users.google_id`/`avatar_url`, `user_id` pada `tasks`/`journals`/`tags`/`google_tokens`, unique tag per user, endpoint `auth/google/redirect`, `auth/google/callback`, `auth/me`, `auth/logout`, proteksi `auth:sanctum`, serta isolasi data per user. Endpoint `google/auth` dan `google/callback` lama dihapus. |
 | `v1.6` | Penambahan tabel `subtasks` (nested checklist dengan `parent_id`, `is_completed`, `order_index`), endpoint `/api/v1/tasks/{task}/subtasks*` (list/create/update/toggle/reorder/delete), auto-complete tugas saat semua root subtask selesai, checklist pada deskripsi event Google Calendar, dan progress bar kartu tugas di frontend. |
 | `v1.7` | Penambahan kolom perulangan pada `tasks` (`is_recurring`, `recurrence_type`, `recurrence_days`, `recurrence_end_date`, `recurrence_parent_id`, `is_recurring_instance`) dengan parameter `is_recurring`/`recurrence_type`/`recurrence_days`/`recurrence_end_date` pada `POST`/`PUT /api/v1/tasks`; instance digenerate 30 hari ke depan (WIB) dan RRULE ditambahkan pada event Google Calendar. |
+| `v1.8` | Penambahan tabel `task_activities` (Activity Timeline: `type` system/manual_note, `action`, `description`, `metadata`, WIB) beserta endpoint `/api/v1/tasks/{task}/activities*` (list dengan `limit` default 5 atau `all`, tambah catatan manual, hapus catatan manual milik sendiri). Log otomatis tercatat saat tugas dibuat, status/subtask/deadline berubah, dan tersinkron ke Google Calendar. Pagination daftar tugas default `10` tidak berubah. |
+| `v1.9` | Penambahan kolom `deadline_date` dan `deadline_time` (opsional, WIB) pada tabel `subtasks` untuk target tanggal & jam selesai tiap checklist; parameter `subtasks[]` pada `POST /api/v1/tasks` agar checklist langsung tersimpan saat tugas baru dibuat; target selesai subtask ikut dicantumkan di deskripsi event Google Calendar. |

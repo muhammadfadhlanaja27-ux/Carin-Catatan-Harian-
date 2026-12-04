@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Subtask;
 use App\Models\Task;
+use App\Services\TaskActivityService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class SubtaskController extends Controller
 {
+    public function __construct(private TaskActivityService $activityService) {}
+
     private function authorizeTask(Request $request, Task $task): void
     {
         abort_if($task->user_id !== $request->user()->id, 404);
@@ -42,7 +46,23 @@ class SubtaskController extends Controller
             'title' => 'required|string|max:200',
             'parent_id' => 'nullable|exists:subtasks,id',
             'order_index' => 'nullable|integer|min:0',
+            'deadline_date' => 'nullable|date',
+            'deadline_time' => 'nullable|date_format:H:i',
         ]);
+
+        if (!empty($validated['deadline_time']) && empty($validated['deadline_date'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tanggal selesai harus diisi sebelum menentukan jam selesai.',
+            ], 422);
+        }
+
+        if (!empty($validated['deadline_date'])) {
+            $validated['deadline_date'] = Carbon::parse($validated['deadline_date'], 'Asia/Jakarta')->toDateString();
+        }
+        if (empty($validated['deadline_date'])) {
+            $validated['deadline_time'] = null;
+        }
 
         if ($validated['parent_id'] ?? null) {
             $parent = Subtask::where('id', $validated['parent_id'])
@@ -70,7 +90,24 @@ class SubtaskController extends Controller
             'title' => 'sometimes|required|string|max:200',
             'is_completed' => 'sometimes|boolean',
             'order_index' => 'sometimes|integer|min:0',
+            'deadline_date' => 'nullable|date',
+            'deadline_time' => 'nullable|date_format:H:i',
         ]);
+
+        $effectiveDeadlineDate = $validated['deadline_date'] ?? $subtask->deadline_date?->toDateString();
+        if (array_key_exists('deadline_time', $validated) && !empty($validated['deadline_time']) && empty($effectiveDeadlineDate)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tanggal selesai harus diisi sebelum menentukan jam selesai.',
+            ], 422);
+        }
+
+        if (array_key_exists('deadline_date', $validated) && $validated['deadline_date']) {
+            $validated['deadline_date'] = Carbon::parse($validated['deadline_date'], 'Asia/Jakarta')->toDateString();
+        }
+        if (array_key_exists('deadline_date', $validated) && empty($validated['deadline_date'])) {
+            $validated['deadline_time'] = null;
+        }
 
         $subtask->update($validated);
 
@@ -81,6 +118,8 @@ class SubtaskController extends Controller
                 $subtask->completed_at = null;
             }
             $subtask->save();
+
+            $this->logSubtaskProgress($task, $subtask);
 
             // Auto-complete parent if all children done
             if ($subtask->is_completed && $subtask->parent) {
@@ -105,6 +144,8 @@ class SubtaskController extends Controller
         $subtask->is_completed = !$subtask->is_completed;
         $subtask->completed_at = $subtask->is_completed ? now('Asia/Jakarta') : null;
         $subtask->save();
+
+        $this->logSubtaskProgress($task, $subtask);
 
         // Auto-complete parent if all children done
         if ($subtask->is_completed && $subtask->parent) {
@@ -183,7 +224,18 @@ class SubtaskController extends Controller
                 $task->status = 'done';
                 $task->completed_at = now('Asia/Jakarta');
                 $task->save();
+                $this->activityService->log($task, 'status_changed', 'Status diubah ke Selesai (semua checklist selesai)', ['from' => 'in_progress', 'to' => 'done']);
             }
         }
+    }
+
+    private function logSubtaskProgress(Task $task, Subtask $subtask): void
+    {
+        $this->activityService->log(
+            $task,
+            $subtask->is_completed ? 'subtask_completed' : 'subtask_uncompleted',
+            ($subtask->is_completed ? 'Checklist selesai: ' : 'Checklist dibuka kembali: ') . $subtask->title,
+            ['subtask_id' => $subtask->id, 'subtask_title' => $subtask->title]
+        );
     }
 }

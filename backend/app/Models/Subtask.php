@@ -20,12 +20,16 @@ class Subtask extends Model
         'is_completed',
         'order_index',
         'completed_at',
+        'deadline_date',
+        'deadline_time',
     ];
 
     protected $casts = [
         'is_completed' => 'boolean',
         'order_index' => 'integer',
         'completed_at' => 'datetime',
+        'deadline_date' => 'date:Y-m-d',
+        'deadline_time' => 'string',
     ];
 
     public function task(): BelongsTo
