@@ -52,4 +52,14 @@ class User extends Authenticatable
     {
         return $this->hasOne(GoogleToken::class);
     }
+
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
+    public function notificationPreference(): HasOne
+    {
+        return $this->hasOne(NotificationPreference::class);
+    }
 }

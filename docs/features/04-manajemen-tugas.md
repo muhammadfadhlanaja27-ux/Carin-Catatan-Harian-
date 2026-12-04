@@ -60,8 +60,14 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
    - Tugas dengan `deadline_time`: event berdurasi dengan `timeZone: 'Asia/Jakarta'`.
    - Tugas tanpa `deadline_time` (hanya `deadline_date`): event all-day (`start.date` / `end.date`).
    - Saat status berubah ke `done`, event Google Calendar ditandai `[SELESAI]` pada judul.
+   - Event Google Calendar memakai `reminders.useDefault = false` dengan overrides popup **1440 menit (H-1)** dan **120 menit (2 jam)** sebelum tenggat; `sync-all` memperbarui event lama agar ikut memiliki overrides (lihat `07-notifikasi-pengingat.md`).
    - Sinkronisasi otomatis saat CRUD tugas; toleransi kegagalan (operasi DB tetap berhasil, sinkron async dengan *graceful error handling*).
    - Tombol sinkronisasi manual tersedia untuk tugas yang gagal tersinkron.
+ 6. **Pengingat Web Push Deadline (WIB):**
+    - Tugas dengan `status != 'done'` dan `deadline_date` terisi mendapat pengingat Web Push pada **H-1** (24 jam sebelum tenggat) dan **2 jam** sebelum tenggat.
+    - `deadlineAt` = `deadline_date + deadline_time`; jika tanpa `deadline_time`, dianggap **23:59 WIB** (H-1 = hari sebelumnya 23:59,2 jam = 21:59).
+    - Pengiriman berjalan lewat scheduler Laravel setiap menit dengan perhitungan `Asia/Jakarta`, jendela toleransi ±5 menit, dan penanda `tasks.reminder_h1_sent_at` / `tasks.reminder_h2_sent_at` agar tidak terkirim berulang.
+    - Marker di-reset saat `deadline_date`/`deadline_time` berubah. Preferensi H-1 &2 jam serta izin Web Push diatur dari halaman Profil.
 
 ---
 
@@ -96,6 +102,8 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - Filter status dan urgensi *deadline* bekerja sesuai aturan zona waktu `Asia/Jakarta`.
 - Tombol **"Catat Jurnal"** pada tugas membuka form jurnal dengan tugas tersebut otomatis terpilih.
 - Penghapusan tugas tidak menghapus riwayat jurnal yang pernah menautkannya.
+- Tugas aktif menerima pengingat Web Push H-1 dan2 jam sebelum tenggat, sekali per jenis, tanpa duplikat.
+- Event Google Calendar tugas memiliki popup reminder1440 &120 menit, termasuk event lama setelah sinkronisasi ulang.
 
 ---
 
@@ -115,3 +123,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
  - **v2.2:** Activity Timeline pada pop-up Detail Tugas — tabel `task_activities`, log otomatis (`system`) saat tugas dibuat/status berubah/progres subtask berubah/deadline diubah/sinkron Google Calendar, catatan progres manual (`manual_note`) yang bisa ditambah dan dihapus, tampil 5 terbaru + "Lihat semua" dengan waktu `HH.MM WIB`. Pagination default 10 dan zona waktu `Asia/Jakarta` tidak berubah.
   - **v2.3:** Checklist tersedia juga pada mode Tambah Tugas Baru (state lokal, dikirim sebagai `subtasks[]` saat `POST /tasks`) serta kolom `deadline_date`/`deadline_time` (WIB) pada setiap subtask dengan input Tanggal & Jam Selesai opsional; target selesai tampil di Detail Tugas dan ikut di deskripsi event Google Calendar.
   - **v2.4:** Foto Terkait pada pop-up Detail Tugas — thumbnail dari lampiran jurnal yang tertaut (`journals.task_id`), lightbox dengan Lens (desktop pointer halus), tombol unduh di thumbnail dan lightbox, serta endpoint terautentikasi `GET /api/v1/task-attachments/{id}/file?download=0|1` dengan nama file bersih. Isolasi `user_id`, pagination default `10`, dan zona waktu `Asia/Jakarta` tidak berubah.
+  - **v2.5:** Pengingat deadline tugas: Web Push H-1 &2 jam via scheduler WIB dengan marker `reminder_h1_sent_at`/`reminder_h2_sent_at` (reset saat deadline berubah; tanpa jam dianggap23:59 WIB), serta Google Calendar `reminders.overrides` popup1440/120 menit dengan backfill saat `sync-all`. Isolasi `user_id`, pagination default `10`, dan WIB tidak berubah.

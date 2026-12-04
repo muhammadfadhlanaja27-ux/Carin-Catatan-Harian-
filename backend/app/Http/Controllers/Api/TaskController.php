@@ -13,7 +13,9 @@ use Illuminate\Http\Request;
 class TaskController extends Controller
 {
     protected $googleCalendarService;
+
     protected $recurringTaskService;
+
     protected $activityService;
 
     public function __construct(GoogleCalendarService $googleCalendarService, RecurringTaskService $recurringTaskService, TaskActivityService $activityService)
@@ -69,22 +71,22 @@ class TaskController extends Controller
 
             $query->where(function ($q) use ($monthStart, $monthEnd) {
                 $q->whereNull('deadline_date')
-                  ->orWhereBetween('deadline_date', [$monthStart, $monthEnd]);
+                    ->orWhereBetween('deadline_date', [$monthStart, $monthEnd]);
             });
         }
 
-        if (!empty($search)) {
-            $keyword = '%' . $search . '%';
+        if (! empty($search)) {
+            $keyword = '%'.$search.'%';
             $query->where(function ($q) use ($keyword) {
                 $q->where('title', 'like', $keyword)
-                  ->orWhere('description', 'like', $keyword);
+                    ->orWhere('description', 'like', $keyword);
             });
         }
 
         $allTasks = $query->orderByUrgency($todayWib)->get();
 
         if ($urgency) {
-            $allTasks = $allTasks->filter(fn($task) => $task->urgency === $urgency)->values();
+            $allTasks = $allTasks->filter(fn ($task) => $task->urgency === $urgency)->values();
         }
 
         if ($request->boolean('all')) {
@@ -143,7 +145,7 @@ class TaskController extends Controller
         ]);
 
         // Validasi: deadline_time hanya boleh diisi jika deadline_date terisi
-        if (!empty($validated['deadline_time']) && empty($validated['deadline_date'])) {
+        if (! empty($validated['deadline_time']) && empty($validated['deadline_date'])) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tanggal deadline harus diisi terlebih dahulu sebelum menentukan jam deadline.',
@@ -151,7 +153,7 @@ class TaskController extends Controller
         }
 
         // Validasi recurring: wajib deadline_date dan recurrence_type jika is_recurring true
-        if (!empty($validated['is_recurring']) && $validated['is_recurring']) {
+        if (! empty($validated['is_recurring']) && $validated['is_recurring']) {
             if (empty($validated['deadline_date'])) {
                 return response()->json([
                     'success' => false,
@@ -170,7 +172,7 @@ class TaskController extends Controller
                     'message' => 'Pilih minimal satu hari untuk perulangan mingguan.',
                 ], 422);
             }
-            if (!empty($validated['recurrence_end_date']) && $validated['recurrence_end_date'] < $validated['deadline_date']) {
+            if (! empty($validated['recurrence_end_date']) && $validated['recurrence_end_date'] < $validated['deadline_date']) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Tanggal akhir perulangan tidak boleh sebelum tanggal deadline.',
@@ -191,11 +193,11 @@ class TaskController extends Controller
             $task->subtasks()->create([
                 'user_id' => $request->user()->id,
                 'title' => trim($sub['title']),
-                'is_completed' => !empty($sub['is_completed']),
-                'deadline_date' => !empty($sub['deadline_date'])
+                'is_completed' => ! empty($sub['is_completed']),
+                'deadline_date' => ! empty($sub['deadline_date'])
                     ? Carbon::parse($sub['deadline_date'], 'Asia/Jakarta')->toDateString()
                     : null,
-                'deadline_time' => !empty($sub['deadline_date']) && !empty($sub['deadline_time']) ? $sub['deadline_time'] : null,
+                'deadline_time' => ! empty($sub['deadline_date']) && ! empty($sub['deadline_time']) ? $sub['deadline_time'] : null,
                 'order_index' => $index,
             ]);
         }
@@ -219,7 +221,7 @@ class TaskController extends Controller
                 }
             } catch (\Exception $e) {
                 // Log error tapi jangan gagal kan pembuatan tugas
-                \Log::warning('Gagal sinkronisasi tugas ke Google Calendar: ' . $e->getMessage());
+                \Log::warning('Gagal sinkronisasi tugas ke Google Calendar: '.$e->getMessage());
             }
         }
 
@@ -248,7 +250,7 @@ class TaskController extends Controller
         $task = $request->user()->tasks()->findOrFail($id);
 
         $oldStatus = $task->status;
-        $oldDeadline = $task->deadline_date?->toDateString() . '|' . $task->deadline_time;
+        $oldDeadline = $task->deadline_date?->toDateString().'|'.$task->deadline_time;
 
         $validated = $request->validate([
             'title' => 'sometimes|required|string|max:200',
@@ -267,7 +269,7 @@ class TaskController extends Controller
         ]);
 
         // Validasi: deadline_time hanya boleh diisi jika deadline_date terisi
-        if (!empty($validated['deadline_time']) && empty($validated['deadline_date']) && !$task->deadline_date) {
+        if (! empty($validated['deadline_time']) && empty($validated['deadline_date']) && ! $task->deadline_date) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tanggal deadline harus diisi terlebih dahulu sebelum menentukan jam deadline.',
@@ -275,7 +277,7 @@ class TaskController extends Controller
         }
 
         // Validasi recurring saat update
-        $willBeRecurring = !empty($validated['is_recurring']) ? $validated['is_recurring'] : $task->is_recurring;
+        $willBeRecurring = ! empty($validated['is_recurring']) ? $validated['is_recurring'] : $task->is_recurring;
         $effectiveDeadline = $validated['deadline_date'] ?? $task->deadline_date;
         $effectiveType = $validated['recurrence_type'] ?? $task->recurrence_type;
 
@@ -300,7 +302,7 @@ class TaskController extends Controller
                 ], 422);
             }
             $effectiveEndDate = $validated['recurrence_end_date'] ?? $task->recurrence_end_date;
-            if (!empty($effectiveEndDate) && $effectiveEndDate < $effectiveDeadline) {
+            if (! empty($effectiveEndDate) && $effectiveEndDate < $effectiveDeadline) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Tanggal akhir perulangan tidak boleh sebelum tanggal deadline.',
@@ -323,18 +325,22 @@ class TaskController extends Controller
             $this->activityService->log(
                 $task,
                 'status_changed',
-                'Status diubah ke ' . ($statusLabels[$validated['status']] ?? $validated['status']),
+                'Status diubah ke '.($statusLabels[$validated['status']] ?? $validated['status']),
                 ['from' => $oldStatus, 'to' => $validated['status']]
             );
         }
 
-        $newDeadline = $task->deadline_date?->toDateString() . '|' . $task->deadline_time;
+        $newDeadline = $task->deadline_date?->toDateString().'|'.$task->deadline_time;
         if ((array_key_exists('deadline_date', $validated) || array_key_exists('deadline_time', $validated)) && $newDeadline !== $oldDeadline) {
+            $task->update([
+                'reminder_h1_sent_at' => null,
+                'reminder_h2_sent_at' => null,
+            ]);
             $this->activityService->log(
                 $task,
                 'deadline_changed',
-                'Tenggat waktu diubah menjadi ' . ($task->deadline_date
-                    ? Carbon::parse($task->deadline_date, 'Asia/Jakarta')->format('d M Y') . ($task->deadline_time ? ', ' . $task->deadline_time . ' WIB' : '')
+                'Tenggat waktu diubah menjadi '.($task->deadline_date
+                    ? Carbon::parse($task->deadline_date, 'Asia/Jakarta')->format('d M Y').($task->deadline_time ? ', '.$task->deadline_time.' WIB' : '')
                     : 'tanpa tenggat'),
                 ['from' => $oldDeadline, 'to' => $newDeadline]
             );
@@ -342,7 +348,7 @@ class TaskController extends Controller
 
         // Jika pengaturan perulangan berubah, hapus instance lama dan generate ulang
         if (array_key_exists('is_recurring', $validated) || array_key_exists('recurrence_type', $validated) || array_key_exists('recurrence_days', $validated) || array_key_exists('recurrence_end_date', $validated)) {
-            if ($task->is_recurring && !$task->is_recurring_instance) {
+            if ($task->is_recurring && ! $task->is_recurring_instance) {
                 $task->recurrenceInstances()->delete();
                 $start = Carbon::now('Asia/Jakarta')->startOfDay();
                 $end = $start->copy()->addDays(30);
@@ -365,7 +371,7 @@ class TaskController extends Controller
                 }
             } catch (\Exception $e) {
                 // Log error tapi jangan gagal kan pembaruan tugas
-                \Log::warning('Gagal sinkronisasi tugas ke Google Calendar: ' . $e->getMessage());
+                \Log::warning('Gagal sinkronisasi tugas ke Google Calendar: '.$e->getMessage());
             }
         }
 
@@ -385,7 +391,7 @@ class TaskController extends Controller
             try {
                 $this->googleCalendarService->deleteEvent($request->user(), $task->google_event_id);
             } catch (\Exception $e) {
-                \Log::warning('Gagal menghapus event Google Calendar: ' . $e->getMessage());
+                \Log::warning('Gagal menghapus event Google Calendar: '.$e->getMessage());
             }
         }
 
@@ -402,7 +408,7 @@ class TaskController extends Controller
     {
         $task = $request->user()->tasks()->findOrFail($id);
 
-        if (!$task->is_recurring || $task->is_recurring_instance) {
+        if (! $task->is_recurring || $task->is_recurring_instance) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tugas ini bukan tugas berulang induk.',
@@ -443,7 +449,7 @@ class TaskController extends Controller
     {
         $task = $request->user()->tasks()->findOrFail($id);
 
-        if (!$task->is_recurring || $task->is_recurring_instance) {
+        if (! $task->is_recurring || $task->is_recurring_instance) {
             return response()->json([
                 'success' => false,
                 'message' => 'Tugas ini bukan tugas berulang induk.',

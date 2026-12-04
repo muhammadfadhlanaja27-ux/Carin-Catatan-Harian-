@@ -29,6 +29,8 @@ class Task extends Model
         'recurrence_end_date',
         'recurrence_parent_id',
         'is_recurring_instance',
+        'reminder_h1_sent_at',
+        'reminder_h2_sent_at',
     ];
 
     protected $attributes = [
@@ -46,6 +48,8 @@ class Task extends Model
         'recurrence_days' => 'array',
         'recurrence_end_date' => 'date:Y-m-d',
         'is_recurring_instance' => 'boolean',
+        'reminder_h1_sent_at' => 'datetime',
+        'reminder_h2_sent_at' => 'datetime',
     ];
 
     protected $appends = [
@@ -88,7 +92,7 @@ class Task extends Model
 
     public function getRecurrenceLabelAttribute(): ?string
     {
-        if (!$this->is_recurring) {
+        if (! $this->is_recurring) {
             return null;
         }
 
@@ -101,14 +105,14 @@ class Task extends Model
 
         $label = $labels[$this->recurrence_type] ?? 'Berulang';
 
-        if ($this->recurrence_type === 'weekly' && !empty($this->recurrence_days)) {
+        if ($this->recurrence_type === 'weekly' && ! empty($this->recurrence_days)) {
             $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-            $days = array_map(fn($d) => $dayNames[$d] ?? '', $this->recurrence_days);
-            $label .= ' (' . implode(', ', $days) . ')';
+            $days = array_map(fn ($d) => $dayNames[$d] ?? '', $this->recurrence_days);
+            $label .= ' ('.implode(', ', $days).')';
         }
 
         if ($this->recurrence_end_date) {
-            $label .= ' · s/d ' . Carbon::parse($this->recurrence_end_date, 'Asia/Jakarta')->format('d M Y');
+            $label .= ' · s/d '.Carbon::parse($this->recurrence_end_date, 'Asia/Jakarta')->format('d M Y');
         }
 
         return $label;
@@ -116,7 +120,7 @@ class Task extends Model
 
     public function getDiffDaysAttribute(): ?int
     {
-        if (!$this->deadline_date) {
+        if (! $this->deadline_date) {
             return null;
         }
 
@@ -157,42 +161,42 @@ class Task extends Model
             return 'Terjadwal · Tanpa tenggat';
         }
 
-        $timePart = $this->deadline_time ? ' ' . $this->deadline_time . ' WIB' : '';
+        $timePart = $this->deadline_time ? ' '.$this->deadline_time.' WIB' : '';
 
         if ($diff < 0) {
-            return 'Mendesak · Terlewat ' . abs($diff) . ' hari' . $timePart;
+            return 'Mendesak · Terlewat '.abs($diff).' hari'.$timePart;
         }
 
         if ($diff === 0) {
-            return 'Mendesak · Hari ini' . $timePart;
+            return 'Mendesak · Hari ini'.$timePart;
         }
 
         if ($diff === 1) {
-            return 'Mendesak · Besok' . $timePart;
+            return 'Mendesak · Besok'.$timePart;
         }
 
         if ($diff === 2) {
-            return 'Mendesak · 2 hari lagi' . $timePart;
+            return 'Mendesak · 2 hari lagi'.$timePart;
         }
 
         if ($diff <= 7) {
-            return 'Segera · ' . $diff . ' hari lagi' . $timePart;
+            return 'Segera · '.$diff.' hari lagi'.$timePart;
         }
 
-        return 'Terjadwal · ' . $diff . ' hari lagi' . $timePart;
+        return 'Terjadwal · '.$diff.' hari lagi'.$timePart;
     }
 
     public function getDeadlineDatetimeAttribute(): ?string
     {
-        if (!$this->deadline_date || !$this->deadline_time) {
+        if (! $this->deadline_date || ! $this->deadline_time) {
             return null;
         }
 
-        $dateStr = $this->deadline_date instanceof \Carbon\Carbon
+        $dateStr = $this->deadline_date instanceof Carbon
             ? $this->deadline_date->format('Y-m-d')
             : $this->deadline_date;
 
-        return Carbon::parse($dateStr . ' ' . $this->deadline_time, 'Asia/Jakarta')
+        return Carbon::parse($dateStr.' '.$this->deadline_time, 'Asia/Jakarta')
             ->format('Y-m-d H:i:s');
     }
 
@@ -213,9 +217,9 @@ class Task extends Model
                     ELSE 3
                 END ASC
             ", [$today, $today])
-            ->orderByRaw("CASE WHEN deadline_date IS NULL THEN 1 ELSE 0 END ASC")
+            ->orderByRaw('CASE WHEN deadline_date IS NULL THEN 1 ELSE 0 END ASC')
             ->orderBy('deadline_date', 'asc')
-            ->orderByRaw("CASE WHEN deadline_time IS NULL THEN 1 ELSE 0 END ASC")
+            ->orderByRaw('CASE WHEN deadline_time IS NULL THEN 1 ELSE 0 END ASC')
             ->orderBy('deadline_time', 'asc')
             ->orderByRaw("
                 CASE priority

@@ -38,6 +38,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
    - Header “Profil & Pengaturan”.
    - **Kartu identitas:** avatar Google, nama, email, badge akun Google.
    - **Kartu Google Calendar:** status “Terhubung otomatis”, email, `calendar_id`, tombol **“Sinkronkan Semua Tugas”**, dan **“Hubungkan Ulang”** bila token tidak valid.
+   - **Kartu Notifikasi & Pengingat:** status izin Web Push + tombol aktifkan/nonaktifkan, toggle pengingat jurnal dengan input jam (default `17:00` WIB), toggle pengingat deadline H-1 &2 jam, serta tombol **“Uji Coba Notifikasi”** (lihat `07-notifikasi-pengingat.md`).
    - **Kartu akun:** tombol **Logout** dengan konfirmasi modal Motion.
    - Logout mengakhiri session; token Google Calendar tetap tersimpan.
 
@@ -63,6 +64,12 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 - `GET /api/v1/google/status`
 - `POST /api/v1/google/disconnect`
 - `POST /api/v1/google/sync-all`
+- `GET /api/v1/push/public-key`
+- `POST /api/v1/push/subscribe`
+- `POST /api/v1/push/unsubscribe`
+- `POST /api/v1/push/test`
+- `GET /api/v1/notification-preferences`
+- `PUT /api/v1/notification-preferences`
 
 ---
 
@@ -72,6 +79,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 - Profil menampilkan foto, nama, email, status Google Calendar, dan tombol Logout.
 - Navbar memiliki item Profil dengan indikator bergeser mulus di desktop dan mobile serta fallback reduced motion.
 - Data antar akun terisolasi; user lain tidak dapat mengakses resource milik user lain.
+- Pengguna dapat mengaktifkan Web Push, mengatur jam/pengingat, dan mengirim notifikasi uji dari Profil; di IP LAN non-HTTPS ditampilkan pesan yang jelas tanpa crash.
 - Logout mengakhiri session dan mengembalikan pengguna ke LoginPage.
 
 ---
@@ -88,3 +96,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 
 ## 8. Log Perubahan
 - **2026-12-03:** Pembuatan modul Autentikasi Google & Profil (login OAuth 2.0 satu alur dengan Google Calendar, isolasi data per `user_id`, halaman Login/Profil, navbar Profil, dan logout).
+- **2026-12-04:** Penambahan Kartu Notifikasi & Pengingat pada Profil (izin Web Push, jam pengingat jurnal, toggle deadline H-1/2 jam, uji notifikasi) beserta endpoint `push/*` dan `notification-preferences`. Desain mengikuti palet hangat DESIGN; isolasi `user_id` dan WIB tidak berubah.

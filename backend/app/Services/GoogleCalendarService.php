@@ -9,6 +9,8 @@ use Google\Client;
 use Google\Service\Calendar;
 use Google\Service\Calendar\Event;
 use Google\Service\Calendar\EventDateTime;
+use Google\Service\Calendar\EventReminder;
+use Google\Service\Calendar\EventReminders;
 use Illuminate\Support\Facades\Log;
 
 class GoogleCalendarService
@@ -17,7 +19,7 @@ class GoogleCalendarService
 
     protected function makeClient(): Client
     {
-        $client = new Client();
+        $client = new Client;
         $client->setClientId(config('services.google.client_id'));
         $client->setClientSecret(config('services.google.client_secret'));
         $client->setRedirectUri(config('services.google.redirect_uri'));
@@ -35,7 +37,7 @@ class GoogleCalendarService
     {
         $token = $user->googleToken()->first();
 
-        if (!$token) {
+        if (! $token) {
             throw new \RuntimeException('Google Calendar belum terhubung.');
         }
 
@@ -47,14 +49,14 @@ class GoogleCalendarService
         ]);
 
         if ($client->isAccessTokenExpired()) {
-            if (!$token->refresh_token) {
+            if (! $token->refresh_token) {
                 throw new \RuntimeException('Refresh token tidak tersedia. Silakan hubungkan ulang Google Calendar.');
             }
 
             $client->fetchAccessTokenWithRefreshToken($token->refresh_token);
             $newAccessToken = $client->getAccessToken();
 
-            if (!is_array($newAccessToken) || isset($newAccessToken['error'])) {
+            if (! is_array($newAccessToken) || isset($newAccessToken['error'])) {
                 throw new \RuntimeException('Gagal memperbarui token Google Calendar. Silakan hubungkan ulang.');
             }
 
@@ -89,7 +91,7 @@ class GoogleCalendarService
      */
     public function updateEvent(User $user, Task $task): ?string
     {
-        if (!$task->google_event_id) {
+        if (! $task->google_event_id) {
             return null;
         }
 
@@ -122,32 +124,32 @@ class GoogleCalendarService
      */
     protected function buildEvent(Task $task): Event
     {
-        $event = new Event();
-        $event->setSummary('[Carin] ' . $task->title);
+        $event = new Event;
+        $event->setSummary('[Carin] '.$task->title);
 
         $description = $task->description ?? '';
         if ($task->status === 'done') {
-            $description = '[SELESAI] ' . $description;
+            $description = '[SELESAI] '.$description;
         }
 
         // Tambahkan checklist subtask jika ada
         $rootSubtasks = $task->subtasks()->whereNull('parent_id')->with('children')->get();
         if ($rootSubtasks->count() > 0) {
-            $description .= "\n\nChecklist:\n" . $this->buildChecklistString($rootSubtasks);
+            $description .= "\n\nChecklist:\n".$this->buildChecklistString($rootSubtasks);
         }
 
-        $description .= "\n\nPrioritas: " . ucfirst($task->priority);
-        $description .= "\nStatus: " . ucfirst($task->status);
+        $description .= "\n\nPrioritas: ".ucfirst($task->priority);
+        $description .= "\nStatus: ".ucfirst($task->status);
 
         $event->setDescription($description);
 
         $timezone = 'Asia/Jakarta';
 
         if ($task->deadline_time) {
-            $dateStr = $task->deadline_date instanceof \Carbon\Carbon
+            $dateStr = $task->deadline_date instanceof Carbon
                 ? $task->deadline_date->format('Y-m-d')
                 : $task->deadline_date;
-            $startDateTime = Carbon::parse($dateStr . ' ' . $task->deadline_time, $timezone);
+            $startDateTime = Carbon::parse($dateStr.' '.$task->deadline_time, $timezone);
             $endDateTime = (clone $startDateTime)->addMinutes(30);
 
             $event->setStart(new EventDateTime([
@@ -173,12 +175,26 @@ class GoogleCalendarService
         }
 
         // Tambahkan RRULE untuk tugas berulang (hanya parent, bukan instance)
-        if ($task->is_recurring && !$task->is_recurring_instance) {
+        if ($task->is_recurring && ! $task->is_recurring_instance) {
             $rrule = app(RecurringTaskService::class)->buildRrule($task);
             if ($rrule) {
-                $event->setRecurrence(['RRULE:' . $rrule]);
+                $event->setRecurrence(['RRULE:'.$rrule]);
             }
         }
+
+        $reminders = new EventReminders;
+        $reminders->setUseDefault(false);
+
+        $h1 = new EventReminder;
+        $h1->setMethod('popup');
+        $h1->setMinutes(1440);
+
+        $h2 = new EventReminder;
+        $h2->setMethod('popup');
+        $h2->setMinutes(120);
+
+        $reminders->setOverrides([$h1, $h2]);
+        $event->setReminders($reminders);
 
         return $event;
     }
@@ -187,12 +203,12 @@ class GoogleCalendarService
     {
         $lines = [];
         foreach ($subtasks as $sub) {
-            $prefix = str_repeat('  ', $indent) . ($sub->is_completed ? '☑ ' : '☐ ');
-            $line = $prefix . $sub->title;
+            $prefix = str_repeat('  ', $indent).($sub->is_completed ? '☑ ' : '☐ ');
+            $line = $prefix.$sub->title;
             if ($sub->deadline_date) {
-                $line .= ' (target: ' . Carbon::parse($sub->deadline_date, 'Asia/Jakarta')->format('d M Y');
+                $line .= ' (target: '.Carbon::parse($sub->deadline_date, 'Asia/Jakarta')->format('d M Y');
                 if ($sub->deadline_time) {
-                    $line .= ' ' . $sub->deadline_time . ' WIB';
+                    $line .= ' '.$sub->deadline_time.' WIB';
                 }
                 $line .= ')';
             }
@@ -201,6 +217,7 @@ class GoogleCalendarService
                 $lines[] = $this->buildChecklistString($sub->children, $indent + 1);
             }
         }
+
         return implode("\n", $lines);
     }
 
@@ -214,7 +231,7 @@ class GoogleCalendarService
      */
     public function getConnectionInfo(User $user): array
     {
-        if (!$user->googleToken()->exists()) {
+        if (! $user->googleToken()->exists()) {
             return [
                 'connected' => false,
                 'email' => null,
@@ -232,7 +249,7 @@ class GoogleCalendarService
                 'calendar_id' => $user->googleToken()->value('calendar_id'),
             ];
         } catch (\Exception $e) {
-            Log::warning('Gagal memeriksa koneksi Google Calendar: ' . $e->getMessage());
+            Log::warning('Gagal memeriksa koneksi Google Calendar: '.$e->getMessage());
 
             return [
                 'connected' => false,
@@ -252,14 +269,14 @@ class GoogleCalendarService
     }
 
     /**
-     * Sinkronisasi manual seluruh tugas aktif milik user yang belum punya google_event_id.
+     * Sinkronisasi manual seluruh tugas aktif milik user: membuat event yang belum ada
+     * dan memperbarui event lama agar memiliki reminders override.
      */
     public function syncAll(User $user): array
     {
         $this->clientFor($user);
 
         $tasks = $user->tasks()
-            ->whereNull('google_event_id')
             ->whereNotNull('deadline_date')
             ->where('status', '!=', 'done')
             ->get();
@@ -270,12 +287,17 @@ class GoogleCalendarService
 
         foreach ($tasks as $task) {
             try {
-                $eventId = $this->createEvent($user, $task);
-                if ($eventId) {
-                    $task->update(['google_event_id' => $eventId]);
-                    $this->activityService->log($task, 'google_synced', 'Tersinkron ke Google Calendar');
-                    $success++;
+                if ($task->google_event_id) {
+                    $this->updateEvent($user, $task);
+                    $this->activityService->log($task, 'google_synced', 'Event Google Calendar diperbarui');
+                } else {
+                    $eventId = $this->createEvent($user, $task);
+                    if ($eventId) {
+                        $task->update(['google_event_id' => $eventId]);
+                        $this->activityService->log($task, 'google_synced', 'Tersinkron ke Google Calendar');
+                    }
                 }
+                $success++;
             } catch (\Exception $e) {
                 $failed++;
                 $errors[] = [

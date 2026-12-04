@@ -6,10 +6,12 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\GoogleCalendarController;
 use App\Http\Controllers\Api\JournalAttachmentController;
 use App\Http\Controllers\Api\JournalController;
+use App\Http\Controllers\Api\NotificationPreferenceController;
+use App\Http\Controllers\Api\PushController;
 use App\Http\Controllers\Api\RecapExportController;
 use App\Http\Controllers\Api\SubtaskController;
-use App\Http\Controllers\Api\TaskActivityController;
 use App\Http\Controllers\Api\TagController;
+use App\Http\Controllers\Api\TaskActivityController;
 use App\Http\Controllers\Api\TaskController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,5 +60,13 @@ Route::prefix('v1')->group(function () {
         Route::get('/google/status', [GoogleCalendarController::class, 'status']);
         Route::post('/google/disconnect', [GoogleCalendarController::class, 'disconnect']);
         Route::post('/google/sync-all', [GoogleCalendarController::class, 'syncAll']);
+
+        Route::get('/push/public-key', [PushController::class, 'publicKey']);
+        Route::post('/push/subscribe', [PushController::class, 'subscribe']);
+        Route::post('/push/unsubscribe', [PushController::class, 'unsubscribe']);
+        Route::post('/push/test', [PushController::class, 'test']);
+
+        Route::get('/notification-preferences', [NotificationPreferenceController::class, 'show']);
+        Route::put('/notification-preferences', [NotificationPreferenceController::class, 'update']);
     });
 });
