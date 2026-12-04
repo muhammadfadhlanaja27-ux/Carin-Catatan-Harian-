@@ -25,7 +25,11 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 2. **Daftar Riwayat Jurnal:**
    - Menampilkan entri jurnal yang sudah tersimpan secara kronologis terbaru (`activity_date DESC, id DESC`), lengkap dengan tanggal, judul, cuplikan rincian, *badge* tugas terkait, *tag*, dan jumlah/thumbnail dokumentasi.
    - Dilengkapi kolom pencarian kata kunci, filter rentang tanggal (`from` – `to`), dan filter berdasarkan `tag`.
-   - Mendukung aksi buka detail/edit dan hapus entri jurnal.
+   - Mendukung aksi buka detail/edit dan hapus entri jurnal. Klik pada kartu jurnal membuka **Pop-up Detail Jurnal**; tombol Edit/Hapus/thumbnail/accordion di kartu tidak memicu pop-up tersebut.
+3. **Pop-up Detail Jurnal:**
+   - Menampilkan tanggal kegiatan (format Indonesia), waktu pencatatan (`created_at`) dalam WIB, judul, rincian pekerjaan, tag, tugas tertaut beserta status, serta kendala/solusi bila ada.
+   - Menampilkan galeri foto bukti dokumentasi dengan *caption*, *lightbox* (Lens pada perangkat pointer halus), tombol unduh per foto dengan nama file bersih, dan fallback “Gagal dimuat” bila gambar tidak dapat dimuat.
+   - Menyediakan tombol **Tutup** dan **Edit**; tombol Edit menutup detail lalu membuka form edit jurnal. Detail dapat dibuka dari Dashboard, Riwayat Jurnal, dan panel tanggal Kalender.
 
 ---
 
@@ -55,6 +59,9 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - `POST /api/v1/journals/{id}` (`_method=PUT`, `multipart/form-data`)
 - `DELETE /api/v1/journals/{id}`
 - `DELETE /api/v1/journal-attachments/{id}`
+- `GET /api/v1/journal-attachments/{id}/file?download=0|1`
+
+**Catatan Lampiran:** `GET /api/v1/journal-attachments/{id}/file` memakai `auth:sanctum` dan hanya melayani lampiran dari jurnal milik `user_id` yang login. Tanpa `download` (atau `download=0`) file ditampilkan inline untuk pratinjau; `download=1` memaksa unduhan. Lampiran user lain, `file_path` eksternal/berbahaya, atau file yang hilang menghasilkan `404`. Respons memakai `Cache-Control: private, no-store`.
 
 **Catatan Pagination:** Endpoint daftar jurnal mendukung parameter `page` (default `1`) dan `per_page` (default `10`, maksimal `100`). Respons mengandung metadata pagination di `meta` (`current_page`, `per_page`, `total`, `last_page`, `from`, `to`). Mengubah filter, pencarian, atau `per_page` akan mereset halaman ke `1`.
 
@@ -66,6 +73,8 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - Unggahan satu atau beberapa foto dokumentasi beserta *caption* tersimpan dan tampil kembali saat riwayat/detail jurnal dibuka.
 - Pencarian dan filter (kata kunci, tag, rentang tanggal) menyaring daftar riwayat jurnal dengan tepat.
 - Edit dan hapus jurnal berjalan lancar serta menghapus file lampiran terkait jika jurnal atau lampiran dihapus.
+- Klik kartu jurnal di Dashboard, Riwayat Jurnal, maupun Kalender membuka Pop-up Detail Jurnal tanpa mengganggu aksi Edit/Hapus/pagination.
+- Foto pada Detail Jurnal dapat diperbesar, diunduh dengan nama file bersih, dan tetap aman per `user_id`; foto gagal dimuat menampilkan fallback yang rapi.
 
 ---
 
@@ -77,3 +86,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - **v1.4:** Dashboard menampilkan **Daftar Jurnal** per bulan (WIB) melalui rentang `from`/`to` pada `GET /api/v1/journals`, lengkap dengan pagination (`per_page` default `10`) dan reset halaman ke `1` saat tab atau bulan berubah.
 - **v1.5:** Modal form dan *accordion* Kendala/Solusi, Bukti Dokumentasi, serta Tag memakai Motion. Modal mengunci scroll halaman dan mengembalikan fokus saat ditutup. Pratinjau gambar bukti dokumentasi memakai *lightbox* Motion dan efek Lens berbasis Motion pada perangkat pointer halus; di perangkat sentuh tetap memakai *lightbox* biasa. Stagger daftar riwayat memakai GSAP dengan cleanup. Logika form, API, dan pagination tidak berubah.
 - **v1.6:** Jurnal, lampiran, tag, dan tautan tugas dibatasi per `user_id` akun Google yang login; endpoint dilindungi `auth:sanctum`. Pagination default `10` dan WIB tidak berubah.
+- **v1.7:** Penambahan Pop-up Detail Jurnal dari Dashboard, Riwayat Jurnal, dan panel tanggal Kalender; menampilkan data lengkap, tag, tugas tertaut, kendala/solusi, serta galeri foto dengan *lightbox* dan unduhan. Ditambahkan endpoint `GET /api/v1/journal-attachments/{id}/file?download=0|1` dengan isolasi `user_id` dan fallback foto gagal dimuat. Pagination default `10`, filter, dan WIB tidak berubah.

@@ -15,6 +15,7 @@ import {
 import TaskCard from './TaskCard';
 import TaskDetailModal from '../../tasks/TaskDetailModal';
 import JournalCard from '../../journals/components/JournalCard';
+import JournalDetailModal from '../../journals/JournalDetailModal';
 import Pagination from '../../../components/Pagination';
 import { useStaggerReveal } from '../../../hooks/useStaggerReveal';
 
@@ -26,6 +27,7 @@ export default function DashboardListSection({
   onRefreshDashboard,
 }) {
   const [detailTask, setDetailTask] = useState(null);
+  const [detailJournal, setDetailJournal] = useState(null);
   const todayMonth = getTodayWibMonthString();
   const [activeTab, setActiveTab] = useState('tugas');
   const [month, setMonth] = useState(todayMonth);
@@ -268,6 +270,7 @@ export default function DashboardListSection({
                     journal={journal}
                     onEdit={onEditJournal}
                     onDelete={handleDeleteJournal}
+                    onOpenDetail={setDetailJournal}
                   />
                 ))}
           </div>
@@ -292,6 +295,13 @@ export default function DashboardListSection({
           loadList();
           if (onRefreshDashboard) onRefreshDashboard();
         }}
+      />
+
+      <JournalDetailModal
+        isOpen={Boolean(detailJournal)}
+        journal={detailJournal}
+        onClose={() => setDetailJournal(null)}
+        onEdit={onEditJournal}
       />
     </section>
   );

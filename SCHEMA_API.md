@@ -348,7 +348,7 @@ Data yang dikembalikan:
 
 **GET `/api/v1/recaps/export`**
 
-Mengunduh rekap jurnal dalam format Excel (`.xlsx`).
+Mengunduh rekap aktivitas dalam format Excel (`.xlsx`).
 
 Parameter query:
 
@@ -358,9 +358,13 @@ Parameter query:
 | `date` | `date` | Opsional | Tanggal acuan dengan format `YYYY-MM-DD` |
 
 Ketentuan:
-- Rekap mingguan mencakup Senin sampai Minggu.
-- Rekap bulanan mencakup tanggal 1 sampai akhir bulan.
-- File diunduh dalam format `.xlsx`.
+- Rekap mingguan mencakup Senin sampai Minggu; rekap bulanan mencakup tanggal 1 sampai akhir bulan (WIB).
+- Response berupa workbook `.xlsx` dengan 3 worksheet: **Ringkasan**, **Jurnal**, dan **Tugas**.
+- **Ringkasan:** metadata periode & zona waktu WIB, kartu KPI berbasis rumus Excel dinamis, tabel rekap status tugas & distribusi tag, serta grafik pie/bar.
+- **Jurnal:** tanggal, judul, rincian, tag, tugas tertaut, jumlah bukti foto, waktu input WIB, dan baris total.
+- **Tugas:** judul, deskripsi, deadline tanggal & jam WIB, prioritas, status, progres checklist, perulangan, dan status sinkronisasi Google Calendar.
+- Seluruh data dibatasi `user_id` yang sedang login; tugas ikut diekspor bila `deadline_date` berada pada periode atau `created_at` jatuh pada periode.
+- Styling mengikuti palet hangat Carin (`#1A2421` banner, `#5C7057` header tabel, `#EEF2EB` highlight/total, `#FAF9F6` zebra) dengan freeze panes, auto-filter, conditional formatting status/prioritas, lebar kolom otomatis, dan page setup A4 Landscape (fit 1 halaman lebar).
 
 ### 3.3. Jurnal Harian (`journals`)
 
@@ -450,6 +454,22 @@ Ketentuan:
 - File fisik terkait di Laravel Storage juga dihapus.
 - Entri jurnal utama tetap dipertahankan.
 
+**GET `/api/v1/journal-attachments/{id}/file`**
+
+Menyajikan file foto lampiran jurnal untuk pratinjau atau unduhan.
+
+Parameter query:
+
+| Parameter | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `download` | `integer/boolean` | Tidak | `0`/kosong untuk inline pratinjau; `1` untuk unduhan |
+
+Ketentuan:
+- Memakai `auth:sanctum`; hanya lampiran dari jurnal milik `user_id` yang login.
+- Lampiran user lain, `file_path` eksternal/berbahaya (mis. `../`, `://`, path absolut), atau file yang tidak ada menghasilkan `404`.
+- Respons memakai `Cache-Control: private, no-store`.
+- Nama unduhan: `bukti-<slug-judul-tugas-atau-jurnal>-<YYYY-MM-DD>-<id>.<ext>`.
+
 ### 3.4. Manajemen Tag (`tags`)
 
 **GET `/api/v1/tags`**
@@ -511,6 +531,7 @@ Parameter query:
 Data yang dikembalikan untuk setiap tanggal:
 - `has_journal`: Menandakan apakah terdapat jurnal pada tanggal tersebut.
 - `journal_count`: Jumlah jurnal pada tanggal tersebut.
+- `journals`: Daftar jurnal pada tanggal tersebut, termasuk `task`, `tags`, dan `attachments` (`id`, `journal_id`, `file_path`, `caption`, `file_url`) untuk kebutuhan Pop-up Detail Jurnal.
 - `deadlines`: Daftar tugas yang memiliki deadline pada tanggal tersebut.
 
 ### 3.5. Manajemen Tugas (`tasks`)
@@ -579,6 +600,8 @@ Ketentuan:
 **Subtask/Checklist:** `GET /api/v1/tasks/{task}/subtasks`, `POST /api/v1/tasks/{task}/subtasks` (`title`, `parent_id` opsional, `order_index` opsional, `deadline_date` opsional, `deadline_time` opsional `HH:MM` — hanya boleh diisi jika `deadline_date` terisi; dinormalisasi ke `YYYY-MM-DD`/`HH:MM` WIB), `PUT /api/v1/tasks/{task}/subtasks/{subtask}`, `POST /api/v1/tasks/{task}/subtasks/{subtask}/toggle`, `POST /api/v1/tasks/{task}/subtasks/reorder`, `DELETE /api/v1/tasks/{task}/subtasks/{subtask}`. Seluruh endpoint hanya mengakses data milik `user_id` yang login. Saat semua root subtask selesai, status tugas otomatis menjadi `done`. Target tanggal/jam selesai subtask ikut dicantumkan pada deskripsi event Google Calendar.
 
 **Activity Timeline:** `GET /api/v1/tasks/{task}/activities` (query `limit`, default `5`, nilai `all` untuk seluruh aktivitas; respons memuat `meta.total`), `POST /api/v1/tasks/{task}/activities` (`description` wajib, maks 255 karakter; otomatis `type=manual_note` dengan waktu WIB), `DELETE /api/v1/tasks/{task}/activities/{activity}` (hanya untuk `type=manual_note` milik user yang login; selain itu `404`). Log otomatis (`type=system`) dicatat saat tugas dibuat, status berubah, progres subtask berubah, deadline diubah, atau tersinkron ke Google Calendar. Endpoint daftar tugas tidak memuat aktivitas sehingga pagination default `10` tidak terpengaruh.
+
+**Foto Terkait Tugas:** `GET /api/v1/task-attachments/{id}/file?download=0|1` menyajikan file `journal_attachments` dari jurnal yang tertaut ke tugas (`journals.task_id`). Tanpa `download` (atau `download=0`) file ditampilkan inline untuk pratinjau; `download=1` memaksa unduhan dengan nama file `bukti-<slug-judul-tugas>-<YYYY-MM-DD>-<id>.<ext>` (tanggal jurnal, WIB). Endpoint memakai `auth:sanctum`; lampiran milik user lain, `file_path` eksternal, atau file yang tidak ada di disk `public` menghasilkan `404`. `GET /api/v1/tasks/{id}` memuat `journals.attachments` (`id`, `journal_id`, `file_path`, `caption`, `file_url`) untuk kebutuhan Detail Tugas.
 
 ---
 
@@ -685,3 +708,6 @@ Keterangan relasi:
 | `v1.7` | Penambahan kolom perulangan pada `tasks` (`is_recurring`, `recurrence_type`, `recurrence_days`, `recurrence_end_date`, `recurrence_parent_id`, `is_recurring_instance`) dengan parameter `is_recurring`/`recurrence_type`/`recurrence_days`/`recurrence_end_date` pada `POST`/`PUT /api/v1/tasks`; instance digenerate 30 hari ke depan (WIB) dan RRULE ditambahkan pada event Google Calendar. |
 | `v1.8` | Penambahan tabel `task_activities` (Activity Timeline: `type` system/manual_note, `action`, `description`, `metadata`, WIB) beserta endpoint `/api/v1/tasks/{task}/activities*` (list dengan `limit` default 5 atau `all`, tambah catatan manual, hapus catatan manual milik sendiri). Log otomatis tercatat saat tugas dibuat, status/subtask/deadline berubah, dan tersinkron ke Google Calendar. Pagination daftar tugas default `10` tidak berubah. |
 | `v1.9` | Penambahan kolom `deadline_date` dan `deadline_time` (opsional, WIB) pada tabel `subtasks` untuk target tanggal & jam selesai tiap checklist; parameter `subtasks[]` pada `POST /api/v1/tasks` agar checklist langsung tersimpan saat tugas baru dibuat; target selesai subtask ikut dicantumkan di deskripsi event Google Calendar. |
+| `v1.10` | Penambahan endpoint `GET /api/v1/task-attachments/{id}/file?download=0|1` untuk pratinjau/unduh foto dari lampiran jurnal yang tertaut ke tugas, dengan isolasi `user_id` dan nama file bersih; `GET /api/v1/tasks/{id}` memuat `journals.attachments`. Tanpa tabel/migrasi baru; pagination default `10` dan WIB tidak berubah. |
+| `v1.11` | Penambahan endpoint `GET /api/v1/journal-attachments/{id}/file?download=0|1` untuk pratinjau/unduh foto jurnal dengan isolasi `user_id`, guard path traversal, dan nama file bersih; payload `GET /api/v1/calendar` memuat `journals.attachments` untuk Pop-up Detail Jurnal. Tanpa tabel/migrasi baru; pagination default `10` dan WIB tidak berubah. |
+| `v1.12` | Export `GET /api/v1/recaps/export` dirombak menjadi workbook `.xlsx` 3 worksheet (Ringkasan, Jurnal, Tugas) dengan PhpSpreadsheet: KPI rumus dinamis, grafik, data tugas/progres/perulangan/Google Calendar, styling hangat, freeze panes, auto-filter, conditional formatting, lebar kolom otomatis, dan page setup A4 Landscape. Hanya data `user_id` yang login; tanpa tabel/migrasi baru, pagination default `10` dan WIB tidak berubah. |

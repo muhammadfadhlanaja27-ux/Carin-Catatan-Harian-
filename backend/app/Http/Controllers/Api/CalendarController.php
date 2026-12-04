@@ -26,6 +26,7 @@ class CalendarController extends Controller
         $journals = $user->journals()->with([
             'task:id,title,status,priority',
             'tags:id,name,slug',
+            'attachments:id,journal_id,file_path,caption',
         ])
             ->whereBetween('activity_date', [$startDate->toDateString(), $endDate->toDateString()])
             ->orderBy('activity_date', 'asc')

@@ -89,6 +89,25 @@ class CalendarTest extends TestCase
             ->assertJsonValidationErrors(['month']);
     }
 
+    public function test_calendar_journal_includes_attachments_for_detail_modal(): void
+    {
+        $journal = $this->user->journals()->create([
+            'activity_date' => '2026-11-15',
+            'title' => 'Kegiatan dengan Foto',
+            'description' => 'Dokumentasi',
+        ]);
+        $attachment = $journal->attachments()->create([
+            'file_path' => 'attachments/bukti.jpg',
+            'caption' => 'Bukti kegiatan',
+        ]);
+
+        $response = $this->getJson('/api/v1/calendar?month=2026-11');
+
+        $response->assertOk()
+            ->assertJsonPath('data.days.2026-11-15.journals.0.attachments.0.id', $attachment->id)
+            ->assertJsonPath('data.days.2026-11-15.journals.0.attachments.0.caption', 'Bukti kegiatan');
+    }
+
     public function test_calendar_february_does_not_overflow(): void
     {
         $response = $this->getJson('/api/v1/calendar?month=2026-02');

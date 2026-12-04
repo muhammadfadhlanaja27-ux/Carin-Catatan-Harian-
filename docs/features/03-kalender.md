@@ -25,7 +25,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
    - **Pemilihan Tanggal Lampau:** Tanggal yang sudah lewat dari hari ini (`today_wib`) **tetap dapat diklik/dipilih** untuk melihat jurnal dan *deadline* tugas pada tanggal tersebut (termasuk membuka/mengedit jurnal lampau). Pembatasan tanggal lampau **hanya** berlaku pada aksi penjadwalan/*deadline* tugas baru di form tugas, bukan pada navigasi riwayat Kalender.
 3. **Panel / Modal Detail Tanggal Terpilih:**
    - Saat sebuah tanggal diklik, tampilkan ringkasan untuk tanggal tersebut:
-      - Daftar entri jurnal pada tanggal tersebut (judul, tag, dan tautan untuk melihat/mengedit detail).
+      - Daftar entri jurnal pada tanggal tersebut (judul, tag, dan tautan untuk melihat detail). Klik item jurnal membuka **Pop-up Detail Jurnal** berisi data lengkap, foto (lightbox/unduh), serta tombol Edit; klik item tugas tetap membuka form edit tugas.
       - Daftar tugas dengan `deadline_date` pada tanggal tersebut (judul, status, prioritas, **jam deadline bila tersedia**).
       - **Klik pada item tugas membuka form edit tugas** dengan data terisi otomatis (judul, catatan, tanggal deadline, jam deadline, prioritas, status).
       - Tombol pintas **"Buat Jurnal Tanggal Ini"** yang mengarahkan ke form jurnal dengan `activity_date` terisi otomatis sesuai tanggal yang dipilih.
@@ -47,7 +47,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 > Seluruh endpoint memerlukan session login Google (`auth:sanctum`) dan hanya memuat jurnal/tugas milik `user_id` yang sedang login.
 
 - `GET /api/v1/calendar?month=YYYY-MM`
-- `GET /api/v1/journals/{id}` (saat membuka detail jurnal dari panel tanggal)
+- `GET /api/v1/journal-attachments/{id}/file?download=0|1` (foto pada Pop-up Detail Jurnal)
 - `GET /api/v1/auth/me` (status akun + koneksi Google Calendar)
 
 ---
@@ -56,6 +56,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - Navigasi antarbulan berjalan lancar dan memuat indikator jurnal serta *deadline* tugas sesuai bulan terpilih.
 - Tanggal yang memiliki jurnal dan tanggal dengan *deadline* tugas dapat dibedakan secara visual dengan jelas.
 - Mengklik tanggal menampilkan jurnal dan *deadline* pada tanggal tersebut serta tombol pintas buat jurnal dengan tanggal yang sudah terpilih.
+- Klik item jurnal pada panel tanggal membuka Pop-up Detail Jurnal dengan data lengkap dan foto yang dapat diperbesar/diunduh; item tugas tetap membuka form edit tugas.
 - Tampilan kalender dan panel detail tetap rapi dan mudah diakses di layar HP maupun laptop.
 
 ---
@@ -69,3 +70,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - **v1.5:** Transisi CSS pada item panel detail dipersempit ke `transition-colors` agar tidak bertabrakan dengan GSAP. Modal Google Calendar mengunci scroll halaman dan mengembalikan fokus saat ditutup.
 - **v1.6:** Tanggal lampau (WIB) kembali dapat diklik/dipilih di grid Kalender untuk melihat dan membuka/mengedit jurnal serta *deadline* tugas pada tanggal tersebut. Aturan pembatasan tanggal lampau dipisahkan: hanya berlaku untuk penjadwalan/*deadline* tugas baru, bukan untuk navigasi riwayat.
 - **v1.7:** Integrasi Google Calendar aktif otomatis setelah login Google (satu alur OAuth). Status koneksi dan aksi sinkronisasi dipusatkan di halaman Profil; data kalender dibatasi per `user_id` dan endpoint dilindungi `auth:sanctum`.
+- **v1.8:** Klik item jurnal pada panel tanggal kini membuka Pop-up Detail Jurnal (data lengkap, foto lightbox/unduh, tombol Edit). Payload `GET /api/v1/calendar` menyertakan `attachments` jurnal agar detail dari Kalender lengkap. Item tugas tetap membuka form edit; WIB dan pagination default `10` tidak berubah.

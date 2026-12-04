@@ -29,7 +29,7 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
    - Di bawah kartu rekapan terdapat *segmented tab switcher* untuk beralih antara **Daftar Tugas** dan **Daftar Jurnal**.
    - **Filter bulan** menggunakan format `YYYY-MM` dengan acuan zona waktu `Asia/Jakarta` (WIB), ditampilkan sebagai navigasi bulan (`<`, nama bulan, `>`) dengan tombol pintas **"Bulan Ini"**.
    - **Daftar Tugas:** menampilkan seluruh status tugas yang memiliki `deadline_date` pada bulan terpilih, ditambah tugas tanpa *deadline* (`deadline_date = NULL`) agar tugas terjadwal tetap terlihat.
-   - **Daftar Jurnal:** menampilkan jurnal dengan `activity_date` pada bulan terpilih (rentang tanggal 1 sampai akhir bulan).
+   - **Daftar Jurnal:** menampilkan jurnal dengan `activity_date` pada bulan terpilih (rentang tanggal 1 sampai akhir bulan). Klik kartu jurnal membuka Pop-up Detail Jurnal (data lengkap, foto, dan unduhan); tombol Edit/Hapus tetap berjalan tanpa membuka detail.
    - Perubahan tab maupun bulan mereset posisi halaman ke `page = 1`.
    - Daftar mendukung pagination standar (`page`, `per_page` default `10`, maksimal `100`) dengan metadata `meta` dan navigasi halaman.
 
@@ -48,7 +48,9 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
    - **Bulan Ini:** Tanggal `1` s.d. akhir bulan pada bulan tanggal acuan.
 3. **Export Excel (`.xlsx`):**
    - Tersedia untuk periode **Minggu Ini** dan **Bulan Ini** melalui `GET /api/v1/recaps/export?period=weekly|monthly&date=YYYY-MM-DD`.
-   - Memuat data jurnal (tanggal, judul, rincian, kendala, solusi, tag, tugas terkait) dan ringkasan tugas pada rentang periode tersebut.
+   - Workbook terdiri dari 3 worksheet: **Ringkasan** (metadata periode/WIB, KPI rumus dinamis, rekap status tugas & tag, grafik pie/bar), **Jurnal** (riwayat logbook harian, tag, tugas tertaut, jumlah bukti foto, waktu input WIB, dan total), serta **Tugas** (judul, deskripsi, deadline tanggal & jam WIB, prioritas, status, progres checklist, perulangan, dan status sinkronisasi Google Calendar).
+   - Data jurnal dan tugas hanya milik `user_id` yang sedang login; tugas ikut diekspor bila `deadline_date` berada pada periode atau `created_at` jatuh pada periode.
+   - Styling mengikuti palet hangat Carin (`#1A2421` banner, `#5C7057` header tabel, `#EEF2EB` highlight/total, `#FAF9F6` zebra), freeze panes, auto-filter, conditional formatting status/prioritas, lebar kolom otomatis, dan page setup A4 Landscape (fit 1 halaman lebar).
 4. **Filter Bulan pada Daftar Aktivitas (WIB):**
    - Bulan terpilih dihitung menggunakan `Asia/Jakarta`; bulan bawaan adalah bulan berjalan (`getTodayWibMonthString`).
    - **Daftar Jurnal:** gunakan parameter `from` = tanggal `1` dan `to` = tanggal akhir bulan terpilih pada `GET /api/v1/journals`.
@@ -64,6 +66,7 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
 - `GET /api/v1/recaps/export?period=weekly|monthly&date=YYYY-MM-DD`
 - `GET /api/v1/tasks?status=&urgency=&search=&month=YYYY-MM&page=&per_page=`
 - `GET /api/v1/journals?from=YYYY-MM-DD&to=YYYY-MM-DD&page=&per_page=`
+- `GET /api/v1/journal-attachments/{id}/file?download=0|1` (foto pada Pop-up Detail Jurnal)
 - `PUT /api/v1/tasks/{id}` (untuk aksi cepat mengubah status tugas menjadi `done`)
 
 ---
@@ -72,10 +75,12 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
 - Perpindahan tab `Hari Ini`, `Minggu Ini`, dan `Bulan Ini` memperbarui data rekap sesuai rentang tanggal WIB.
 - Tugas yang jatuh tempo hari ini, sudah lewat *deadline*, atau bersisa `<= 2` hari selalu muncul paling atas pada daftar tugas prioritas di Dashboard.
 - Menandai tugas selesai dari Dashboard langsung memperbarui daftar tugas aktif dan status progres.
-- Tombol *export* Excel mengunduh file `.xlsx` sesuai periode mingguan atau bulanan yang dipilih.
+- Tombol *export* Excel mengunduh file `.xlsx` sesuai periode mingguan atau bulanan yang dipilih, dengan 3 worksheet (Ringkasan, Jurnal, Tugas), styling hangat, freeze panes, auto-filter, conditional formatting, dan page setup A4 Landscape.
+- Seluruh tanggal/jam pada workbook memakai zona waktu WIB dan hanya berisi data milik `user_id` yang login.
 - Tab **Daftar Tugas** dan **Daftar Jurnal** dapat beralih tanpa memuat ulang seluruh aplikasi, dengan filter bulan WIB yang memengaruhi data daftar.
 - Pagination pada kedua tab menggunakan `per_page` bawaan `10` dan mereset halaman ke `1` saat tab, bulan, atau ukuran halaman berubah.
 - Tata letak tetap nyaman dan tidak terpotong di layar HP maupun laptop.
+- Klik kartu jurnal pada tab **Daftar Jurnal** membuka Pop-up Detail Jurnal dengan foto yang dapat diperbesar/diunduh, tanpa mengubah pagination default `10` maupun filter bulan WIB.
 
 ---
 
@@ -85,3 +90,5 @@ Mengikuti palet warna hangat (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` card, `#
 - **v1.2:** Penambahan tab **Daftar Tugas / Daftar Jurnal** di Dashboard, filter bulan berbasis `Asia/Jakarta`, integrasi pagination (`per_page` default `10`, reset ke halaman `1` saat tab/bulan berubah), dukungan parameter `month` pada endpoint tugas, serta komponen `DashboardListSection`.
 - **v1.3:** Penambahan animasi *stagger/entrance* GSAP pada daftar tugas/jurnal (maksimal 10 item, *dynamic import*, cleanup `gsap.context`), animasi Motion pada menu FAB, *toast*, dan tab rekap. Tidak ada perubahan alur data, pagination, maupun zona waktu.
 - **v1.4:** Seluruh data Dashboard dibatasi `user_id` akun Google yang login; endpoint dilindungi `auth:sanctum`. Zona waktu WIB dan pagination default `10` tidak berubah.
+- **v1.5:** Kartu jurnal pada tab **Daftar Jurnal** membuka Pop-up Detail Jurnal dengan foto (lightbox dan unduhan) memakai endpoint `GET /api/v1/journal-attachments/{id}/file`. Pagination default `10`, filter bulan WIB, dan alur edit/hapus tidak berubah.
+- **v1.6:** Export Excel dirombak menjadi workbook 3 worksheet (Ringkasan, Jurnal, Tugas) memakai PhpSpreadsheet: metadata periode/WIB, KPI rumus dinamis, rekap status & tag, grafik, data jurnal lengkap dengan jumlah foto, data tugas lengkap dengan progres checklist/perulangan/Google Calendar, palet hangat, freeze panes, auto-filter, conditional formatting, lebar kolom otomatis, dan page setup A4 Landscape. Hanya data `user_id` yang login; zona waktu WIB tidak berubah.

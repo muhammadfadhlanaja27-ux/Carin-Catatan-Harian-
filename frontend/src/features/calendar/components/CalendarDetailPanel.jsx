@@ -6,7 +6,7 @@ export default function CalendarDetailPanel({
   selectedDate,
   dayData,
   onCreateJournal,
-  onEditJournal,
+  onOpenJournalDetail,
   onEditTask,
 }) {
   const journals = dayData?.journals || [];
@@ -42,8 +42,17 @@ export default function CalendarDetailPanel({
         {journals.map((journal) => (
           <div
             key={journal.id}
-            onClick={() => onEditJournal(journal)}
-            className="cursor-pointer bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1 transition-colors duration-state-change hover:border-light-outline"
+            onClick={() => onOpenJournalDetail(journal)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onOpenJournalDetail(journal);
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            aria-label={`Buka detail jurnal ${journal.title}`}
+            className="cursor-pointer bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-1 transition-colors duration-state-change hover:border-light-outline outline-none focus-visible:ring-2 focus-visible:ring-light-primary/40"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-label text-label-sm text-on-success-container bg-success-container px-2.5 py-0.5 rounded-full">

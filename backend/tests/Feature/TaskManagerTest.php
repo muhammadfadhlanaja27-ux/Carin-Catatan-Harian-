@@ -218,4 +218,24 @@ class TaskManagerTest extends TestCase
         $resInvalid->assertStatus(422)
             ->assertJsonValidationErrors(['per_page']);
     }
+
+    public function test_task_detail_includes_linked_journal_attachments(): void
+    {
+        $task = $this->user->tasks()->create(['title' => 'Tugas dengan Bukti']);
+        $journal = $this->user->journals()->create([
+            'task_id' => $task->id,
+            'activity_date' => '2026-12-04',
+            'title' => 'Jurnal Bukti',
+            'description' => 'Deskripsi',
+        ]);
+        $attachment = $journal->attachments()->create([
+            'file_path' => 'attachments/bukti.jpg',
+            'caption' => 'Tangkapan layar',
+        ]);
+
+        $this->getJson("/api/v1/tasks/{$task->id}")
+            ->assertOk()
+            ->assertJsonPath('data.journals.0.attachments.0.id', $attachment->id)
+            ->assertJsonPath('data.journals.0.attachments.0.caption', 'Tangkapan layar');
+    }
 }

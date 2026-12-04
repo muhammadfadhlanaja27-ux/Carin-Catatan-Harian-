@@ -2,8 +2,15 @@ import React, { useState, useEffect } from 'react';
 import ModalShell from '../../components/motion/ModalShell';
 import SubtaskList from './components/SubtaskList';
 import TaskActivityTimeline from './components/TaskActivityTimeline';
-import { fetchSubtasks } from '../../services/api';
+import ImageLightbox from '../../components/ui/ImageLightbox';
+import {
+  fetchSubtasks,
+  fetchTask,
+  downloadTaskAttachment,
+  getTaskAttachmentFileUrl,
+} from '../../services/api';
 import { formatFullDateIndo } from '../../utils/date';
+import { buildAttachmentFileName } from '../../utils/file';
 
 const STATUS_LABELS = {
   todo: 'Belum Dimulai (Todo)',
@@ -20,6 +27,10 @@ const PRIORITY_LABELS = {
 export default function TaskDetailModal({ task, isOpen, onClose, onEdit, onChanged }) {
   const [subtasks, setSubtasks] = useState([]);
   const [loadingSubtasks, setLoadingSubtasks] = useState(false);
+  const [detail, setDetail] = useState(null);
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [failedPhotos, setFailedPhotos] = useState(() => new Set());
+  const [downloadError, setDownloadError] = useState('');
 
   const loadSubtasks = async () => {
     if (!task?.id) {
@@ -38,7 +49,24 @@ export default function TaskDetailModal({ task, isOpen, onClose, onEdit, onChang
   };
 
   useEffect(() => {
-    if (isOpen) loadSubtasks();
+    setDetail(null);
+    setSelectedPhoto(null);
+    setFailedPhotos(new Set());
+    setDownloadError('');
+    if (!isOpen || !task?.id) return undefined;
+
+    loadSubtasks();
+
+    let active = true;
+    fetchTask(task.id)
+      .then((data) => {
+        if (active) setDetail(data);
+      })
+      .catch((err) => console.error(err));
+
+    return () => {
+      active = false;
+    };
   }, [task?.id, isOpen]);
 
   const handleSubtaskChange = () => {
@@ -46,7 +74,22 @@ export default function TaskDetailModal({ task, isOpen, onClose, onEdit, onChang
     onChanged?.();
   };
 
+  const handleDownloadPhoto = (photo) => {
+    setDownloadError('');
+    downloadTaskAttachment(photo.attachmentId, photo.fileName).catch(() =>
+      setDownloadError('Gagal mengunduh foto. Coba lagi.')
+    );
+  };
+
+  const markPhotoFailed = (attachmentId) => {
+    setFailedPhotos((previous) => new Set(previous).add(attachmentId));
+  };
+
   if (!task) return null;
+
+  const linkedPhotos = (detail?.journals || []).flatMap((journal) =>
+    (journal.attachments || []).map((attachment) => ({ attachment, journal }))
+  );
 
   const isDone = task.status === 'done';
   const subtasksTotal = task.subtasks_total || 0;
@@ -54,7 +97,14 @@ export default function TaskDetailModal({ task, isOpen, onClose, onEdit, onChang
   const subtasksProgress = subtasksTotal > 0 ? Math.round((subtasksCompleted / subtasksTotal) * 100) : 0;
 
   return (
-    <ModalShell isOpen={isOpen} onClose={onClose} className="max-w-md" labelledBy="task-detail-title">
+    <>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      className="max-w-md"
+      labelledBy="task-detail-title"
+      closeOnEscape={!selectedPhoto}
+    >
       <header className="flex items-center justify-between pb-1 border-b border-light-outline-variant/60">
         <div className="min-w-0">
           <h2 id="task-detail-title" className="font-headline text-headline-md text-light-on-surface">
@@ -176,6 +226,90 @@ export default function TaskDetailModal({ task, isOpen, onClose, onEdit, onChang
           )}
         </fieldset>
 
+        {linkedPhotos.length > 0 && (
+          <section className="border-t border-light-outline-variant/60 pt-gutter-sm">
+            <p className="font-label text-label-md text-light-on-surface mb-2">
+              {linkedPhotos.length} foto terkait
+            </p>
+            {downloadError && (
+              <p
+                role="alert"
+                className="mb-2 px-3 py-2 rounded-lg bg-light-error-container text-light-on-error-container font-body text-body-sm"
+              >
+                {downloadError}
+              </p>
+            )}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {linkedPhotos.map(({ attachment, journal }) => {
+                const photoUrl = getTaskAttachmentFileUrl(attachment.id);
+                const photoFailed = failedPhotos.has(attachment.id);
+                const fileName = buildAttachmentFileName(
+                  'tugas',
+                  task.title,
+                  attachment.id,
+                  attachment.file_path,
+                  journal?.activity_date
+                );
+                return (
+                  <div key={attachment.id} className="relative group">
+                    {photoFailed ? (
+                      <div
+                        role="alert"
+                        className="w-full aspect-video rounded-md border border-light-outline-variant bg-light-surface-container-low flex flex-col items-center justify-center gap-1 text-light-on-surface-variant"
+                      >
+                        <span className="material-symbols-outlined text-title-md">broken_image</span>
+                        <span className="font-body text-body-sm">Gagal dimuat</span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedPhoto({
+                            attachmentId: attachment.id,
+                            file_url: photoUrl,
+                            fileName,
+                            caption: attachment.caption || 'Foto Terkait',
+                          })
+                        }
+                        title={attachment.caption || 'Klik untuk memperbesar'}
+                        aria-label={`Perbesar ${attachment.caption || 'foto terkait'}`}
+                        className="block w-full cursor-pointer rounded-md overflow-hidden border border-light-outline-variant"
+                      >
+                        <img
+                          src={photoUrl}
+                          alt={attachment.caption || 'Foto terkait tugas'}
+                          loading="lazy"
+                          decoding="async"
+                          onError={() => markPhotoFailed(attachment.id)}
+                          className="w-full aspect-video object-cover"
+                        />
+                      </button>
+                    )}
+                    {!photoFailed && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleDownloadPhoto({ attachmentId: attachment.id, fileName })
+                        }
+                        aria-label="Unduh foto"
+                        title="Unduh foto"
+                        className="absolute top-1.5 right-1.5 w-10 h-10 sm:w-8 sm:h-8 rounded-full flex items-center justify-center bg-light-primary/85 text-light-on-primary hover:bg-light-primary transition-colors duration-state-change"
+                      >
+                        <span className="material-symbols-outlined text-body-md">download</span>
+                      </button>
+                    )}
+                    {(attachment.caption || journal?.title) && (
+                      <p className="mt-1 font-body text-body-sm text-light-on-surface-variant truncate">
+                        {attachment.caption || journal.title}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         <TaskActivityTimeline taskId={task.id} onChanged={onChanged} />
       </div>
 
@@ -197,5 +331,12 @@ export default function TaskDetailModal({ task, isOpen, onClose, onEdit, onChang
         </button>
       </div>
     </ModalShell>
+
+    <ImageLightbox
+      image={selectedPhoto}
+      onClose={() => setSelectedPhoto(null)}
+      onDownload={selectedPhoto ? () => handleDownloadPhoto(selectedPhoto) : undefined}
+    />
+    </>
   );
 }

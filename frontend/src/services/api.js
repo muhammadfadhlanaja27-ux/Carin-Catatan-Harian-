@@ -318,6 +318,38 @@ export async function deleteJournalAttachment(attachmentId) {
   return json.data;
 }
 
+export function getTaskAttachmentFileUrl(attachmentId) {
+  return `${API_BASE}/task-attachments/${attachmentId}/file`;
+}
+
+export function getJournalAttachmentFileUrl(attachmentId) {
+  return `${API_BASE}/journal-attachments/${attachmentId}/file`;
+}
+
+async function downloadAttachmentFile(url, fileName) {
+  const res = await apiFetch(url);
+
+  if (!res.ok) throw new Error('Gagal mengunduh foto');
+
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+}
+
+export function downloadTaskAttachment(attachmentId, fileName) {
+  return downloadAttachmentFile(`/task-attachments/${attachmentId}/file?download=1`, fileName);
+}
+
+export function downloadJournalAttachment(attachmentId, fileName) {
+  return downloadAttachmentFile(`/journal-attachments/${attachmentId}/file?download=1`, fileName);
+}
+
 export async function fetchTags({ page = 1, per_page = 10, all = false } = {}) {
   const params = new URLSearchParams();
   if (all) {

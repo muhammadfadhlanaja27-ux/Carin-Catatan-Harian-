@@ -50,6 +50,8 @@ Route::prefix('v1')->group(function () {
         Route::match(['put', 'post'], '/journals/{id}', [JournalController::class, 'update']);
         Route::delete('/journals/{id}', [JournalController::class, 'destroy']);
 
+        Route::get('/task-attachments/{id}/file', [JournalAttachmentController::class, 'file']);
+        Route::get('/journal-attachments/{id}/file', [JournalAttachmentController::class, 'file']);
         Route::delete('/journal-attachments/{id}', [JournalAttachmentController::class, 'destroy']);
         Route::apiResource('tags', TagController::class)->except(['show']);
 

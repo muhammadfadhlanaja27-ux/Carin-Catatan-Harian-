@@ -3,7 +3,7 @@ import Collapse from '../../../components/motion/Collapse';
 import ImageLightbox from '../../../components/ui/ImageLightbox';
 import { formatFullDateIndo } from '../../../utils/date';
 
-export default function JournalCard({ journal, onEdit, onDelete }) {
+export default function JournalCard({ journal, onEdit, onDelete, onOpenDetail }) {
   const [showIssue, setShowIssue] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
 
@@ -12,21 +12,37 @@ export default function JournalCard({ journal, onEdit, onDelete }) {
   const tags = journal.tags || [];
 
   return (
-    <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm transition-colors duration-state-change hover:border-light-outline">
+    <>
+      <article
+        onClick={() => onOpenDetail?.(journal)}
+        className="cursor-pointer bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-sm transition-colors duration-state-change hover:border-light-outline"
+      >
       <header className="flex items-start justify-between gap-2">
         <div>
           <p className="font-label text-label-sm text-light-on-surface-variant">
             {formatFullDateIndo(journal.activity_date)}
           </p>
           <h2 className="font-headline text-title-md text-light-on-surface mt-0.5">
-            {journal.title}
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpenDetail?.(journal);
+              }}
+              className="text-left rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-light-primary/40"
+            >
+              {journal.title}
+            </button>
           </h2>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            onClick={() => onEdit(journal)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onEdit(journal);
+            }}
             className="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change"
             title="Edit jurnal"
           >
@@ -34,7 +50,10 @@ export default function JournalCard({ journal, onEdit, onDelete }) {
           </button>
           <button
             type="button"
-            onClick={() => onDelete(journal)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onDelete(journal);
+            }}
             className="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant hover:text-urgent hover:bg-light-surface-container-low transition-colors duration-state-change"
             title="Hapus jurnal"
           >
@@ -75,7 +94,10 @@ export default function JournalCard({ journal, onEdit, onDelete }) {
         <div className="bg-light-surface-container-low rounded-lg p-3 flex flex-col gap-1 border border-light-outline-variant/50">
           <button
             type="button"
-            onClick={() => setShowIssue((prev) => !prev)}
+            onClick={(event) => {
+              event.stopPropagation();
+              setShowIssue((prev) => !prev);
+            }}
             className="flex items-center justify-between font-label text-label-sm text-light-on-secondary-container"
           >
             <span className="flex items-center gap-1">
@@ -119,7 +141,10 @@ export default function JournalCard({ journal, onEdit, onDelete }) {
               <button
                 key={att.id}
                 type="button"
-                onClick={() => setSelectedImage(att)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setSelectedImage(att);
+                }}
                 className="cursor-pointer group relative rounded-sm overflow-hidden border border-light-outline-variant"
                 title={att.caption || 'Klik untuk perbesar'}
                 aria-label={`Perbesar ${att.caption || 'bukti dokumentasi'}`}
@@ -135,8 +160,10 @@ export default function JournalCard({ journal, onEdit, onDelete }) {
         </div>
       )}
 
+      </article>
+
       {/* Image Preview Modal */}
       <ImageLightbox image={selectedImage} onClose={() => setSelectedImage(null)} />
-    </article>
+    </>
   );
 }
