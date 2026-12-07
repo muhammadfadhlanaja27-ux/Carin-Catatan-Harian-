@@ -68,7 +68,7 @@ Mengikuti `docs/design/DESIGN.md` (canvas `#F7F6F2`, card `#FFFFFF`/`#EEF2EB`, b
 ## 6. Kriteria Selesai (Acceptance Criteria)
 - Pengguna dapat mengaktifkan/menonaktifkan Web Push dari Profil dan menerima notifikasi uji.
 - Pengingat jurnal hanya terkirim Senin–Jumat pada jam yang dikonfigurasi, sekali per hari, dan tidak terkirim bila jurnal hari itu sudah ada.
-- Pengingat deadline terkirim H-1 dan2 jam sebelum tenggat, sekali per jenis, hanya untuk tugas belum selesai.
+- Pengingat deadline terkirim H-1 dan 2 jam sebelum tenggat, sekali per jenis, hanya untuk tugas belum selesai.
 - Event Google Calendar memiliki popup reminder1440 &120 menit; event lama ikut diperbarui saat sync-all.
 - Di IP LAN non-HTTPS, aplikasi menampilkan pesan bahwa Web Push membutuhkan HTTPS/localhost tanpa crash.
 - Data subscription/preference terisolasi per `user_id`; desain mengikuti palet hangat DESIGN.
@@ -76,11 +76,27 @@ Mengikuti `docs/design/DESIGN.md` (canvas `#F7F6F2`, card `#FFFFFF`/`#EEF2EB`, b
 ---
 
 ## 7. Konfigurasi
-1. Generate VAPID: `php -r "require 'vendor/autoload.php'; print_r(\Minishlink\WebPush\VAPID::createVapidKeys());"` lalu isi `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` di `backend/.env`.
-2. Cron: `* * * * * cd /path/to/backend && php artisan schedule:run >> /dev/null 2>&1`.
-3. Push hanya berjalan di secure context (HTTPS atau `localhost`).
+1. Package Web Push backend: `minishlink/web-push` (sudah ada di `composer.json`).
+2. Generate VAPID:
+   `php -r "require 'vendor/autoload.php'; print_r(\Minishlink\WebPush\VAPID::createVapidKeys());"`
+3. Isi `backend/.env`:
+   ```env
+   VAPID_PUBLIC_KEY=<publicKey>
+   VAPID_PRIVATE_KEY=<privateKey>
+   VAPID_SUBJECT=mailto:admin@carin.local
+   ```
+4. Bersihkan cache konfigurasi: `php artisan config:clear`.
+5. Verifikasi `GET /api/v1/push/public-key` mengembalikan `200` dengan `data.publicKey`. Jika `503`, berarti salah satu kunci VAPID masih kosong.
+6. Cron: `* * * * * cd /path/to/backend && php artisan schedule:run >> /dev/null 2>&1`.
+7. Push hanya berjalan di secure context (HTTPS atau `localhost`); IP LAN non-HTTPS menampilkan pesan edukasi tanpa crash.
+8. Troubleshooting:
+   - `503` pada `/push/public-key`: kunci belum diisi, masih ada spasi/newline yang tidak valid, atau public key bukan Base64URL P-256 (65 byte, prefix `0x04`).
+   - `Registration failed - push service error`: helper frontend otomatis membatalkan subscription basi lalu mencoba daftar ulang sekali. Jika tetap gagal, tampilkan pesan untuk memeriksa koneksi, izin notifikasi, dan pengaturan Brave **"Use Google services for push messaging"**.
+   - Akses lewat HTTP non-localhost: toggle dinonaktifkan dan UI menampilkan pesan bahwa Web Push membutuhkan HTTPS atau `localhost`.
 
 ---
 
 ## 8. Log Perubahan
 - **v1.0:** Spesifikasi awal Notifikasi Web Push & Pengingat (subscription, preferensi, scheduler jurnal/deadline, Google Calendar reminder, UI Profil) untuk **Carin**.
+- **v1.1 (2026-12-07):** Panduan konfigurasi VAPID dilengkapi (package, generate kunci, `.env`, `config:clear`, verifikasi endpoint `200`), default `VAPID_SUBJECT=mailto:admin@carin.local`, dan perbaikan salah ketik H-1/2 jam.
+- **v1.2 (2026-12-07):** Validasi public key VAPID (trim + Base64URL P-256 65 byte), retry subscribe setelah unsubscribe subscription basi, dan pesan bantuan `push service error` (Brave/HTTP) di UI Profil.
