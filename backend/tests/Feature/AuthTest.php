@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\GoogleOAuthService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -25,11 +26,15 @@ class AuthTest extends TestCase
     {
         config(['sanctum.stateful' => ['localhost:5173']]);
 
-        $this->mock(GoogleOAuthService::class, function ($mock) {
+        $state = null;
+        $this->mock(GoogleOAuthService::class, function ($mock) use (&$state) {
             $mock->shouldReceive('getAuthUrl')
                 ->once()
-                ->with(\Mockery::type('string'))
-                ->andReturn('https://accounts.google.com/o/oauth2/auth?client_id=test');
+                ->andReturnUsing(function (string $value) use (&$state) {
+                    $state = $value;
+
+                    return 'https://accounts.google.com/o/oauth2/auth?client_id=test';
+                });
         });
 
         $this->withHeader('Origin', 'http://localhost:5173')
@@ -38,60 +43,38 @@ class AuthTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.auth_url', 'https://accounts.google.com/o/oauth2/auth?client_id=test');
 
-        $this->assertSame(40, strlen((string) session('google_oauth_state')));
+        $this->assertNotNull($state);
+        $this->assertTrue(Cache::has('google_oauth_state:'.$state));
     }
 
     public function test_google_redirect_starts_session_without_origin_or_referer(): void
     {
-        $this->mock(GoogleOAuthService::class, function ($mock) {
+        $state = null;
+        $this->mock(GoogleOAuthService::class, function ($mock) use (&$state) {
             $mock->shouldReceive('getAuthUrl')
                 ->once()
-                ->andReturn('https://accounts.google.com/o/oauth2/v2/auth?client_id=test');
+                ->andReturnUsing(function (string $value) use (&$state) {
+                    $state = $value;
+
+                    return 'https://accounts.google.com/o/oauth2/v2/auth?client_id=test';
+                });
         });
 
         $this->getJson('/api/v1/auth/google/redirect')
             ->assertOk()
             ->assertJsonPath('data.auth_url', 'https://accounts.google.com/o/oauth2/v2/auth?client_id=test');
 
-        $this->assertSame(40, strlen((string) session('google_oauth_state')));
-    }
-
-    public function test_oauth_state_survives_cookie_round_trip(): void
-    {
-        config([
-            'session.driver' => 'database',
-            'session.domain' => 'carin.hleven.my.id',
-            'session.secure' => true,
-        ]);
-
-        $this->mock(GoogleOAuthService::class, function ($mock) {
-            $mock->shouldReceive('getAuthUrl')
-                ->once()
-                ->andReturnUsing(fn (string $state) => 'https://accounts.google.com/o/oauth2/v2/auth?state='.$state);
-            $mock->shouldReceive('handleCallback')
-                ->once()
-                ->andThrow(new \RuntimeException('stop after state validation'));
-        });
-
-        $response = $this->getJson('/api/v1/auth/google/redirect')->assertOk();
-        parse_str((string) parse_url($response->json('data.auth_url'), PHP_URL_QUERY), $query);
-
-        $this->withCookie(config('session.cookie'), session()->getId());
-
-        $callback = $this->get('/api/v1/auth/google/callback?code=dummy&state='.$query['state']);
-
-        $callback->assertRedirect();
-        $location = urldecode((string) $callback->headers->get('Location'));
-        $this->assertStringContainsString('Login Google gagal', $location);
-        $this->assertStringNotContainsString('State OAuth', $location);
+        $this->assertNotNull($state);
+        $this->assertTrue(Cache::has('google_oauth_state:'.$state));
     }
 
     public function test_google_callback_rejects_invalid_state(): void
     {
         config(['services.google.frontend_url' => 'http://localhost:5173']);
 
-        $this->withSession(['google_oauth_state' => 'expected-state'])
-            ->get('/api/v1/auth/google/callback?code=abc&state=wrong-state')
+        Cache::put('google_oauth_state:other-state', true, now()->addMinutes(10));
+
+        $this->get('/api/v1/auth/google/callback?code=abc&state=wrong-state')
             ->assertRedirect(
                 'http://localhost:5173/#login?error='.urlencode('State OAuth tidak valid. Silakan coba login lagi.')
             );
@@ -110,11 +93,14 @@ class AuthTest extends TestCase
                 ->andReturn($user);
         });
 
-        $this->withSession(['google_oauth_state' => 'valid-state'])
-            ->get('/api/v1/auth/google/callback?code=valid-code&state=valid-state')
-            ->assertRedirect('http://localhost:5173/#profil?login=success');
+        Cache::put('google_oauth_state:valid-state', true, now()->addMinutes(10));
+
+        $this->get('/api/v1/auth/google/callback?code=valid-code&state=valid-state')
+            ->assertRedirect('http://localhost:5173/#profil?login=success')
+            ->assertCookie(config('session.cookie'));
 
         $this->assertAuthenticatedAs($user);
+        $this->assertFalse(Cache::has('google_oauth_state:valid-state'));
     }
 
     public function test_me_returns_authenticated_user_and_calendar_status(): void

@@ -12,10 +12,10 @@ Menyediakan satu pintu masuk aplikasi melalui **Login Google** yang sekaligus me
 ## 2. Alur Login Google + Google Calendar
 1. Frontend memanggil `GET /api/v1/auth/me`.
 2. Jika belum login (`401`), tampilkan **LoginPage**.
-3. Klik **“Masuk dengan Google”** → `GET /api/v1/auth/google/redirect` (middleware `web`, session state selalu tersedia).
-4. Backend membuat URL OAuth dengan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events`, `access_type=offline`, `prompt=consent`, serta `state` CSRF di session. Frontend hanya mengarahkan browser jika URL bertipe `https` dan host `accounts.google.com`; URL lain ditolak.
+3. Klik **“Masuk dengan Google”** → `GET /api/v1/auth/google/redirect` (middleware `web`; session login disiapkan untuk callback).
+4. Backend membuat `state` acak, menyimpannya single-use di cache 10 menit (`google_oauth_state:{state}`), lalu membuat URL OAuth dengan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events`, `access_type=offline`, serta `prompt=consent`. Frontend hanya mengarahkan browser jika URL bertipe `https` dan host `accounts.google.com`; URL lain ditolak.
 5. Google mengarahkan kembali ke `GET /api/v1/auth/google/callback`.
-6. Backend memvalidasi `state`, menukar `code`, mengambil profil Google, membuat/memperbarui user, menyimpan token Google Calendar milik user, lalu login session.
+6. Backend memvalidasi `state` dengan `Cache::pull('google_oauth_state:{state}')` (single-use), menukar `code`, mengambil profil Google, membuat/memperbarui user, menyimpan token Google Calendar milik user, lalu login session.
 7. Redirect sukses ke `{FRONTEND_URL}/#profil?login=success`; gagal ke `{FRONTEND_URL}/#login?error={message}`.
 8. Google Calendar langsung berstatus terhubung; tidak ada tombol “Hubungkan Google Calendar” terpisah.
 
@@ -97,7 +97,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
    SESSION_SECURE_COOKIE=true
    ```
 4. Jalankan `php artisan config:clear` dan `php artisan route:clear` setelah mengubah `.env`, lalu build ulang frontend.
-5. Produksi HTTPS: set `TRUSTED_PROXIES` sesuai reverse proxy (mis. `127.0.0.1,::1`; `*` hanya bila tidak diketahui); `AppServiceProvider` memaksa `URL::forceScheme('https')`. Pastikan `SESSION_DOMAIN=carin.hleven.my.id`, `SESSION_SECURE_COOKIE=true`, dan `SESSION_SAME_SITE=lax` agar cookie `state` OAuth terbaca saat callback Google.
+5. Produksi HTTPS: set `TRUSTED_PROXIES` sesuai reverse proxy (mis. `127.0.0.1,::1`; `*` hanya bila tidak diketahui); `AppServiceProvider` memaksa `URL::forceScheme('https')`. Pastikan `SESSION_DOMAIN=carin.hleven.my.id`, `SESSION_SECURE_COOKIE=true`, dan `SESSION_SAME_SITE=lax` agar session login tetap konsisten setelah callback Google. `state` OAuth sendiri disimpan di cache, bukan session.
 6. Dev lokal: gunakan `GOOGLE_REDIRECT_URI=http://localhost:8000/api/v1/auth/google/callback`, `FRONTEND_URL=http://localhost:5173`, `SESSION_DOMAIN=null`, dan `SESSION_SECURE_COOKIE=false`; daftarkan redirect URI lokal di Google Console.
 7. Akses IP LAN: sesuaikan `FRONTEND_URL`, `APP_URL`, dan `GOOGLE_REDIRECT_URI` ke alamat LAN, daftarkan redirect URI-nya, lalu jalankan backend dengan `--host=0.0.0.0`. Host `FRONTEND_URL` otomatis ditambahkan ke `SANCTUM_STATEFUL_DOMAINS`.
 
@@ -109,3 +109,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 - **2026-12-07:** Konfigurasi produksi `https://carin.hleven.my.id`: callback OAuth, Sanctum stateful domain, cookie HTTPS, dan CORS credentials; panduan dev lokal/IP LAN tetap tersedia.
 - **2026-12-07:** Redirect OAuth memakai middleware `web` agar session `state` tetap dibuat tanpa `Origin`/`Referer`; frontend memvalidasi URL hanya ke host `accounts.google.com` sebelum navigasi.
 - **2026-12-07:** Konsistensi session produksi: `TRUSTED_PROXIES`, `URL::forceScheme('https')`, cookie `Secure`/`SameSite=lax`, dan test round-trip cookie `state` OAuth.
+- **2026-12-07:** `state` OAuth dipindah ke cache single-use 10 menit agar callback tetap valid saat cookie session cross-site hilang; login session tetap disiapkan lewat middleware `web`.

@@ -109,7 +109,7 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - Respons pagination menyertakan metadata halaman (`current_page`, `per_page`, `total`, `last_page` / `from`–`to`) agar navigasi halaman dan informasi jumlah data konsisten di tampilan HP (*mobile-first*) maupun *desktop*.
 
 ### Google OAuth Callback Redirect URL
-- Endpoint publik `GET /api/v1/auth/google/redirect` membuat URL otorisasi Google dengan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events`. Route memakai middleware `web` agar session OAuth `state` selalu tersedia; frontend hanya boleh bernavigasi ke URL `https` dengan host `accounts.google.com`.
+- Endpoint publik `GET /api/v1/auth/google/redirect` membuat URL otorisasi Google dengan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events`. Parameter `state` disimpan single-use di cache selama 10 menit (`google_oauth_state:{state}`), bukan di session, dan route tetap memakai middleware `web` agar session login siap setelah callback; frontend hanya boleh bernavigasi ke URL `https` dengan host `accounts.google.com`.
 - Endpoint publik `GET /api/v1/auth/google/callback` menukar authorization code, membuat/memperbarui user, menyimpan token Google Calendar, lalu login session.
 - Setelah berhasil, callback melakukan redirect ke **`{FRONTEND_URL}/#profil?login=success`**.
 - `FRONTEND_URL` dikonfigurasi via `services.google.frontend_url` di `config/services.php` (default: `http://localhost:5173`).
@@ -156,5 +156,6 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - **2026-12-07:** Transisi konfigurasi ke produksi `https://carin.hleven.my.id`: `APP_URL`/`FRONTEND_URL`/Sanctum/CORS/cookie HTTPS, `GOOGLE_REDIRECT_URI` produksi, dan `frontend/.env.production` dengan API absolut. Web Push tetap memakai VAPID yang sama namun subscription lama dari localhost perlu didaftarkan ulang. Skema, pagination `10`, dan WIB tidak berubah.
 - **2026-12-07:** Perbaikan redirect OAuth: route `/auth/google/redirect` memakai middleware `web` (session `state` tetap dibuat tanpa `Origin`/`Referer`), dan frontend memvalidasi URL otorisasi hanya ke `accounts.google.com` sebelum navigasi.
 - **2026-12-07:** Perbaikan konsistensi session OAuth produksi: `TRUSTED_PROXIES` + `URL::forceScheme('https')` saat production, cookie `Secure`/`SameSite=lax` pada domain `carin.hleven.my.id`, dan test round-trip cookie `state` OAuth.
+- **2026-12-07:** Perbaikan `State OAuth tidak valid`: parameter `state` dipindah dari session ke cache single-use 10 menit (`Cache::put/pull`), tetap tervalidasi terhadap CSRF, dan session login tetap dibuat lewat middleware `web` saat callback.
 
 ---

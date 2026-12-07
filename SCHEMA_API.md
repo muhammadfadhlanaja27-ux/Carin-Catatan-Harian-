@@ -338,7 +338,7 @@ Callback OAuth Google. Menukar authorization code, membuat/memperbarui user, men
 
 Parameter query:
 - `code` (string, wajib)
-- `state` (string, wajib)
+- `state` (string, wajib; harus cocok dengan cache `google_oauth_state:{state}` yang berlaku 10 menit dan langsung dihapus setelah dipakai)
 
 Respons:
 - Sukses: redirect `302` ke `{FRONTEND_URL}/#profil?login=success`.
@@ -798,3 +798,4 @@ Keterangan relasi:
 | `v1.13` | Penambahan modul Notifikasi & Pengingat: tabel `push_subscriptions` & `notification_preferences`, kolom marker `tasks.reminder_h1_sent_at`/`reminder_h2_sent_at`, endpoint `/api/v1/push/*` dan `/api/v1/notification-preferences`, command scheduler WIB (`notifications:journal`, `notifications:deadline`), serta `reminders.overrides` popup 1440/120 menit pada event Google Calendar (termasuk backfill via `sync-all`). Isolasi `user_id`, pagination default `10`, dan zona waktu `Asia/Jakarta` tidak berubah. |
 | `v1.14` | Catatan konfigurasi VAPID: `VAPID_SUBJECT` default `mailto:admin@carin.local`, wajib `config:clear` setelah mengisi kunci; endpoint publik-kunci/uji mengembalikan `503` bila kunci belum lengkap. Tidak ada perubahan struktur tabel maupun kontrak endpoint. |
 | `v1.15` | Transisi deployment ke `https://carin.hleven.my.id`: base API produksi, callback OAuth, Sanctum stateful domain, cookie HTTPS, dan CORS credentials. Tidak ada perubahan struktur tabel, kontrak endpoint, pagination `10`, maupun WIB. |
+| `v1.16` | Validasi `state` OAuth memakai cache single-use 10 menit (`google_oauth_state:{state}`), bukan session, agar callback cross-site tidak gagal saat cookie session hilang; session login tetap dibuat lewat middleware `web`. |
