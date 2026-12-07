@@ -126,6 +126,7 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 ### Deployment Produksi (`carin.hleven.my.id`)
 - Frontend dan backend memakai satu origin: `https://carin.hleven.my.id`.
 - `backend/.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://carin.hleven.my.id`, `FRONTEND_URL=https://carin.hleven.my.id`, `SANCTUM_STATEFUL_DOMAINS=carin.hleven.my.id` (host tanpa skema), `SESSION_DOMAIN=carin.hleven.my.id`, `SESSION_SECURE_COOKIE=true`, dan `GOOGLE_REDIRECT_URI=https://carin.hleven.my.id/api/v1/auth/google/callback`.
+- `TRUSTED_PROXIES` diisi reverse proxy/load balancer (mis. `127.0.0.1,::1`; `*` hanya bila alamat proxy tidak diketahui) agar `X-Forwarded-Proto` dibaca; `AppServiceProvider` memanggil `URL::forceScheme('https')` saat `APP_ENV=production`.
 - `config/cors.php` mengambil origin dari `FRONTEND_URL` dan `supports_credentials=true`; fallback localhost hanya aktif saat `APP_ENV != production`.
 - `frontend/.env.production`: `VITE_API_BASE_URL=https://carin.hleven.my.id/api/v1` (dev lokal tetap memakai `.env` relatif `/api/v1` + proxy Vite).
 - Google Cloud Console: daftarkan Authorized redirect URI di atas dan authorized domain `hleven.my.id`.
@@ -154,5 +155,6 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - **2026-12-07:** Perbaikan `Registration failed - push service error`: public key VAPID di-`trim` + divalidasi (Base64URL P-256, 65 byte, prefix `0x04`), helper frontend memvalidasi hasil decode dan mendaftar ulang setelah unsubscribe subscription basi, plus pesan bantuan Brave/HTTP yang ramah. Tidak ada perubahan skema, pagination `10`, maupun WIB.
 - **2026-12-07:** Transisi konfigurasi ke produksi `https://carin.hleven.my.id`: `APP_URL`/`FRONTEND_URL`/Sanctum/CORS/cookie HTTPS, `GOOGLE_REDIRECT_URI` produksi, dan `frontend/.env.production` dengan API absolut. Web Push tetap memakai VAPID yang sama namun subscription lama dari localhost perlu didaftarkan ulang. Skema, pagination `10`, dan WIB tidak berubah.
 - **2026-12-07:** Perbaikan redirect OAuth: route `/auth/google/redirect` memakai middleware `web` (session `state` tetap dibuat tanpa `Origin`/`Referer`), dan frontend memvalidasi URL otorisasi hanya ke `accounts.google.com` sebelum navigasi.
+- **2026-12-07:** Perbaikan konsistensi session OAuth produksi: `TRUSTED_PROXIES` + `URL::forceScheme('https')` saat production, cookie `Secure`/`SameSite=lax` pada domain `carin.hleven.my.id`, dan test round-trip cookie `state` OAuth.
 
 ---

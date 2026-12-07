@@ -56,6 +56,36 @@ class AuthTest extends TestCase
         $this->assertSame(40, strlen((string) session('google_oauth_state')));
     }
 
+    public function test_oauth_state_survives_cookie_round_trip(): void
+    {
+        config([
+            'session.driver' => 'database',
+            'session.domain' => 'carin.hleven.my.id',
+            'session.secure' => true,
+        ]);
+
+        $this->mock(GoogleOAuthService::class, function ($mock) {
+            $mock->shouldReceive('getAuthUrl')
+                ->once()
+                ->andReturnUsing(fn (string $state) => 'https://accounts.google.com/o/oauth2/v2/auth?state='.$state);
+            $mock->shouldReceive('handleCallback')
+                ->once()
+                ->andThrow(new \RuntimeException('stop after state validation'));
+        });
+
+        $response = $this->getJson('/api/v1/auth/google/redirect')->assertOk();
+        parse_str((string) parse_url($response->json('data.auth_url'), PHP_URL_QUERY), $query);
+
+        $this->withCookie(config('session.cookie'), session()->getId());
+
+        $callback = $this->get('/api/v1/auth/google/callback?code=dummy&state='.$query['state']);
+
+        $callback->assertRedirect();
+        $location = urldecode((string) $callback->headers->get('Location'));
+        $this->assertStringContainsString('Login Google gagal', $location);
+        $this->assertStringNotContainsString('State OAuth', $location);
+    }
+
     public function test_google_callback_rejects_invalid_state(): void
     {
         config(['services.google.frontend_url' => 'http://localhost:5173']);

@@ -97,8 +97,9 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
    SESSION_SECURE_COOKIE=true
    ```
 4. Jalankan `php artisan config:clear` dan `php artisan route:clear` setelah mengubah `.env`, lalu build ulang frontend.
-5. Dev lokal: gunakan `GOOGLE_REDIRECT_URI=http://localhost:8000/api/v1/auth/google/callback`, `FRONTEND_URL=http://localhost:5173`, `SESSION_DOMAIN=null`, dan `SESSION_SECURE_COOKIE=false`; daftarkan redirect URI lokal di Google Console.
-6. Akses IP LAN: sesuaikan `FRONTEND_URL`, `APP_URL`, dan `GOOGLE_REDIRECT_URI` ke alamat LAN, daftarkan redirect URI-nya, lalu jalankan backend dengan `--host=0.0.0.0`. Host `FRONTEND_URL` otomatis ditambahkan ke `SANCTUM_STATEFUL_DOMAINS`.
+5. Produksi HTTPS: set `TRUSTED_PROXIES` sesuai reverse proxy (mis. `127.0.0.1,::1`; `*` hanya bila tidak diketahui); `AppServiceProvider` memaksa `URL::forceScheme('https')`. Pastikan `SESSION_DOMAIN=carin.hleven.my.id`, `SESSION_SECURE_COOKIE=true`, dan `SESSION_SAME_SITE=lax` agar cookie `state` OAuth terbaca saat callback Google.
+6. Dev lokal: gunakan `GOOGLE_REDIRECT_URI=http://localhost:8000/api/v1/auth/google/callback`, `FRONTEND_URL=http://localhost:5173`, `SESSION_DOMAIN=null`, dan `SESSION_SECURE_COOKIE=false`; daftarkan redirect URI lokal di Google Console.
+7. Akses IP LAN: sesuaikan `FRONTEND_URL`, `APP_URL`, dan `GOOGLE_REDIRECT_URI` ke alamat LAN, daftarkan redirect URI-nya, lalu jalankan backend dengan `--host=0.0.0.0`. Host `FRONTEND_URL` otomatis ditambahkan ke `SANCTUM_STATEFUL_DOMAINS`.
 
 ---
 
@@ -107,3 +108,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 - **2026-12-04:** Penambahan Kartu Notifikasi & Pengingat pada Profil (izin Web Push, jam pengingat jurnal, toggle deadline H-1/2 jam, uji notifikasi) beserta endpoint `push/*` dan `notification-preferences`. Desain mengikuti palet hangat DESIGN; isolasi `user_id` dan WIB tidak berubah.
 - **2026-12-07:** Konfigurasi produksi `https://carin.hleven.my.id`: callback OAuth, Sanctum stateful domain, cookie HTTPS, dan CORS credentials; panduan dev lokal/IP LAN tetap tersedia.
 - **2026-12-07:** Redirect OAuth memakai middleware `web` agar session `state` tetap dibuat tanpa `Origin`/`Referer`; frontend memvalidasi URL hanya ke host `accounts.google.com` sebelum navigasi.
+- **2026-12-07:** Konsistensi session produksi: `TRUSTED_PROXIES`, `URL::forceScheme('https')`, cookie `Secure`/`SameSite=lax`, dan test round-trip cookie `state` OAuth.
