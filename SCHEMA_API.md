@@ -680,6 +680,8 @@ Data yang dikembalikan:
 
 ### 3.7. Notifikasi & Pengingat (`push`, `notification-preferences`)
 
+**Konfigurasi VAPID:** isi `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT=mailto:admin@carin.local` di `backend/.env`, lalu jalankan `php artisan config:clear`. Public key di-`trim` dan divalidasi Base64URL P-256 (65 byte setelah decode, diawali `0x04`); bila salah satu kunci kosong atau public key tidak valid, `GET /api/v1/push/public-key` dan `POST /api/v1/push/test` mengembalikan `503`.
+
 **GET `/api/v1/push/public-key`**
 
 Mengembalikan VAPID public key untuk `PushManager.subscribe()`.
@@ -792,3 +794,4 @@ Keterangan relasi:
 | `v1.11` | Penambahan endpoint `GET /api/v1/journal-attachments/{id}/file?download=0|1` untuk pratinjau/unduh foto jurnal dengan isolasi `user_id`, guard path traversal, dan nama file bersih; payload `GET /api/v1/calendar` memuat `journals.attachments` untuk Pop-up Detail Jurnal. Tanpa tabel/migrasi baru; pagination default `10` dan WIB tidak berubah. |
 | `v1.12` | Export `GET /api/v1/recaps/export` dirombak menjadi workbook `.xlsx` 3 worksheet (Ringkasan, Jurnal, Tugas) dengan PhpSpreadsheet: KPI rumus dinamis, grafik, data tugas/progres/perulangan/Google Calendar, styling hangat, freeze panes, auto-filter, conditional formatting, lebar kolom otomatis, dan page setup A4 Landscape. Hanya data `user_id` yang login; tanpa tabel/migrasi baru, pagination default `10` dan WIB tidak berubah. |
 | `v1.13` | Penambahan modul Notifikasi & Pengingat: tabel `push_subscriptions` & `notification_preferences`, kolom marker `tasks.reminder_h1_sent_at`/`reminder_h2_sent_at`, endpoint `/api/v1/push/*` dan `/api/v1/notification-preferences`, command scheduler WIB (`notifications:journal`, `notifications:deadline`), serta `reminders.overrides` popup 1440/120 menit pada event Google Calendar (termasuk backfill via `sync-all`). Isolasi `user_id`, pagination default `10`, dan zona waktu `Asia/Jakarta` tidak berubah. |
+| `v1.14` | Catatan konfigurasi VAPID: `VAPID_SUBJECT` default `mailto:admin@carin.local`, wajib `config:clear` setelah mengisi kunci; endpoint publik-kunci/uji mengembalikan `503` bila kunci belum lengkap. Tidak ada perubahan struktur tabel maupun kontrak endpoint. |

@@ -124,7 +124,7 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - Logout (`POST /api/v1/auth/logout`) mengakhiri session; token Google Calendar tetap tersimpan. Pemutusan token dilakukan melalui `POST /api/v1/google/disconnect`.
 
 ### Notifikasi & Scheduler
-- VAPID dikonfigurasi via `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` di `backend/.env` (dibaca `config/services.php` bagian `push`).
+- VAPID dikonfigurasi via `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` (default `mailto:admin@carin.local`) di `backend/.env` (dibaca `config/services.php` bagian `push`). Setelah mengubah `.env`, jalankan `php artisan config:clear`; public key di-`trim` dan divalidasi Base64URL P-256 (65 byte, prefix `0x04`), dan bila kunci belum lengkap/tidak valid, endpoint publik-kunci/uji Web Push mengembalikan `503` dengan pesan yang jelas.
 - Command `notifications:journal` dan `notifications:deadline` dijadwalkan `everyMinute()` di `routes/console.php`; cron wajib menjalankan `php artisan schedule:run` setiap menit.
 - Pengiriman push memakai `minishlink/web-push`; endpoint basi (`404`/`410`) dihapus dari `push_subscriptions`.
 - Web Push hanya berjalan pada secure context (HTTPS atau `localhost`); akses IP LAN non-HTTPS menampilkan pesan error yang jelas tanpa crash.
@@ -141,5 +141,7 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - **2026-12-04:** Pop-up Detail Jurnal dari Dashboard, Riwayat Jurnal, dan panel tanggal Kalender (data lengkap, tag, tugas tertaut, kendala/solusi, galeri foto dengan lightbox/Lens dan unduhan), plus endpoint terautentikasi `GET /api/v1/journal-attachments/{id}/file?download=0|1`. Payload `GET /api/v1/calendar` menyertakan `journals.attachments`. Tanpa tabel baru; isolasi `user_id`, pagination default `10`, WIB, dan alur edit/hapus tidak berubah.
 - **2026-12-04:** Export Excel dirombak menjadi workbook 3 worksheet (Ringkasan, Jurnal, Tugas) memakai PhpSpreadsheet: metadata periode/WIB, KPI rumus dinamis, grafik, data jurnal dengan jumlah foto, data tugas dengan progres/perulangan/Google Calendar, palet hangat DESIGN, freeze panes, auto-filter, conditional formatting, dan page setup A4 Landscape. Hanya data `user_id` yang login; tanpa tabel baru, pagination default `10` dan WIB tidak berubah.
 - **2026-12-04:** Penambahan modul pendukung Notifikasi & Pengingat: Web Push PWA (VAPID, `push_subscriptions`, `notification_preferences`), scheduler WIB tiap menit untuk pengingat jurnal Senin–Jumat 17:00 dan deadline H-1/2 jam, serta Google Calendar `reminders.overrides` popup 1440/120 menit. Scope Freeze diperbarui; isolasi `user_id`, pagination default `10`, dan WIB tidak berubah.
+- **2026-12-07:** Perbaikan 503 Web Push: kunci VAPID di-*generate* dan diisi ke `backend/.env`, default `VAPID_SUBJECT=mailto:admin@carin.local`, panduan `config:clear` + verifikasi endpoint `200` ditambahkan. Tidak ada perubahan fitur, skema tabel, pagination `10`, maupun WIB.
+- **2026-12-07:** Perbaikan `Registration failed - push service error`: public key VAPID di-`trim` + divalidasi (Base64URL P-256, 65 byte, prefix `0x04`), helper frontend memvalidasi hasil decode dan mendaftar ulang setelah unsubscribe subscription basi, plus pesan bantuan Brave/HTTP yang ramah. Tidak ada perubahan skema, pagination `10`, maupun WIB.
 
 ---

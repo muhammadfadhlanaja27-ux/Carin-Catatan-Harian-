@@ -12,12 +12,12 @@ class PushController extends Controller
 {
     public function publicKey(): JsonResponse
     {
-        $publicKey = config('services.push.vapid_public_key');
+        $publicKey = $this->validPublicKey();
 
-        if (! $publicKey) {
+        if (! $publicKey || ! config('services.push.vapid_private_key')) {
             return response()->json([
                 'success' => false,
-                'message' => 'VAPID belum dikonfigurasi di server',
+                'message' => 'VAPID belum dikonfigurasi atau public key tidak valid di server',
             ], 503);
         }
 
@@ -26,6 +26,24 @@ class PushController extends Controller
             'message' => 'Public key berhasil dimuat',
             'data' => ['publicKey' => $publicKey],
         ]);
+    }
+
+    private function validPublicKey(): ?string
+    {
+        $key = trim((string) config('services.push.vapid_public_key'));
+
+        if ($key === '' || ! preg_match('/^[A-Za-z0-9_-]+$/', $key)) {
+            return null;
+        }
+
+        $padding = str_repeat('=', (4 - strlen($key) % 4) % 4);
+        $decoded = base64_decode(strtr($key, '-_', '+/').$padding, true);
+
+        if ($decoded === false || strlen($decoded) !== 65 || ord($decoded[0]) !== 4) {
+            return null;
+        }
+
+        return $key;
     }
 
     public function subscribe(Request $request): JsonResponse

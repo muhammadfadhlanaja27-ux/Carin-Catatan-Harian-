@@ -54,9 +54,9 @@ class WebPushService
 
     private function vapidAuth(): array
     {
-        $publicKey = config('services.push.vapid_public_key');
-        $privateKey = config('services.push.vapid_private_key');
-        $subject = config('services.push.vapid_subject');
+        $publicKey = trim((string) config('services.push.vapid_public_key'));
+        $privateKey = trim((string) config('services.push.vapid_private_key'));
+        $subject = trim((string) config('services.push.vapid_subject')) ?: 'mailto:admin@carin.local';
 
         if (! $publicKey || ! $privateKey) {
             throw new RuntimeException('VAPID belum dikonfigurasi di .env');

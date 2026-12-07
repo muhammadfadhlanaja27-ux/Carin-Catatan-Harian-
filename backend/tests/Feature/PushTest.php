@@ -13,6 +13,8 @@ class PushTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const VAPID_PUBLIC_KEY = 'BAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE';
+
     protected User $user;
 
     protected function setUp(): void
@@ -22,7 +24,7 @@ class PushTest extends TestCase
         $this->user = User::factory()->create();
         Sanctum::actingAs($this->user);
         config([
-            'services.push.vapid_public_key' => 'test-public-key',
+            'services.push.vapid_public_key' => self::VAPID_PUBLIC_KEY,
             'services.push.vapid_private_key' => 'test-private-key',
         ]);
     }
@@ -31,12 +33,35 @@ class PushTest extends TestCase
     {
         $this->getJson('/api/v1/push/public-key')
             ->assertOk()
-            ->assertJsonPath('data.publicKey', 'test-public-key');
+            ->assertJsonPath('data.publicKey', self::VAPID_PUBLIC_KEY);
+    }
+
+    public function test_public_key_is_trimmed(): void
+    {
+        config(['services.push.vapid_public_key' => " \n".self::VAPID_PUBLIC_KEY."\n "]);
+
+        $this->getJson('/api/v1/push/public-key')
+            ->assertOk()
+            ->assertJsonPath('data.publicKey', self::VAPID_PUBLIC_KEY);
+    }
+
+    public function test_public_key_returns_service_unavailable_when_key_invalid(): void
+    {
+        config(['services.push.vapid_public_key' => 'not-a-valid-vapid-key']);
+
+        $this->getJson('/api/v1/push/public-key')->assertServiceUnavailable();
     }
 
     public function test_public_key_returns_service_unavailable_when_vapid_missing(): void
     {
         config(['services.push.vapid_public_key' => null]);
+
+        $this->getJson('/api/v1/push/public-key')->assertServiceUnavailable();
+    }
+
+    public function test_public_key_returns_service_unavailable_when_private_key_missing(): void
+    {
+        config(['services.push.vapid_private_key' => null]);
 
         $this->getJson('/api/v1/push/public-key')->assertServiceUnavailable();
     }
