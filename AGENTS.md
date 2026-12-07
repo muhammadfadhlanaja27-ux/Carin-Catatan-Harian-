@@ -109,7 +109,7 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - Respons pagination menyertakan metadata halaman (`current_page`, `per_page`, `total`, `last_page` / `from`–`to`) agar navigasi halaman dan informasi jumlah data konsisten di tampilan HP (*mobile-first*) maupun *desktop*.
 
 ### Google OAuth Callback Redirect URL
-- Endpoint publik `GET /api/v1/auth/google/redirect` membuat URL otorisasi Google dengan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events`.
+- Endpoint publik `GET /api/v1/auth/google/redirect` membuat URL otorisasi Google dengan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events`. Route memakai middleware `web` agar session OAuth `state` selalu tersedia; frontend hanya boleh bernavigasi ke URL `https` dengan host `accounts.google.com`.
 - Endpoint publik `GET /api/v1/auth/google/callback` menukar authorization code, membuat/memperbarui user, menyimpan token Google Calendar, lalu login session.
 - Setelah berhasil, callback melakukan redirect ke **`{FRONTEND_URL}/#profil?login=success`**.
 - `FRONTEND_URL` dikonfigurasi via `services.google.frontend_url` di `config/services.php` (default: `http://localhost:5173`).
@@ -122,6 +122,15 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - Frontend wajib memakai `credentials: 'include'` dan mengambil `/sanctum/csrf-cookie` sebelum request non-GET.
 - Host `FRONTEND_URL` otomatis ditambahkan ke `SANCTUM_STATEFUL_DOMAINS`. Untuk akses IP LAN, set `FRONTEND_URL` ke origin LAN, jalankan backend dengan `--host=0.0.0.0`, dan daftarkan redirect URI LAN di Google Console.
 - Logout (`POST /api/v1/auth/logout`) mengakhiri session; token Google Calendar tetap tersimpan. Pemutusan token dilakukan melalui `POST /api/v1/google/disconnect`.
+
+### Deployment Produksi (`carin.hleven.my.id`)
+- Frontend dan backend memakai satu origin: `https://carin.hleven.my.id`.
+- `backend/.env`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://carin.hleven.my.id`, `FRONTEND_URL=https://carin.hleven.my.id`, `SANCTUM_STATEFUL_DOMAINS=carin.hleven.my.id` (host tanpa skema), `SESSION_DOMAIN=carin.hleven.my.id`, `SESSION_SECURE_COOKIE=true`, dan `GOOGLE_REDIRECT_URI=https://carin.hleven.my.id/api/v1/auth/google/callback`.
+- `config/cors.php` mengambil origin dari `FRONTEND_URL` dan `supports_credentials=true`; fallback localhost hanya aktif saat `APP_ENV != production`.
+- `frontend/.env.production`: `VITE_API_BASE_URL=https://carin.hleven.my.id/api/v1` (dev lokal tetap memakai `.env` relatif `/api/v1` + proxy Vite).
+- Google Cloud Console: daftarkan Authorized redirect URI di atas dan authorized domain `hleven.my.id`.
+- Setelah mengubah konfigurasi: `php artisan config:clear`, `php artisan route:clear`, lalu `npm run build`.
+- Subscription Web Push terikat origin; subscription lama dari localhost tidak berlaku di domain baru dan perlu diaktifkan ulang dari Profil.
 
 ### Notifikasi & Scheduler
 - VAPID dikonfigurasi via `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` (default `mailto:admin@carin.local`) di `backend/.env` (dibaca `config/services.php` bagian `push`). Setelah mengubah `.env`, jalankan `php artisan config:clear`; public key di-`trim` dan divalidasi Base64URL P-256 (65 byte, prefix `0x04`), dan bila kunci belum lengkap/tidak valid, endpoint publik-kunci/uji Web Push mengembalikan `503` dengan pesan yang jelas.
@@ -143,5 +152,7 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - **2026-12-04:** Penambahan modul pendukung Notifikasi & Pengingat: Web Push PWA (VAPID, `push_subscriptions`, `notification_preferences`), scheduler WIB tiap menit untuk pengingat jurnal Senin–Jumat 17:00 dan deadline H-1/2 jam, serta Google Calendar `reminders.overrides` popup 1440/120 menit. Scope Freeze diperbarui; isolasi `user_id`, pagination default `10`, dan WIB tidak berubah.
 - **2026-12-07:** Perbaikan 503 Web Push: kunci VAPID di-*generate* dan diisi ke `backend/.env`, default `VAPID_SUBJECT=mailto:admin@carin.local`, panduan `config:clear` + verifikasi endpoint `200` ditambahkan. Tidak ada perubahan fitur, skema tabel, pagination `10`, maupun WIB.
 - **2026-12-07:** Perbaikan `Registration failed - push service error`: public key VAPID di-`trim` + divalidasi (Base64URL P-256, 65 byte, prefix `0x04`), helper frontend memvalidasi hasil decode dan mendaftar ulang setelah unsubscribe subscription basi, plus pesan bantuan Brave/HTTP yang ramah. Tidak ada perubahan skema, pagination `10`, maupun WIB.
+- **2026-12-07:** Transisi konfigurasi ke produksi `https://carin.hleven.my.id`: `APP_URL`/`FRONTEND_URL`/Sanctum/CORS/cookie HTTPS, `GOOGLE_REDIRECT_URI` produksi, dan `frontend/.env.production` dengan API absolut. Web Push tetap memakai VAPID yang sama namun subscription lama dari localhost perlu didaftarkan ulang. Skema, pagination `10`, dan WIB tidak berubah.
+- **2026-12-07:** Perbaikan redirect OAuth: route `/auth/google/redirect` memakai middleware `web` (session `state` tetap dibuat tanpa `Origin`/`Referer`), dan frontend memvalidasi URL otorisasi hanya ke `accounts.google.com` sebelum navigasi.
 
 ---

@@ -12,8 +12,8 @@ Menyediakan satu pintu masuk aplikasi melalui **Login Google** yang sekaligus me
 ## 2. Alur Login Google + Google Calendar
 1. Frontend memanggil `GET /api/v1/auth/me`.
 2. Jika belum login (`401`), tampilkan **LoginPage**.
-3. Klik **“Masuk dengan Google”** → `GET /api/v1/auth/google/redirect`.
-4. Backend membuat URL OAuth dengan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events`, `access_type=offline`, `prompt=consent`, serta `state` CSRF di session.
+3. Klik **“Masuk dengan Google”** → `GET /api/v1/auth/google/redirect` (middleware `web`, session state selalu tersedia).
+4. Backend membuat URL OAuth dengan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events`, `access_type=offline`, `prompt=consent`, serta `state` CSRF di session. Frontend hanya mengarahkan browser jika URL bertipe `https` dan host `accounts.google.com`; URL lain ditolak.
 5. Google mengarahkan kembali ke `GET /api/v1/auth/google/callback`.
 6. Backend memvalidasi `state`, menukar `code`, mengambil profil Google, membuat/memperbarui user, menyimpan token Google Calendar milik user, lalu login session.
 7. Redirect sukses ke `{FRONTEND_URL}/#profil?login=success`; gagal ke `{FRONTEND_URL}/#login?error={message}`.
@@ -85,15 +85,25 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 ---
 
 ## 7. Konfigurasi Google Cloud Console
-1. Tambahkan **Authorized redirect URI**: `http://localhost:8000/api/v1/auth/google/callback` pada OAuth 2.0 Client ID. Untuk production, sesuaikan dengan `APP_URL` dan `GOOGLE_REDIRECT_URI`.
+1. Produksi: tambahkan **Authorized redirect URI** `https://carin.hleven.my.id/api/v1/auth/google/callback` pada OAuth 2.0 Client ID dan authorized domain `hleven.my.id`.
 2. Aktifkan scope `openid`, `email`, `profile`, dan `https://www.googleapis.com/auth/calendar.events` pada OAuth consent screen.
-3. Isi `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, dan `FRONTEND_URL` di `backend/.env`.
-4. Jalankan `php artisan config:clear` setelah mengubah `.env` bila sebelumnya pernah menjalankan `config:cache`.
-5. Untuk akses via IP LAN: set `FRONTEND_URL=http://<IP-LAN>:5173`, `APP_URL=http://<IP-LAN>:8000`, dan `GOOGLE_REDIRECT_URI=http://<IP-LAN>:8000/api/v1/auth/google/callback`; daftarkan redirect URI tersebut di Google Console; jalankan backend dengan `php artisan serve --host=0.0.0.0 --port=8000`. Vite sudah listen di `0.0.0.0`.
-6. Biarkan `SESSION_DOMAIN=null` agar cookie session bersifat host-only dan tetap bekerja untuk `localhost` maupun IP LAN. Host `FRONTEND_URL` otomatis ditambahkan ke `SANCTUM_STATEFUL_DOMAINS`.
+3. Isi `backend/.env` produksi:
+   ```env
+   APP_URL=https://carin.hleven.my.id
+   FRONTEND_URL=https://carin.hleven.my.id
+   GOOGLE_REDIRECT_URI=https://carin.hleven.my.id/api/v1/auth/google/callback
+   SANCTUM_STATEFUL_DOMAINS=carin.hleven.my.id
+   SESSION_DOMAIN=carin.hleven.my.id
+   SESSION_SECURE_COOKIE=true
+   ```
+4. Jalankan `php artisan config:clear` dan `php artisan route:clear` setelah mengubah `.env`, lalu build ulang frontend.
+5. Dev lokal: gunakan `GOOGLE_REDIRECT_URI=http://localhost:8000/api/v1/auth/google/callback`, `FRONTEND_URL=http://localhost:5173`, `SESSION_DOMAIN=null`, dan `SESSION_SECURE_COOKIE=false`; daftarkan redirect URI lokal di Google Console.
+6. Akses IP LAN: sesuaikan `FRONTEND_URL`, `APP_URL`, dan `GOOGLE_REDIRECT_URI` ke alamat LAN, daftarkan redirect URI-nya, lalu jalankan backend dengan `--host=0.0.0.0`. Host `FRONTEND_URL` otomatis ditambahkan ke `SANCTUM_STATEFUL_DOMAINS`.
 
 ---
 
 ## 8. Log Perubahan
 - **2026-12-03:** Pembuatan modul Autentikasi Google & Profil (login OAuth 2.0 satu alur dengan Google Calendar, isolasi data per `user_id`, halaman Login/Profil, navbar Profil, dan logout).
 - **2026-12-04:** Penambahan Kartu Notifikasi & Pengingat pada Profil (izin Web Push, jam pengingat jurnal, toggle deadline H-1/2 jam, uji notifikasi) beserta endpoint `push/*` dan `notification-preferences`. Desain mengikuti palet hangat DESIGN; isolasi `user_id` dan WIB tidak berubah.
+- **2026-12-07:** Konfigurasi produksi `https://carin.hleven.my.id`: callback OAuth, Sanctum stateful domain, cookie HTTPS, dan CORS credentials; panduan dev lokal/IP LAN tetap tersedia.
+- **2026-12-07:** Redirect OAuth memakai middleware `web` agar session `state` tetap dibuat tanpa `Origin`/`Referer`; frontend memvalidasi URL hanya ke host `accounts.google.com` sebelum navigasi.

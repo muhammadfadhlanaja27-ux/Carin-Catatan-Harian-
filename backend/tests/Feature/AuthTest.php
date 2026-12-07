@@ -23,6 +23,8 @@ class AuthTest extends TestCase
 
     public function test_google_redirect_returns_auth_url_and_stores_state(): void
     {
+        config(['sanctum.stateful' => ['localhost:5173']]);
+
         $this->mock(GoogleOAuthService::class, function ($mock) {
             $mock->shouldReceive('getAuthUrl')
                 ->once()
@@ -39,6 +41,21 @@ class AuthTest extends TestCase
         $this->assertSame(40, strlen((string) session('google_oauth_state')));
     }
 
+    public function test_google_redirect_starts_session_without_origin_or_referer(): void
+    {
+        $this->mock(GoogleOAuthService::class, function ($mock) {
+            $mock->shouldReceive('getAuthUrl')
+                ->once()
+                ->andReturn('https://accounts.google.com/o/oauth2/v2/auth?client_id=test');
+        });
+
+        $this->getJson('/api/v1/auth/google/redirect')
+            ->assertOk()
+            ->assertJsonPath('data.auth_url', 'https://accounts.google.com/o/oauth2/v2/auth?client_id=test');
+
+        $this->assertSame(40, strlen((string) session('google_oauth_state')));
+    }
+
     public function test_google_callback_rejects_invalid_state(): void
     {
         config(['services.google.frontend_url' => 'http://localhost:5173']);
@@ -46,7 +63,7 @@ class AuthTest extends TestCase
         $this->withSession(['google_oauth_state' => 'expected-state'])
             ->get('/api/v1/auth/google/callback?code=abc&state=wrong-state')
             ->assertRedirect(
-                'http://localhost:5173/#login?error=' . urlencode('State OAuth tidak valid. Silakan coba login lagi.')
+                'http://localhost:5173/#login?error='.urlencode('State OAuth tidak valid. Silakan coba login lagi.')
             );
     }
 

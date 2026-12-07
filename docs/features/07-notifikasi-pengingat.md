@@ -93,6 +93,7 @@ Mengikuti `docs/design/DESIGN.md` (canvas `#F7F6F2`, card `#FFFFFF`/`#EEF2EB`, b
    - `503` pada `/push/public-key`: kunci belum diisi, masih ada spasi/newline yang tidak valid, atau public key bukan Base64URL P-256 (65 byte, prefix `0x04`).
    - `Registration failed - push service error`: helper frontend otomatis membatalkan subscription basi lalu mencoba daftar ulang sekali. Jika tetap gagal, tampilkan pesan untuk memeriksa koneksi, izin notifikasi, dan pengaturan Brave **"Use Google services for push messaging"**.
    - Akses lewat HTTP non-localhost: toggle dinonaktifkan dan UI menampilkan pesan bahwa Web Push membutuhkan HTTPS atau `localhost`.
+- Subscription Web Push terikat origin. Setelah pindah ke `https://carin.hleven.my.id`, subscription lama dari localhost tidak berlaku dan perlu diaktifkan ulang dari halaman Profil.
 
 ---
 
@@ -100,3 +101,4 @@ Mengikuti `docs/design/DESIGN.md` (canvas `#F7F6F2`, card `#FFFFFF`/`#EEF2EB`, b
 - **v1.0:** Spesifikasi awal Notifikasi Web Push & Pengingat (subscription, preferensi, scheduler jurnal/deadline, Google Calendar reminder, UI Profil) untuk **Carin**.
 - **v1.1 (2026-12-07):** Panduan konfigurasi VAPID dilengkapi (package, generate kunci, `.env`, `config:clear`, verifikasi endpoint `200`), default `VAPID_SUBJECT=mailto:admin@carin.local`, dan perbaikan salah ketik H-1/2 jam.
 - **v1.2 (2026-12-07):** Validasi public key VAPID (trim + Base64URL P-256 65 byte), retry subscribe setelah unsubscribe subscription basi, dan pesan bantuan `push service error` (Brave/HTTP) di UI Profil.
+- **v1.3 (2026-12-07):** Catatan migrasi origin produksi `https://carin.hleven.my.id`; subscription Web Push lama dari localhost harus didaftarkan ulang.

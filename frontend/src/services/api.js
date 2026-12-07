@@ -86,7 +86,18 @@ export async function fetchGoogleLoginUrl() {
   const res = await apiFetch('/auth/google/redirect');
   if (!res.ok) throw await readError(res, 'Gagal memuat URL login Google');
   const json = await res.json();
-  return json.data.auth_url;
+  const authUrl = json.data.auth_url;
+
+  try {
+    const url = new URL(authUrl);
+    if (url.protocol !== 'https:' || url.hostname !== 'accounts.google.com') {
+      throw new Error('invalid');
+    }
+  } catch {
+    throw new Error('URL login Google tidak valid. Coba lagi nanti.');
+  }
+
+  return authUrl;
 }
 
 export async function logout() {

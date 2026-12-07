@@ -344,6 +344,8 @@ Respons:
 - Sukses: redirect `302` ke `{FRONTEND_URL}/#profil?login=success`.
 - Gagal: redirect `302` ke `{FRONTEND_URL}/#login?error={message}`.
 
+**Deployment produksi:** base URL `https://carin.hleven.my.id/api/v1`, OAuth callback `https://carin.hleven.my.id/api/v1/auth/google/callback`, `SANCTUM_STATEFUL_DOMAINS=carin.hleven.my.id`, `SESSION_DOMAIN=carin.hleven.my.id`, `SESSION_SECURE_COOKIE=true`, dan CORS `https://carin.hleven.my.id` dengan credentials.
+
 **GET `/api/v1/auth/me`**
 
 Mengambil data akun aktif dan status Google Calendar.
@@ -795,3 +797,4 @@ Keterangan relasi:
 | `v1.12` | Export `GET /api/v1/recaps/export` dirombak menjadi workbook `.xlsx` 3 worksheet (Ringkasan, Jurnal, Tugas) dengan PhpSpreadsheet: KPI rumus dinamis, grafik, data tugas/progres/perulangan/Google Calendar, styling hangat, freeze panes, auto-filter, conditional formatting, lebar kolom otomatis, dan page setup A4 Landscape. Hanya data `user_id` yang login; tanpa tabel/migrasi baru, pagination default `10` dan WIB tidak berubah. |
 | `v1.13` | Penambahan modul Notifikasi & Pengingat: tabel `push_subscriptions` & `notification_preferences`, kolom marker `tasks.reminder_h1_sent_at`/`reminder_h2_sent_at`, endpoint `/api/v1/push/*` dan `/api/v1/notification-preferences`, command scheduler WIB (`notifications:journal`, `notifications:deadline`), serta `reminders.overrides` popup 1440/120 menit pada event Google Calendar (termasuk backfill via `sync-all`). Isolasi `user_id`, pagination default `10`, dan zona waktu `Asia/Jakarta` tidak berubah. |
 | `v1.14` | Catatan konfigurasi VAPID: `VAPID_SUBJECT` default `mailto:admin@carin.local`, wajib `config:clear` setelah mengisi kunci; endpoint publik-kunci/uji mengembalikan `503` bila kunci belum lengkap. Tidak ada perubahan struktur tabel maupun kontrak endpoint. |
+| `v1.15` | Transisi deployment ke `https://carin.hleven.my.id`: base API produksi, callback OAuth, Sanctum stateful domain, cookie HTTPS, dan CORS credentials. Tidak ada perubahan struktur tabel, kontrak endpoint, pagination `10`, maupun WIB. |

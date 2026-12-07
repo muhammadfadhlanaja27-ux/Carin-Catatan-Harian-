@@ -1,5 +1,18 @@
 <?php
 
+$allowedOrigins = [
+    rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/'),
+];
+
+if (env('APP_ENV', 'production') !== 'production') {
+    $allowedOrigins = array_merge($allowedOrigins, [
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+        'http://localhost:5174',
+        'http://127.0.0.1:5174',
+    ]);
+}
+
 return [
 
     /*
@@ -19,13 +32,7 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => array_filter(array_unique([
-        rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/'),
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-        'http://localhost:5174',
-        'http://127.0.0.1:5174',
-    ])),
+    'allowed_origins' => array_values(array_filter(array_unique($allowedOrigins))),
 
     'allowed_origins_patterns' => [],
 
