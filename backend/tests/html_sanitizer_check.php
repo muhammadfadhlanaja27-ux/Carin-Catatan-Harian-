@@ -160,5 +160,26 @@ check(
     contains(file_get_contents(__DIR__ . '/../app/Http/Controllers/Api/TaskController.php'), 'HtmlSanitizer::sanitizeOrNull(')
 );
 
+// --- 14. Fail-safe tanpa ext-dom/libxml: buang tag, simpan teks biasa
+class NoDomSanitizer extends HtmlSanitizer
+{
+    protected static function canUseDom(): bool
+    {
+        return false;
+    }
+}
+
+$danger = '<p onclick="alert(1)">Halo <strong>dunia</strong><script>alert(2)</script></p><img src=x onerror=alert(3)>';
+$fallback = NoDomSanitizer::sanitize($danger);
+check('fallback: tanpa tag', !contains($fallback, '<'));
+check('fallback: teks dipertahankan', contains($fallback, 'Halo dunia'));
+check('fallback: tidak fatal', is_string($fallback) && $fallback !== '');
+check('fallback: teks biasa tetap utuh', NoDomSanitizer::sanitize("baris <b>literal</b>") === "baris <b>literal</b>");
+check('fallback: HTML berbahaya tidak memuat skrip', !contains($fallback, 'onerror'));
+check('fallback: plainOrNull HTML berbahaya jadi teks', NoDomSanitizer::plainOrNull('<p>Kendala</p>') === 'Kendala');
+check('plainOrNull: "<p></p>" -> null', HtmlSanitizer::plainOrNull('<p></p>') === null);
+check('plainOrNull: HTML -> teks', HtmlSanitizer::plainOrNull('<p onclick="x">A &amp; B</p>') === 'A & B');
+check('plainOrNull: teks biasa utuh', HtmlSanitizer::plainOrNull('Kendala asli') === 'Kendala asli');
+
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n{$fail} GAGAL\n";
 exit($fail === 0 ? 0 : 1);

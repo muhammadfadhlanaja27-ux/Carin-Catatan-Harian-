@@ -132,8 +132,8 @@ class JournalController extends Controller
             'title' => $validated['title'],
             'description' => $description,
             'task_id' => $validated['task_id'] ?? null,
-            'issue' => HtmlSanitizer::sanitizeOrNull($validated['issue'] ?? null),
-            'solution' => HtmlSanitizer::sanitizeOrNull($validated['solution'] ?? null),
+            'issue' => HtmlSanitizer::plainOrNull($validated['issue'] ?? null),
+            'solution' => HtmlSanitizer::plainOrNull($validated['solution'] ?? null),
         ]);
 
         // Sync tags
@@ -200,8 +200,8 @@ class JournalController extends Controller
             }
         }
         if (array_key_exists('task_id', $validated)) $updateData['task_id'] = $validated['task_id'];
-        if (array_key_exists('issue', $validated)) $updateData['issue'] = HtmlSanitizer::sanitizeOrNull($validated['issue']);
-        if (array_key_exists('solution', $validated)) $updateData['solution'] = HtmlSanitizer::sanitizeOrNull($validated['solution']);
+        if (array_key_exists('issue', $validated)) $updateData['issue'] = HtmlSanitizer::plainOrNull($validated['issue']);
+        if (array_key_exists('solution', $validated)) $updateData['solution'] = HtmlSanitizer::plainOrNull($validated['solution']);
 
         $journal->update($updateData);
 

@@ -27,10 +27,30 @@ class HtmlSanitizer
     /** Sanitasi HTML; teks biasa lolos tanpa diubah. */
     public static function sanitize(?string $value): ?string
     {
-        if (!is_string($value) || $value === '' || !self::isHtml($value)) {
+        if (!is_string($value) || $value === '' || !static::isHtml($value)) {
             return $value;
         }
 
+        // Fail-safe: tanpa ext-dom/libxml jangan fatal, simpan sebagai teks.
+        if (!static::canUseDom()) {
+            return self::toText($value);
+        }
+
+        try {
+            return static::sanitizeWithDom($value);
+        } catch (\Throwable $e) {
+            return self::toText($value);
+        }
+    }
+
+    /** ext-dom + libxml tersedia? */
+    protected static function canUseDom(): bool
+    {
+        return class_exists(\DOMDocument::class) && extension_loaded('libxml');
+    }
+
+    private static function sanitizeWithDom(string $value): string
+    {
         $dom = new \DOMDocument('1.0', 'UTF-8');
         $previous = libxml_use_internal_errors(true);
         // LIBXML_NONET: tidak ada pemuatan resource jaringan/DTO.
@@ -71,6 +91,20 @@ class HtmlSanitizer
     public static function sanitizeOrNull(?string $value): ?string
     {
         return self::isBlank($value) ? null : self::sanitize($value);
+    }
+
+    /**
+     * Field yang disimpan & ditampilkan sebagai teks polos (kendala/solusi):
+     * HTML diratakan jadi teks, kosong -> null.
+     */
+    public static function plainOrNull(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $text = self::toText(self::sanitize($value));
+
+        return $text === '' ? null : $text;
     }
 
     /** True bila tidak ada teks berarti (termasuk "<p></p>", "<p><br></p>"). */
