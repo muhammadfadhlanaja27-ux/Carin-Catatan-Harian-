@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import Underline from '@tiptap/extension-underline'
 import { htmlToText, plainToHtml } from '../../utils/notesHtml'
 
 const BTN =
@@ -65,11 +64,16 @@ function Toolbar({ editor }) {
 export default function RichTextEditor({ value, onChange, rows = 4 }) {
   const editor = useEditor({
     extensions: [
+      // StarterKit v3 sudah memuat underline dan link (jangan didaftarkan ulang).
+      // Matikan yang di luar allowlist sanitizer agar HTML tersimpan konsisten.
       StarterKit.configure({
         heading: { levels: [2, 3] },
         link: { openOnClick: false, autolink: true },
+        code: false,
+        codeBlock: false,
+        blockquote: false,
+        horizontalRule: false,
       }),
-      Underline,
     ],
     content: plainToHtml(value || '') || '<p></p>',
     editorProps: {
