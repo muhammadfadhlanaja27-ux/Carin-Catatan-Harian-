@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\JournalAttachment;
+use App\Services\ImageOptimizer;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,9 +59,7 @@ class JournalAttachmentController extends Controller
             $query->where('user_id', $request->user()->id);
         })->findOrFail($id);
 
-        if ($attachment->file_path && Storage::disk('public')->exists($attachment->file_path)) {
-            Storage::disk('public')->delete($attachment->file_path);
-        }
+        ImageOptimizer::delete((string) $attachment->file_path);
 
         $attachment->delete();
 
