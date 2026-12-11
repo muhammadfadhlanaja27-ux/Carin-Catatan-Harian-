@@ -4,9 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\ImageOptimizer;
+use App\Support\HtmlSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -105,10 +106,10 @@ class JournalController extends Controller
         $validated = $request->validate([
             'activity_date' => 'required|date',
             'title' => 'required|string|max:200',
-            'description' => 'required|string',
+            'description' => 'required|string|max:30000',
             'task_id' => ['nullable', Rule::exists('tasks', 'id')->where('user_id', $request->user()->id)],
-            'issue' => 'nullable|string',
-            'solution' => 'nullable|string',
+            'issue' => 'nullable|string|max:30000',
+            'solution' => 'nullable|string|max:30000',
             'tags' => 'nullable|array',
             'tags.*' => 'nullable',
             'attachments' => 'nullable|array',
@@ -122,10 +123,10 @@ class JournalController extends Controller
         $journal = $user->journals()->create([
             'activity_date' => $validated['activity_date'],
             'title' => $validated['title'],
-            'description' => $validated['description'],
+            'description' => HtmlSanitizer::sanitize($validated['description']),
             'task_id' => $validated['task_id'] ?? null,
-            'issue' => $validated['issue'] ?? null,
-            'solution' => $validated['solution'] ?? null,
+            'issue' => HtmlSanitizer::sanitize($validated['issue'] ?? null),
+            'solution' => HtmlSanitizer::sanitize($validated['solution'] ?? null),
         ]);
 
         // Sync tags
@@ -139,7 +140,7 @@ class JournalController extends Controller
             $captions = $request->input('captions', []);
             foreach ($request->file('attachments') as $index => $file) {
                 if ($file && $file->isValid()) {
-                    $path = $file->store('attachments', 'public');
+                    $path = ImageOptimizer::store($file);
                     $caption = $captions[$index] ?? null;
                     $journal->attachments()->create([
                         'file_path' => $path,
@@ -170,10 +171,10 @@ class JournalController extends Controller
         $validated = $request->validate([
             'activity_date' => 'sometimes|required|date',
             'title' => 'sometimes|required|string|max:200',
-            'description' => 'sometimes|required|string',
+            'description' => 'sometimes|required|string|max:30000',
             'task_id' => ['nullable', Rule::exists('tasks', 'id')->where('user_id', $request->user()->id)],
-            'issue' => 'nullable|string',
-            'solution' => 'nullable|string',
+            'issue' => 'nullable|string|max:30000',
+            'solution' => 'nullable|string|max:30000',
             'tags' => 'nullable|array',
             'tags.*' => 'nullable',
             'attachments' => 'nullable|array',
@@ -185,10 +186,10 @@ class JournalController extends Controller
         $updateData = [];
         if (array_key_exists('activity_date', $validated)) $updateData['activity_date'] = $validated['activity_date'];
         if (array_key_exists('title', $validated)) $updateData['title'] = $validated['title'];
-        if (array_key_exists('description', $validated)) $updateData['description'] = $validated['description'];
+        if (array_key_exists('description', $validated)) $updateData['description'] = HtmlSanitizer::sanitize($validated['description']);
         if (array_key_exists('task_id', $validated)) $updateData['task_id'] = $validated['task_id'];
-        if (array_key_exists('issue', $validated)) $updateData['issue'] = $validated['issue'];
-        if (array_key_exists('solution', $validated)) $updateData['solution'] = $validated['solution'];
+        if (array_key_exists('issue', $validated)) $updateData['issue'] = HtmlSanitizer::sanitize($validated['issue']);
+        if (array_key_exists('solution', $validated)) $updateData['solution'] = HtmlSanitizer::sanitize($validated['solution']);
 
         $journal->update($updateData);
 
@@ -203,7 +204,7 @@ class JournalController extends Controller
             $captions = $request->input('captions', []);
             foreach ($request->file('attachments') as $index => $file) {
                 if ($file && $file->isValid()) {
-                    $path = $file->store('attachments', 'public');
+                    $path = ImageOptimizer::store($file);
                     $caption = $captions[$index] ?? null;
                     $journal->attachments()->create([
                         'file_path' => $path,
@@ -231,9 +232,7 @@ class JournalController extends Controller
         $journal = $request->user()->journals()->with('attachments')->findOrFail($id);
 
         foreach ($journal->attachments as $attachment) {
-            if ($attachment->file_path && Storage::disk('public')->exists($attachment->file_path)) {
-                Storage::disk('public')->delete($attachment->file_path);
-            }
+            ImageOptimizer::delete((string) $attachment->file_path);
         }
 
         $journal->delete();

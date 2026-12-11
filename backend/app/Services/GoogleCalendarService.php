@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Task;
 use App\Models\User;
+use App\Support\HtmlSanitizer;
 use Carbon\Carbon;
 use Google\Client;
 use Google\Service\Calendar;
@@ -127,7 +128,7 @@ class GoogleCalendarService
         $event = new Event;
         $event->setSummary('[Carin] '.$task->title);
 
-        $description = $task->description ?? '';
+        $description = HtmlSanitizer::toText($task->description ?? '');
         if ($task->status === 'done') {
             $description = '[SELESAI] '.$description;
         }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Carbon\Carbon;
+use App\Support\HtmlSanitizer;
 use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Chart\Chart;
@@ -153,7 +154,7 @@ class RecapExportController extends Controller
                 $index + 1,
                 Carbon::parse($journal->activity_date),
                 $journal->title,
-                $journal->description,
+                HtmlSanitizer::toText($journal->description),
                 $journal->tags->pluck('name')->implode(', ') ?: '-',
                 $journal->task?->title ?: '-',
                 $journal->attachments->count(),
@@ -180,7 +181,7 @@ class RecapExportController extends Controller
             $rows[] = [
                 $index + 1,
                 $task->title,
-                $task->description ?: '-',
+                HtmlSanitizer::toText($task->description) ?: '-',
                 $task->deadline_date ? Carbon::parse($task->deadline_date) : null,
                 $task->deadline_time ?: '-',
                 $priorityLabels[$task->priority] ?? $task->priority,

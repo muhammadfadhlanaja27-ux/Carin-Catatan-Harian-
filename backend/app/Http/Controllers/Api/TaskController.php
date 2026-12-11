@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\GoogleCalendarService;
 use App\Services\RecurringTaskService;
 use App\Services\TaskActivityService;
+use App\Support\HtmlSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -124,7 +125,7 @@ class TaskController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:200',
-            'description' => 'nullable|string',
+            'description' => 'nullable|string|max:30000',
             'deadline_date' => 'nullable|date',
             'deadline_time' => 'nullable|date_format:H:i',
             'priority' => 'nullable|in:low,medium,high',
@@ -186,6 +187,10 @@ class TaskController extends Controller
 
         $subtasksInput = $validated['subtasks'] ?? [];
         unset($validated['subtasks']);
+
+        if (array_key_exists('description', $validated)) {
+            $validated['description'] = HtmlSanitizer::sanitize($validated['description']);
+        }
 
         $task = $request->user()->tasks()->create($validated);
 
@@ -254,7 +259,7 @@ class TaskController extends Controller
 
         $validated = $request->validate([
             'title' => 'sometimes|required|string|max:200',
-            'description' => 'nullable|string',
+            'description' => 'nullable|string|max:30000',
             'deadline_date' => 'nullable|date',
             'deadline_time' => 'nullable|date_format:H:i',
             'priority' => 'sometimes|in:low,medium,high',
@@ -316,6 +321,10 @@ class TaskController extends Controller
             } elseif ($validated['status'] !== 'done' && $task->status === 'done') {
                 $validated['completed_at'] = null;
             }
+        }
+
+        if (array_key_exists('description', $validated)) {
+            $validated['description'] = HtmlSanitizer::sanitize($validated['description']);
         }
 
         $task->update($validated);
