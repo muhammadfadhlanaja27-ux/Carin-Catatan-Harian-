@@ -3,6 +3,7 @@ import ModalShell from '../../components/motion/ModalShell';
 import SubtaskList from './components/SubtaskList';
 import TaskActivityTimeline from './components/TaskActivityTimeline';
 import ImageLightbox from '../../components/ui/ImageLightbox';
+import RichNote from '../../components/RichNote';
 import {
   fetchSubtasks,
   fetchTask,
@@ -133,9 +134,10 @@ export default function TaskDetailModal({ task, isOpen, onClose, onEdit, onChang
         </h3>
 
         {task.description && (
-          <p className="font-body text-body-sm text-light-on-surface-variant whitespace-pre-wrap">
-            {task.description}
-          </p>
+          <RichNote
+            value={task.description}
+            className="font-body text-body-sm text-light-on-surface-variant"
+          />
         )}
 
         <div className="flex flex-wrap gap-1.5">

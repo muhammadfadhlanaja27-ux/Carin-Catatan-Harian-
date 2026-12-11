@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatFullDateIndo } from '../../utils/date';
+import { htmlToText } from '../../utils/notesHtml';
 
 export default function TaskCardFull({
   task,
@@ -154,7 +155,7 @@ export default function TaskCardFull({
             </h2>
             {task.description && (
               <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
-                {task.description}
+                {htmlToText(task.description)}
               </p>
             )}
           </div>

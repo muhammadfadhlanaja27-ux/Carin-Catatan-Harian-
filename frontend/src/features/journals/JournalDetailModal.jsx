@@ -6,6 +6,7 @@ import {
   getJournalAttachmentFileUrl,
 } from '../../services/api';
 import { formatActivityDateGroup, formatFullDateIndo, formatTimeWib } from '../../utils/date';
+import RichNote from '../../components/RichNote';
 import { buildAttachmentFileName, isImageUrl, thumbUrl } from '../../utils/file';
 
 const TASK_STATUS_LABELS = {
@@ -91,9 +92,10 @@ export default function JournalDetailModal({ journal, isOpen, onClose, onEdit })
           <h3 className="font-headline text-title-lg text-light-on-surface">{journal.title}</h3>
 
           {journal.description && (
-            <p className="font-body text-body-md text-light-on-surface-variant whitespace-pre-line text-pretty">
-              {journal.description}
-            </p>
+            <RichNote
+              value={journal.description}
+              className="font-body text-body-md text-light-on-surface-variant text-pretty"
+            />
           )}
 
           {task && (

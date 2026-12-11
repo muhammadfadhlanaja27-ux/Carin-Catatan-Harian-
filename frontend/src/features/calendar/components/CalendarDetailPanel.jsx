@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatDayHeaderIndo } from '../../../utils/date';
 import { useStaggerReveal } from '../../../hooks/useStaggerReveal';
+import { htmlToText } from '../../../utils/notesHtml';
 
 export default function CalendarDetailPanel({
   selectedDate,
@@ -68,7 +69,7 @@ export default function CalendarDetailPanel({
               {journal.title}
             </h3>
             <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
-              {journal.description}
+              {htmlToText(journal.description)}
             </p>
           </div>
         ))}
@@ -93,7 +94,7 @@ export default function CalendarDetailPanel({
             </h3>
             {task.description && (
               <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
-                {task.description}
+                {htmlToText(task.description)}
               </p>
             )}
             <p className="font-body text-body-sm text-light-on-surface-variant mt-1">

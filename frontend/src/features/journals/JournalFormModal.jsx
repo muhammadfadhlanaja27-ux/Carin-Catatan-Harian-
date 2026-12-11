@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   fetchJournal,
   createJournal,
@@ -10,6 +10,9 @@ import {
 import ModalShell from '../../components/motion/ModalShell';
 import Collapse from '../../components/motion/Collapse';
 import { getTodayWibDateString } from '../../utils/date';
+import { toStoredNote } from '../../utils/notesHtml';
+
+const RichTextEditor = lazy(() => import('../../components/editor/RichTextEditor'));
 import { compressImage } from '../../utils/image';
 
 export default function JournalFormModal({ journalId, initialTaskId, initialActivityDate, onSaved, onCancel, isOpen, onClose }) {
@@ -180,7 +183,7 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
       const formData = new FormData();
       formData.append('activity_date', activityDate);
       formData.append('title', title);
-      formData.append('description', description);
+      formData.append('description', toStoredNote(description));
       if (taskId) formData.append('task_id', taskId);
       if (issue) formData.append('issue', issue);
       if (solution) formData.append('solution', solution);
@@ -293,19 +296,28 @@ export default function JournalFormModal({ journalId, initialTaskId, initialActi
               />
             </label>
 
-            <label className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5">
               <span className="font-label text-label-md text-light-on-surface">
                 Rincian Pekerjaan / Catatan <span className="text-urgent">*</span>
               </span>
-              <textarea
-                rows={4}
+              <input
+                type="text"
                 required
-                placeholder="Tuliskan ringkasan pekerjaan yang diselesaikan hari ini..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-md border border-light-outline-variant bg-light-surface px-3.5 py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-0"
-              ></textarea>
-            </label>
+                readOnly
+                tabIndex={-1}
+                aria-hidden="true"
+                value={description.replace(/<[^>]*>/g, '').trim() ? 'terisi' : ''}
+                onChange={() => {}}
+                className="sr-only"
+              />
+              <Suspense
+                fallback={
+                  <div className="h-24 rounded-md border border-light-outline-variant bg-light-surface-container-lowest" />
+                }
+              >
+                <RichTextEditor value={description} onChange={setDescription} rows={4} />
+              </Suspense>
+            </div>
           </section>
 
           {/* Collapsible Optional Sections */}

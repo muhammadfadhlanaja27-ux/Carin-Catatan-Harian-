@@ -3,6 +3,7 @@ import Collapse from '../../../components/motion/Collapse';
 import ImageLightbox from '../../../components/ui/ImageLightbox';
 import { formatFullDateIndo } from '../../../utils/date';
 import { isImageUrl, thumbUrl } from '../../../utils/file';
+import RichNote from '../../../components/RichNote';
 
 export default function JournalCard({ journal, onEdit, onDelete, onOpenDetail }) {
   const [showIssue, setShowIssue] = useState(false);
@@ -72,9 +73,10 @@ export default function JournalCard({ journal, onEdit, onDelete, onOpenDetail })
       )}
 
       {/* Description */}
-      <p className="font-body text-body-md text-light-on-surface-variant text-pretty whitespace-pre-line">
-        {journal.description}
-      </p>
+      <RichNote
+        value={journal.description}
+        className="font-body text-body-md text-light-on-surface-variant text-pretty"
+      />
 
       {/* Tags */}
       {tags.length > 0 && (

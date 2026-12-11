@@ -1,8 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import ModalShell from '../../components/motion/ModalShell';
 import SubtaskList from './components/SubtaskList';
 import { fetchSubtasks } from '../../services/api';
 import { getTodayWibDateString } from '../../utils/date';
+import { toStoredNote } from '../../utils/notesHtml';
+
+const RichTextEditor = lazy(() => import('../../components/editor/RichTextEditor'));
 
 export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
   const isEdit = Boolean(task);
@@ -132,7 +135,7 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
     try {
       const payload = {
         title: title.trim(),
-        description: description.trim() || null,
+        description: toStoredNote(description) || null,
         deadline_date: deadlineDate || null,
         deadline_time: deadlineTime || null,
         priority,
@@ -206,18 +209,18 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
             />
           </label>
 
-          <label className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1">
             <span className="font-label text-label-sm text-light-on-surface">
               Deskripsi (Opsional)
             </span>
-            <textarea
-              rows={3}
-              placeholder="Catatan atau detail rincian tugas..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-0"
-            ></textarea>
-          </label>
+            <Suspense
+              fallback={
+                <div className="h-20 rounded-md border border-light-outline-variant bg-light-surface-container-lowest" />
+              }
+            >
+              <RichTextEditor value={description} onChange={setDescription} rows={3} />
+            </Suspense>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
             <label className="flex flex-col gap-1">
