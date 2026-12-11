@@ -28,3 +28,19 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Catatan kaya (rich text): preflight Tailwind menghapus bullet/nomor/judul */
+.rich-note > :first-child { margin-top: 0; }
+.rich-note > :last-child { margin-bottom: 0; }
+.rich-note p { margin: 0 0 0.5em; }
+.rich-note h2 { font-size: 1.25em; font-weight: 700; line-height: 1.3; margin: 0.6em 0 0.3em; }
+.rich-note h3 { font-size: 1.1em; font-weight: 700; line-height: 1.3; margin: 0.5em 0 0.25em; }
+.rich-note ul { list-style: disc outside; padding-left: 1.35em; margin: 0 0 0.5em; }
+.rich-note ol { list-style: decimal outside; padding-left: 1.5em; margin: 0 0 0.5em; }
+.rich-note li { margin: 0.15em 0; }
+.rich-note li > p { margin: 0; }
+.rich-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.rich-note strong { font-weight: 700; }
+.rich-note em { font-style: italic; }
+.rich-note u { text-decoration: underline; }
+.rich-note s { text-decoration: line-through; }
