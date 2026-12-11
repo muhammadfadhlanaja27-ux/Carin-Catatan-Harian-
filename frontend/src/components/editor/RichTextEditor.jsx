@@ -87,7 +87,9 @@ export default function RichTextEditor({ value, onChange, rows = 4 }) {
 
   // Sinkronkan saat data lama dimuat async (mode edit).
   useEffect(() => {
-    if (!editor) return
+    // Editor sudah di-destroy (unmount/StrictMode): getHTML() akan melempar
+    // karena schema-nya null.
+    if (!editor || editor.isDestroyed) return
     if (value === editor.getHTML()) return
     if (htmlToText(value || '') === htmlToText(editor.getHTML())) return
     editor.commands.setContent(plainToHtml(value || '') || '<p></p>', { emitUpdate: false })
