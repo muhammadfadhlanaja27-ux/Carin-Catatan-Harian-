@@ -6,7 +6,7 @@ import {
   getJournalAttachmentFileUrl,
 } from '../../services/api';
 import { formatActivityDateGroup, formatFullDateIndo, formatTimeWib } from '../../utils/date';
-import { buildAttachmentFileName } from '../../utils/file';
+import { buildAttachmentFileName, isImageUrl, thumbUrl } from '../../utils/file';
 
 const TASK_STATUS_LABELS = {
   todo: 'Belum dimulai',
@@ -151,7 +151,14 @@ export default function JournalDetailModal({ journal, isOpen, onClose, onEdit })
               )}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {attachments.map((attachment) => {
-                  const photoUrl = getJournalAttachmentFileUrl(attachment.id);
+                  const fullUrl = getJournalAttachmentFileUrl(attachment.id);
+                  const photoUrl = isImageUrl(attachment.file_path)
+                    ? thumbUrl(
+                        attachment.file_path.startsWith('http')
+                          ? attachment.file_path
+                          : '/storage/' + attachment.file_path,
+                      )
+                    : fullUrl;
                   const photoFailed = failedPhotos.has(attachment.id);
                   const fileName = buildAttachmentFileName(
                     'jurnal',
@@ -177,7 +184,7 @@ export default function JournalDetailModal({ journal, isOpen, onClose, onEdit })
                           onClick={() =>
                             setSelectedPhoto({
                               attachmentId: attachment.id,
-                              file_url: photoUrl,
+                              file_url: fullUrl,
                               fileName,
                               caption: attachment.caption || 'Bukti Dokumentasi',
                             })
@@ -191,7 +198,15 @@ export default function JournalDetailModal({ journal, isOpen, onClose, onEdit })
                             alt={attachment.caption || 'Bukti dokumentasi jurnal'}
                             loading="lazy"
                             decoding="async"
-                            onError={() => markPhotoFailed(attachment.id)}
+                            onError={(e) => {
+                              const el = e.currentTarget;
+                              if (el.dataset.fb !== '1') {
+                                el.dataset.fb = '1';
+                                el.src = fullUrl;
+                              } else {
+                                markPhotoFailed(attachment.id);
+                              }
+                            }}
                             className="w-full aspect-video object-cover"
                           />
                         </button>

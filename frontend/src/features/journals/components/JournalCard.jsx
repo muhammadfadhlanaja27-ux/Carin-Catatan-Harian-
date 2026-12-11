@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Collapse from '../../../components/motion/Collapse';
 import ImageLightbox from '../../../components/ui/ImageLightbox';
 import { formatFullDateIndo } from '../../../utils/date';
+import { isImageUrl, thumbUrl } from '../../../utils/file';
 
 export default function JournalCard({ journal, onEdit, onDelete, onOpenDetail }) {
   const [showIssue, setShowIssue] = useState(false);
@@ -143,17 +144,39 @@ export default function JournalCard({ journal, onEdit, onDelete, onOpenDetail })
                 type="button"
                 onClick={(event) => {
                   event.stopPropagation();
-                  setSelectedImage(att);
+                  if (isImageUrl(att.file_url)) {
+                    setSelectedImage(att);
+                  } else {
+                    const a = document.createElement('a');
+                    a.href = att.file_url;
+                    a.download = '';
+                    a.click();
+                  }
                 }}
                 className="cursor-pointer group relative rounded-sm overflow-hidden border border-light-outline-variant"
                 title={att.caption || 'Klik untuk perbesar'}
                 aria-label={`Perbesar ${att.caption || 'bukti dokumentasi'}`}
               >
-                <img
-                  src={att.file_url}
-                  alt={att.caption || 'Bukti dokumentasi'}
-                  className="w-16 h-12 object-cover transition-transform duration-state-change group-hover:scale-105"
-                />
+                {isImageUrl(att.file_url) ? (
+                  <img
+                    src={thumbUrl(att.file_url)}
+                    alt={att.caption || 'Bukti dokumentasi'}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      const el = e.currentTarget;
+                      if (!el.dataset.fallback) {
+                        el.dataset.fallback = '1';
+                        el.src = att.file_url;
+                      }
+                    }}
+                    className="w-16 h-12 object-cover transition-transform duration-state-change group-hover:scale-105"
+                  />
+                ) : (
+                  <span className="w-16 h-12 flex items-center justify-center bg-light-surface-container-low text-light-on-surface-variant">
+                    <span className="material-symbols-outlined">link</span>
+                  </span>
+                )}
               </button>
             ))}
           </div>
