@@ -1,5 +1,3 @@
-import DOMPurify from 'dompurify'
-
 // Aturan deteksi SAMA dengan backend (App\Support\HtmlSanitizer::isHtml):
 // dianggap HTML hanya jika diawali tag blok yang diizinkan.
 const BLOCK_START = /^\s*<(p|h2|h3|ul|ol)(\s[^>]*)?>/i
@@ -48,26 +46,13 @@ export function plainToHtml(value) {
     .join('')
 }
 
-DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-  if (node.tagName === 'A') {
-    node.setAttribute('rel', 'noopener noreferrer')
-    node.setAttribute('target', '_blank')
-  }
-})
-
-/** Sanitasi HTML catatan sebelum dirender (lapisan utama di frontend). */
-export function sanitizeNoteHtml(value) {
-  return DOMPurify.sanitize(value, {
-    ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 's', 'h2', 'h3', 'ul', 'ol', 'li', 'a'],
-    ALLOWED_ATTR: ['href', 'rel', 'target'],
-    ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
-  })
-}
-
 /** Nilai untuk disimpan: HTML berawalan tag blok, atau kosong. */
 export function toStoredNote(value) {
   if (!value) return ''
-  if (isHtmlNote(value)) return value
-  const html = plainToHtml(value)
-  return htmlToText(html).trim() === '' ? '' : html
+  // Tiptap menyisakan <p></p> (atau <p><br></p>) saat editor kosong:
+  // tanpa teks berarti tidak ada catatan sama sekali.
+  const html = isHtmlNote(value) ? value : plainToHtml(value)
+  // Poin kosong ("•") juga bukan isi catatan (aturan sama dengan backend).
+  const text = htmlToText(html).replace(/^[ \t]*•[ \t]*$/gm, '')
+  return text.trim() === '' ? '' : html
 }

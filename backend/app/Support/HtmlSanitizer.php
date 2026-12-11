@@ -63,6 +63,26 @@ class HtmlSanitizer
         return $html === '' ? self::toText($value) : $html;
     }
 
+    /**
+     * Sanitasi untuk field opsional: hasil kosong -> null.
+     * Dipakai agar editor yang menyisakan "<p></p>" tidak tersimpan
+     * sebagai catatan kosong.
+     */
+    public static function sanitizeOrNull(?string $value): ?string
+    {
+        return self::isBlank($value) ? null : self::sanitize($value);
+    }
+
+    /** True bila tidak ada teks berarti (termasuk "<p></p>", "<p><br></p>"). */
+    public static function isBlank(?string $value): bool
+    {
+        $text = str_replace("\u{00A0}", ' ', self::toText($value));
+        // Poin kosong dari daftar berpoin ("•") bukan isi catatan.
+        $text = preg_replace('/^[ \t]*•[ \t]*$/mu', '', $text) ?? $text;
+
+        return trim($text) === '';
+    }
+
     /** HTML jadi teks polos (Excel, Google Calendar, pratinjau kartu). */
     public static function toText(?string $value): string
     {

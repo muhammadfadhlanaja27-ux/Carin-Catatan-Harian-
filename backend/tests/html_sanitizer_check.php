@@ -133,9 +133,32 @@ check('Google Calendar: tidak ada panggilan API di tes', true);
 // --- 12. Sanitasi dipakai di controller
 foreach (['JournalController', 'TaskController'] as $ctrl) {
     $src = file_get_contents(__DIR__ . '/../app/Http/Controllers/Api/' . $ctrl . '.php');
-    check($ctrl . ': memakai HtmlSanitizer::sanitize', contains($src, 'HtmlSanitizer::sanitize('));
+    check($ctrl . ': memakai HtmlSanitizer::sanitize*', preg_match('/HtmlSanitizer::sanitize(OrNull)?\(/', $src) === 1);
     check($ctrl . ': max:30000', contains($src, 'max:30000'));
 }
+
+// --- 13. Catatan kosong: "<p></p>" dari editor kosong
+check('isBlank: "<p></p>"', HtmlSanitizer::isBlank('<p></p>'));
+check('isBlank: "<p><br></p>"', HtmlSanitizer::isBlank('<p><br></p>'));
+check('isBlank: "<p>&nbsp;</p>"', HtmlSanitizer::isBlank('<p>&nbsp;</p>'));
+check('isBlank: "<ul><li><p></p></li></ul>"', HtmlSanitizer::isBlank('<ul><li><p></p></li></ul>'));
+check('isBlank: string kosong', HtmlSanitizer::isBlank(''));
+check('isBlank: null', HtmlSanitizer::isBlank(null));
+check('isBlank: spasi saja', HtmlSanitizer::isBlank("   \n  "));
+check('isBlank: teks biasa -> false', !HtmlSanitizer::isBlank('ada isi'));
+check('isBlank: HTML berisi -> false', !HtmlSanitizer::isBlank('<p>ada isi</p>'));
+check('sanitizeOrNull: "<p></p>" -> null', HtmlSanitizer::sanitizeOrNull('<p></p>') === null);
+check('sanitizeOrNull: "" -> null', HtmlSanitizer::sanitizeOrNull('') === null);
+check('sanitizeOrNull: teks biasa dipertahankan', HtmlSanitizer::sanitizeOrNull('teks') === 'teks');
+check('sanitizeOrNull: HTML disanitasi', !contains((string) HtmlSanitizer::sanitizeOrNull('<p onclick="x()">isi</p>'), 'onclick'));
+check(
+    'JournalController: description wajib setelah sanitasi',
+    contains(file_get_contents(__DIR__ . '/../app/Http/Controllers/Api/JournalController.php'), 'HtmlSanitizer::isBlank($description)')
+);
+check(
+    'TaskController: description opsional -> null',
+    contains(file_get_contents(__DIR__ . '/../app/Http/Controllers/Api/TaskController.php'), 'HtmlSanitizer::sanitizeOrNull(')
+);
 
 echo $fail === 0 ? "\nSEMUA LULUS\n" : "\n{$fail} GAGAL\n";
 exit($fail === 0 ? 0 : 1);

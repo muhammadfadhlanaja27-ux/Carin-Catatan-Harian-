@@ -164,16 +164,26 @@ export default function JournalFormPage({ journalId, initialTaskId, initialActiv
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage(null);
+
+    const descriptionNote = toStoredNote(description);
+    if (!descriptionNote) {
+      setErrorMessage('Catatan tidak boleh kosong.');
+      return;
+    }
+    // Kendala/solusi tetap teks polos (dirender apa adanya, bukan HTML).
+    const issueText = (issue || '').trim();
+    const solutionText = (solution || '').trim();
+
     setSubmitting(true);
 
     try {
       const formData = new FormData();
       formData.append('activity_date', activityDate);
       formData.append('title', title);
-      formData.append('description', toStoredNote(description));
+      formData.append('description', descriptionNote);
       if (taskId) formData.append('task_id', taskId);
-      if (issue) formData.append('issue', issue);
-      if (solution) formData.append('solution', solution);
+      if (issueText) formData.append('issue', issueText);
+      if (solutionText) formData.append('solution', solutionText);
 
       selectedTags.forEach((tagName) => {
         formData.append('tags[]', tagName);

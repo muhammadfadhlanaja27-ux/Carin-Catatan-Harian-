@@ -189,7 +189,8 @@ class TaskController extends Controller
         unset($validated['subtasks']);
 
         if (array_key_exists('description', $validated)) {
-            $validated['description'] = HtmlSanitizer::sanitize($validated['description']);
+            // Field opsional: editor kosong ("<p></p>") -> null.
+            $validated['description'] = HtmlSanitizer::sanitizeOrNull($validated['description']);
         }
 
         $task = $request->user()->tasks()->create($validated);
@@ -324,7 +325,7 @@ class TaskController extends Controller
         }
 
         if (array_key_exists('description', $validated)) {
-            $validated['description'] = HtmlSanitizer::sanitize($validated['description']);
+            $validated['description'] = HtmlSanitizer::sanitizeOrNull($validated['description']);
         }
 
         $task->update($validated);

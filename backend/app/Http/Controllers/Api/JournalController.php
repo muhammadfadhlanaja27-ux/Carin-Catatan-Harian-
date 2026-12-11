@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class JournalController extends Controller
 {
@@ -120,13 +121,19 @@ class JournalController extends Controller
 
         $user = $request->user();
 
+        // Validasi setelah sanitasi: "<p></p>" dari editor kosong ditolak.
+        $description = HtmlSanitizer::sanitize($validated['description']);
+        if (HtmlSanitizer::isBlank($description)) {
+            throw ValidationException::withMessages(['description' => 'Catatan tidak boleh kosong.']);
+        }
+
         $journal = $user->journals()->create([
             'activity_date' => $validated['activity_date'],
             'title' => $validated['title'],
-            'description' => HtmlSanitizer::sanitize($validated['description']),
+            'description' => $description,
             'task_id' => $validated['task_id'] ?? null,
-            'issue' => HtmlSanitizer::sanitize($validated['issue'] ?? null),
-            'solution' => HtmlSanitizer::sanitize($validated['solution'] ?? null),
+            'issue' => HtmlSanitizer::sanitizeOrNull($validated['issue'] ?? null),
+            'solution' => HtmlSanitizer::sanitizeOrNull($validated['solution'] ?? null),
         ]);
 
         // Sync tags
@@ -186,10 +193,15 @@ class JournalController extends Controller
         $updateData = [];
         if (array_key_exists('activity_date', $validated)) $updateData['activity_date'] = $validated['activity_date'];
         if (array_key_exists('title', $validated)) $updateData['title'] = $validated['title'];
-        if (array_key_exists('description', $validated)) $updateData['description'] = HtmlSanitizer::sanitize($validated['description']);
+        if (array_key_exists('description', $validated)) {
+            $updateData['description'] = HtmlSanitizer::sanitize($validated['description']);
+            if (HtmlSanitizer::isBlank($updateData['description'])) {
+                throw ValidationException::withMessages(['description' => 'Catatan tidak boleh kosong.']);
+            }
+        }
         if (array_key_exists('task_id', $validated)) $updateData['task_id'] = $validated['task_id'];
-        if (array_key_exists('issue', $validated)) $updateData['issue'] = HtmlSanitizer::sanitize($validated['issue']);
-        if (array_key_exists('solution', $validated)) $updateData['solution'] = HtmlSanitizer::sanitize($validated['solution']);
+        if (array_key_exists('issue', $validated)) $updateData['issue'] = HtmlSanitizer::sanitizeOrNull($validated['issue']);
+        if (array_key_exists('solution', $validated)) $updateData['solution'] = HtmlSanitizer::sanitizeOrNull($validated['solution']);
 
         $journal->update($updateData);
 
