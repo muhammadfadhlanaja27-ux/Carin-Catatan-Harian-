@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { m, useReducedMotion } from 'motion/react';
 import GoogleIcon from '../../components/ui/GoogleIcon';
-import { fetchGoogleLoginUrl, loginPassword } from '../../services/api';
+import { fetchGoogleLoginUrl, loginPassword, register } from '../../services/api';
 
 export default function LoginPage({ errorMessage = '' }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [mode, setMode] = useState('login');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const reduceMotion = useReducedMotion();
 
@@ -23,17 +26,26 @@ export default function LoginPage({ errorMessage = '' }) {
     }
   };
 
-  const handlePasswordLogin = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     setError('');
     try {
-      await loginPassword({ email, password });
+      if (mode === 'register') {
+        await register({ name, email, password, passwordConfirmation });
+      } else {
+        await loginPassword({ email, password });
+      }
       window.location.reload();
     } catch (err) {
-      setError(err.message || 'Gagal masuk.');
+      setError(err.message || (mode === 'register' ? 'Gagal mendaftar.' : 'Gagal masuk.'));
       setSubmitting(false);
     }
+  };
+
+  const switchMode = (next) => {
+    setMode(next);
+    setError('');
   };
 
   return (
@@ -51,7 +63,9 @@ export default function LoginPage({ errorMessage = '' }) {
           </div>
           <div>
             <p className="font-note text-note-hand text-light-secondary">Langkah kecil, hasil besar</p>
-            <h1 id="login-title" className="font-headline text-headline-lg text-light-on-surface">Masuk ke Carin</h1>
+            <h1 id="login-title" className="font-headline text-headline-lg text-light-on-surface">
+              {mode === 'register' ? 'Daftar ke Carin' : 'Masuk ke Carin'}
+            </h1>
           </div>
           <p className="font-body text-body-md text-light-on-surface-variant">
             Catat jurnal harian, pantau tugas, dan kelola jadwal PKL dalam satu tempat.
@@ -80,7 +94,22 @@ export default function LoginPage({ errorMessage = '' }) {
           <span className="flex-1 h-px bg-light-outline-variant" />
         </div>
 
-        <form onSubmit={handlePasswordLogin} className="flex flex-col gap-3">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          {mode === 'register' && (
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface-variant">Nama</span>
+              <input
+                type="text"
+                required
+                maxLength={100}
+                autoComplete="name"
+                placeholder="Nama lengkap"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-0"
+              />
+            </label>
+          )}
           <label className="flex flex-col gap-1">
             <span className="font-label text-label-sm text-light-on-surface-variant">Email</span>
             <input
@@ -98,21 +127,65 @@ export default function LoginPage({ errorMessage = '' }) {
             <input
               type="password"
               required
-              autoComplete="current-password"
+              minLength={8}
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-0"
             />
           </label>
+          {mode === 'register' && (
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface-variant">Ulangi Password</span>
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                placeholder="Ulangi password"
+                value={passwordConfirmation}
+                onChange={(e) => setPasswordConfirmation(e.target.value)}
+                className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-0"
+              />
+            </label>
+          )}
           <button
             type="submit"
             disabled={submitting}
             className="w-full bg-light-primary text-light-on-primary px-5 py-3 rounded-full font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change disabled:opacity-60"
           >
-            {submitting ? 'Masuk...' : 'Masuk'}
+            {submitting
+              ? (mode === 'register' ? 'Mendaftar...' : 'Masuk...')
+              : (mode === 'register' ? 'Daftar' : 'Masuk')}
           </button>
         </form>
+
+        <p className="font-body text-body-sm text-light-on-surface-variant text-center">
+          {mode === 'register' ? (
+            <>
+              Sudah punya akun?{' '}
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                className="font-label text-label-sm text-light-primary hover:underline"
+              >
+                Masuk
+              </button>
+            </>
+          ) : (
+            <>
+              Belum punya akun?{' '}
+              <button
+                type="button"
+                onClick={() => switchMode('register')}
+                className="font-label text-label-sm text-light-primary hover:underline"
+              >
+                Daftar
+              </button>
+            </>
+          )}
+        </p>
 
         <p className="font-body text-body-sm text-light-on-surface-variant text-center">
           Login sekaligus mengaktifkan sinkronisasi Google Calendar. Data jurnal dan tugas terikat pada akun Google Anda.

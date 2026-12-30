@@ -124,6 +124,17 @@ export async function setPassword({ currentPassword, password, passwordConfirmat
   return json.data;
 }
 
+export async function register({ name, email, password, passwordConfirmation }) {
+  const res = await apiFetch('/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, email, password, password_confirmation: passwordConfirmation }),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal mendaftar.');
+  const json = await res.json();
+  return json.data.user;
+}
+
 export async function logout() {
   const res = await apiFetch('/auth/logout', { method: 'POST' });
   if (!res.ok) throw await readError(res, 'Gagal keluar');
