@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CustomHoliday;
 use App\Models\NotificationPreference;
 use App\Models\User;
 use App\Services\WebPushService;
@@ -124,6 +125,29 @@ class SendJournalReminderTest extends TestCase
         Artisan::call('notifications:journal');
 
         $this->assertNull(NotificationPreference::where('user_id', $user->id)->first()->last_journal_reminder_date);
+    }
+
+    public function test_skips_user_with_custom_holiday_today(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-07 17:00:00', 'Asia/Jakarta')); // Senin
+        $holidayUser = $this->makeUserWithSubscription();
+        $normalUser = $this->makeUserWithSubscription();
+        CustomHoliday::create(['user_id' => $holidayUser->id, 'date' => '2026-12-07']);
+
+        // Catat setiap user yang dikirim push; tanpa exception yang bisa ditelan try/catch pada command.
+        $sentTo = [];
+        $this->mock(WebPushService::class, function ($mock) use (&$sentTo) {
+            $mock->shouldReceive('send')->andReturnUsing(function ($target) use (&$sentTo) {
+                $sentTo[] = $target->id;
+                return 1;
+            });
+        });
+
+        Artisan::call('notifications:journal');
+
+        $this->assertSame([$normalUser->id], $sentTo);
+        $this->assertNull(NotificationPreference::where('user_id', $holidayUser->id)->first()->last_journal_reminder_date);
+        $this->assertNotNull(NotificationPreference::where('user_id', $normalUser->id)->first()->last_journal_reminder_date);
     }
 
     public function test_skips_outside_window_and_disabled_preference(): void

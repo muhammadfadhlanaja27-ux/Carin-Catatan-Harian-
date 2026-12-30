@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\CustomHoliday;
 use App\Models\NotificationPreference;
 use App\Services\WebPushService;
 use Carbon\Carbon;
@@ -23,6 +24,9 @@ class SendJournalReminder extends Command
 
         $today = $now->toDateString();
 
+        // User dengan tanggal merah custom (libur kantor dkk) hari ini tidak diingatkan.
+        $holidayUserIds = CustomHoliday::where('date', $today)->pluck('user_id')->all();
+
         $preferences = NotificationPreference::query()
             ->where('push_enabled', true)
             ->where('journal_reminder_enabled', true)
@@ -33,6 +37,10 @@ class SendJournalReminder extends Command
             ->get();
 
         foreach ($preferences as $preference) {
+            if (in_array($preference->user_id, $holidayUserIds, true)) {
+                continue;
+            }
+
             $sendAt = Carbon::parse("{$today} {$preference->journal_reminder_time}", 'Asia/Jakarta');
 
             if ($now->lt($sendAt) || $now->gt($sendAt->copy()->addMinutes(5))) {
