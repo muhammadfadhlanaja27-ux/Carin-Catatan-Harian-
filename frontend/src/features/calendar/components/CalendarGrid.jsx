@@ -1,5 +1,6 @@
 import React from 'react';
 import { generateCalendarCells } from '../../../utils/date';
+import { isRedDate, getHolidayName } from '../../../utils/holidays';
 import { useStaggerReveal } from '../../../hooks/useStaggerReveal';
 
 export default function CalendarGrid({
@@ -34,11 +35,14 @@ export default function CalendarGrid({
           const dayInfo = daysData[dateStr] || {};
           const hasJournal = Boolean(dayInfo.has_journal);
           const hasDeadline = Boolean(dayInfo.deadlines && dayInfo.deadlines.length > 0);
+          const isRed = isRedDate(dateStr, isWeekend);
+          const holidayName = getHolidayName(dateStr);
 
           // Empty workday check (is weekday, in current month, on or before today, no journal)
           const isEmptyWorkday =
             isCurrentMonth &&
             !isWeekend &&
+            !isRed &&
             !hasJournal &&
             dateStr <= todayDate;
 
@@ -61,6 +65,8 @@ export default function CalendarGrid({
 
           if (isSelected) {
             buttonClasses += 'bg-light-primary text-light-on-primary shadow-sm';
+          } else if (isRed) {
+            buttonClasses += 'bg-light-error-container text-light-on-error-container';
           } else if (isEmptyWorkday) {
             buttonClasses +=
               'bg-light-surface-container border border-dashed border-light-outline-variant hover:bg-light-surface-container-high text-light-on-surface';
@@ -80,7 +86,9 @@ export default function CalendarGrid({
               onClick={() => onSelectDate(dateStr)}
               className={buttonClasses}
               title={
-                hasJournal
+                holidayName
+                  ? `${dayNumber}: ${holidayName}`
+                  : hasJournal
                   ? `${dayNumber}: Jurnal tercatat`
                   : hasDeadline
                   ? `${dayNumber}: Ada deadline tugas`
@@ -121,6 +129,10 @@ export default function CalendarGrid({
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-urgent"></span>
           <span>Deadline tugas</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-3 h-3 rounded bg-light-error-container border border-light-outline-variant/60"></span>
+          <span>Tanggal merah</span>
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="w-3 h-3 rounded bg-light-surface-container border border-dashed border-light-outline-variant"></span>
