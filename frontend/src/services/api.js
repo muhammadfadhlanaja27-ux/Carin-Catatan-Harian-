@@ -111,6 +111,19 @@ export async function loginPassword({ email, password }) {
   return json.data.user;
 }
 
+export async function setPassword({ currentPassword, password, passwordConfirmation }) {
+  const body = { password, password_confirmation: passwordConfirmation };
+  if (currentPassword) body.current_password = currentPassword;
+  const res = await apiFetch('/auth/password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal menyimpan password.');
+  const json = await res.json();
+  return json.data;
+}
+
 export async function logout() {
   const res = await apiFetch('/auth/logout', { method: 'POST' });
   if (!res.ok) throw await readError(res, 'Gagal keluar');
