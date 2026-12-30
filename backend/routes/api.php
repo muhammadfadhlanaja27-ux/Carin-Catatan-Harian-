@@ -19,6 +19,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/auth/google/redirect', [AuthController::class, 'redirect'])->middleware('web');
     Route::get('/auth/google/callback', [AuthController::class, 'callback'])->middleware('web');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('web');
+    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('web');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);

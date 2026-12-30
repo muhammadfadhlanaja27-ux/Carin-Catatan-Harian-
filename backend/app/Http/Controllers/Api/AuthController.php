@@ -136,6 +136,58 @@ class AuthController extends Controller
     }
 
     /**
+     * Register publik: buat akun (email+password) lalu auto-login.
+     * Rate-limit 5 request/menit per IP. Email duplikat balas 422 dengan
+     * pesan eksplisit — register memang mengungkap keberadaan (keputusan desain).
+     * Akun baru google_id null; login Google dengan email sama menyatu via
+     * GoogleOAuthService (match google_id -> email).
+     */
+    public function register(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'email.unique' => 'Email sudah terdaftar.',
+        ]);
+
+        $key = 'register:'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Terlalu banyak percobaan. Coba lagi dalam satu menit.',
+            ], 429);
+        }
+
+        RateLimiter::hit($key, 60);
+
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        Auth::guard('web')->login($user, true);
+        $request->session()->regenerate();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pendaftaran berhasil.',
+            'data' => [
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'avatar_url' => $user->avatar_url,
+                    'password_set' => true,
+                ],
+            ],
+        ]);
+    }
+
+    /**
      * Membuat/mengubah password login (pelengkap Google). Saat user sudah
      * punya password, perubahan wajib menyertakan current_password dulu.
      */
