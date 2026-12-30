@@ -79,9 +79,12 @@ export default function AppLayout({
       <aside className="hidden lg:flex lg:flex-col lg:justify-between lg:w-64 lg:shrink-0 min-h-screen bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-lg sticky top-0 h-screen">
         <div className="flex flex-col gap-gutter-xl">
           <div className="flex items-center justify-between">
-            <div>
-              <p className="font-note text-note-hand text-light-secondary">Langkah kecil, hasil besar</p>
-              <h2 className="font-headline text-headline-md text-light-on-surface">Carin</h2>
+            <div className="flex items-center gap-gutter-sm">
+              <img src="/pwa-192x192.png" alt="Logo Carin" className="w-10 h-10 rounded-xl object-cover shrink-0" />
+              <div>
+                <p className="font-note text-note-hand text-light-secondary">Langkah kecil, hasil besar</p>
+                <h2 className="font-headline text-headline-md text-light-on-surface">Carin</h2>
+              </div>
             </div>
           </div>
           <nav aria-label="Navigasi utama desktop" className="flex flex-col gap-gutter-xs">
@@ -169,7 +172,10 @@ export default function AppLayout({
         <header className="sticky top-0 z-20 bg-light-surface px-page-margin pt-gutter-md pb-gutter-sm lg:px-gutter-xl lg:pt-gutter-lg border-b border-light-outline-variant/40 lg:border-none">
           <div className="max-w-5xl mx-auto flex items-center justify-between gap-gutter-md">
             <div className="flex flex-col">
-              <span className="font-note text-note-hand text-light-secondary lg:hidden">Langkah kecil, hasil besar</span>
+              <div className="flex items-center gap-gutter-sm lg:hidden">
+                <img src="/pwa-192x192.png" alt="Logo Carin" className="w-8 h-8 rounded-lg object-cover shrink-0" />
+                <span className="font-note text-note-hand text-light-secondary">Langkah kecil, hasil besar</span>
+              </div>
               <span className="font-body text-body-sm text-light-on-surface-variant hidden lg:inline">{todayWib}</span>
             </div>
             <div className="flex items-center gap-gutter-sm">
@@ -194,7 +200,7 @@ export default function AppLayout({
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col min-w-0">
-          <main className="flex-1 px-page-margin pb-28 lg:px-gutter-xl lg:pb-gutter-xl">
+          <main className="flex-1 px-page-margin pt-gutter-md pb-28 lg:px-gutter-xl lg:pt-gutter-lg lg:pb-gutter-xl">
             <AnimatePresence mode="wait">
               <m.div
                 key={currentRoute}

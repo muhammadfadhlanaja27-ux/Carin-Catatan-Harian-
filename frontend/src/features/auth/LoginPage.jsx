@@ -21,7 +21,7 @@ export default function LoginPage({ errorMessage = '' }) {
   };
 
   return (
-    <main className="min-h-screen bg-light-surface flex items-center justify-center px-page-margin py-gutter-xl">
+    <main className="min-h-screen bg-light-surface flex flex-col items-center justify-center px-page-margin py-gutter-xl">
       <m.section
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -62,6 +62,16 @@ export default function LoginPage({ errorMessage = '' }) {
           Login sekaligus mengaktifkan sinkronisasi Google Calendar. Data jurnal dan tugas terikat pada akun Google Anda.
         </p>
       </m.section>
+
+      <nav aria-label="Tautan hukum" className="w-full max-w-[420px] mt-gutter-md flex items-center justify-center gap-gutter-md">
+        <a href="/privacy" className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary underline-offset-4 hover:underline transition-colors duration-state-change">
+          Kebijakan Privasi
+        </a>
+        <span aria-hidden="true" className="w-1 h-1 rounded-full bg-light-outline-variant" />
+        <a href="/terms" className="font-label text-label-sm text-light-on-surface-variant hover:text-light-primary underline-offset-4 hover:underline transition-colors duration-state-change">
+          Syarat &amp; Ketentuan
+        </a>
+      </nav>
     </main>
   );
 }

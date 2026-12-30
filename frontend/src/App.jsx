@@ -5,6 +5,7 @@ import JournalHistoryPage from './features/journals/JournalHistoryPage';
 import CalendarPage from './features/calendar/CalendarPage';
 import LoginPage from './features/auth/LoginPage';
 import ProfilePage from './features/profile/ProfilePage';
+import { PrivacyPage, TermsPage } from './features/legal/LegalPages';
 import TaskFormModal from './features/tasks/TaskFormModal';
 import TaskDetailModal from './features/tasks/TaskDetailModal';
 import JournalFormModal from './features/journals/JournalFormModal';
@@ -12,7 +13,13 @@ import { createTask, fetchAuthMe, logout, updateTask } from './services/api';
 
 function parseHash() {
   const hash = window.location.hash.replace(/^#/, '');
-  if (!hash) return { route: 'dashboard', params: {} };
+  if (!hash) {
+    // Route publik berbasis path: /privacy dan /terms (bisa dibuka tanpa login).
+    const path = window.location.pathname.replace(/\/+$/, '');
+    if (path.endsWith('/privacy')) return { route: 'privacy', params: {} };
+    if (path.endsWith('/terms')) return { route: 'terms', params: {} };
+    return { route: 'dashboard', params: {} };
+  }
 
   const [path, queryString] = hash.split('?');
   const params = {};
@@ -172,6 +179,11 @@ export default function App() {
     setInitialJournalActivityDate(null);
     setInitialJournalTaskId(null);
   };
+
+  // Halaman hukum publik: dirender apa adanya, tanpa menunggu dan tanpa
+  // memeriksa sesi, agar bisa dibuka langsung (termasuk saat refresh).
+  if (routeInfo.route === 'privacy') return <PrivacyPage />;
+  if (routeInfo.route === 'terms') return <TermsPage />;
 
   if (authStatus === 'loading') {
     return (
