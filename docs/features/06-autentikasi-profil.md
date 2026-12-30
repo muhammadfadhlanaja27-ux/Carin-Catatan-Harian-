@@ -45,8 +45,8 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 ---
 
 ## 4. Aturan Logika & Keamanan
-1. Login Google adalah satu-satunya cara masuk; tidak ada halaman publik selain LoginPage dan endpoint OAuth.
-2. Semua endpoint `/api/v1` dilindungi `auth:sanctum`, kecuali `auth/google/redirect` dan `auth/google/callback`.
+1. Login lewat **Google** atau **email+password** (pelengkap, diset user sendiri dari Profil); tanpa session valid, aplikasi menampilkan LoginPage. Akun menyatu di tabel `users` — password login masuk ke akun Google dengan email sama. Tanpa registrasi publik.
+2. Semua endpoint `/api/v1` dilindungi `auth:sanctum`, kecuali `auth/google/redirect`, `auth/google/callback`, dan `auth/login`.
 3. Setiap query `tasks`, `journals`, `tags`, `google_tokens` wajib dibatasi `user_id` pengguna aktif.
 4. Resource milik user lain diperlakukan sebagai `404`.
 5. Validasi relasi (`task_id`, `tags[]`, lampiran) memastikan relasi milik user yang sama.
@@ -59,6 +59,8 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 ## 5. Endpoint API Terkait
 - `GET /api/v1/auth/google/redirect` *(publik)*
 - `GET /api/v1/auth/google/callback` *(publik)*
+- `POST /api/v1/auth/login` *(publik, rate-limit 5 gagal/menit per email+IP)*
+- `POST /api/v1/auth/password` *(buat/ubah password, `current_password` bila sudah ada)*
 - `GET /api/v1/auth/me`
 - `POST /api/v1/auth/logout`
 - `GET /api/v1/google/status`
@@ -74,7 +76,9 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 ---
 
 ## 6. Kriteria Selesai (Acceptance Criteria)
-- Pengguna hanya dapat masuk melalui Google; tanpa session valid, aplikasi menampilkan LoginPage.
+- Pengguna hanya dapat masuk melalui Google atau email+password; tanpa session valid, aplikasi menampilkan LoginPage.
+- Form password di LoginPage memakai endpoint `POST /api/v1/auth/login`; kegagalan menampilkan pesan generik tanpa membocorkan keberadaan akun, dan percobaan ke-6 dalam semenit menampilkan `429`.
+- Kartu Password di Profil menampilkan status `password_set`, form buat/ubah password (minta password lama bila sudah diset), toast sukses, dan error dalam card (`role="alert"`).
 - Login Google berhasil sekaligus menyimpan token Google Calendar dan menampilkan status terhubung tanpa aksi tambahan.
 - Profil menampilkan foto, nama, email, status Google Calendar, dan tombol Logout.
 - Navbar memiliki item Profil dengan indikator bergeser mulus di desktop dan mobile serta fallback reduced motion.
@@ -110,3 +114,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 - **2026-12-07:** Redirect OAuth memakai middleware `web` agar session `state` tetap dibuat tanpa `Origin`/`Referer`; frontend memvalidasi URL hanya ke host `accounts.google.com` sebelum navigasi.
 - **2026-12-07:** Konsistensi session produksi: `TRUSTED_PROXIES`, `URL::forceScheme('https')`, cookie `Secure`/`SameSite=lax`, dan test round-trip cookie `state` OAuth.
 - **2026-12-07:** `state` OAuth dipindah ke cache single-use 10 menit agar callback tetap valid saat cookie session cross-site hilang; login session tetap disiapkan lewat middleware `web`.
+- **2026-12-30:** Login email+password pelengkap Google (opsi: user set password sendiri dari Profil): `POST /api/v1/auth/login` publik dengan rate-limit 5 gagal/menit per email+IP dan pesan generik, `POST /api/v1/auth/password` (hash bcrypt, `current_password` saat sudah diset), field `password_set` pada `GET /auth/me`, form login di LoginPage, dan kartu Password di Profil. Identitas menyatu di tabel `users` (email = akun Google sama), tanpa registrasi publik, tanpa perubahan skema tabel/pagination/WIB.

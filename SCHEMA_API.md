@@ -363,8 +363,24 @@ Respons:
 Mengambil data akun aktif dan status Google Calendar.
 
 Data yang dikembalikan:
-- `user`: `id`, `name`, `email`, `avatar_url`.
+- `user`: `id`, `name`, `email`, `avatar_url`, `password_set` (boolean — `true` bila user sudah menyetel password login).
 - `google`: `connected`, `email`, `calendar_id`, `error` (opsional).
+
+**POST `/api/v1/auth/login`** *(publik, rate-limit)*
+
+Login email+password (pelengkap Google), session guard sama dengan alur OAuth. Maksimal 5 percobaan gagal per kombinasi email+IP per menit (`429`); kegagalan selalu membalas `401` dengan pesan generik `Email atau password salah.` agar keberadaan akun tidak bocor. Akun yang belum menyetel password selalu gagal.
+
+Body: `email` (wajib, format email), `password` (wajib, string).
+
+Respons sukses (`200`): `success`, `message`, `data.user` (`id`, `name`, `email`, `avatar_url`, `password_set`).
+
+**POST `/api/v1/auth/password`** *(login session)*
+
+Membuat atau mengubah password login user aktif; hash bcrypt.
+
+Body: `password` (wajib, min. 8, `password_confirmation` wajib cocok), `current_password` (wajib hanya bila user sudah punya password — rule `current_password`).
+
+Respons sukses (`200`): `data.password_set = true`.
 
 **POST `/api/v1/auth/logout`**
 
@@ -825,3 +841,4 @@ Keterangan relasi:
 | `v1.15` | Transisi deployment ke `https://carin.hleven.my.id`: base API produksi, callback OAuth, Sanctum stateful domain, cookie HTTPS, dan CORS credentials. Tidak ada perubahan struktur tabel, kontrak endpoint, pagination `10`, maupun WIB. |
 | `v1.16` | Validasi `state` OAuth memakai cache single-use 10 menit (`google_oauth_state:{state}`), bukan session, agar callback cross-site tidak gagal saat cookie session hilang; session login tetap dibuat lewat middleware `web`. |
 | `v1.17` | Penambahan tabel `custom_holidays` (tanggal merah custom per user), endpoint `POST /api/v1/calendar/red-dates/toggle`, field `is_custom_holiday` pada payload `GET /api/v1/calendar`, dan pengecualian pengingat jurnal harian pada tanggal merah custom. Pagination default `10` dan WIB tidak berubah. |
+| `v1.18` | Login email+password pelengkap Google: endpoint publik `POST /api/v1/auth/login` (rate-limit 5 gagal/menit per email+IP, pesan kegagalan generik), endpoint `POST /api/v1/auth/password` (hash bcrypt, `current_password` wajib saat user sudah punya password), dan field `password_set` pada `GET /api/v1/auth/me`. Identitas menyatu di tabel `users` (login password = akun Google sama); tanpa registrasi publik, skema tabel, pagination `10`, dan WIB tidak berubah. |
