@@ -63,6 +63,8 @@ export default function CalendarPage({ onNavigateToCreate, onEditJournal, onEdit
     }
   };
 
+  const handleRedDateChanged = () => loadCalendar(currentMonth);
+
   const daysMap = calendarData?.days || {};
   const selectedDayData = daysMap[selectedDate] || {
     date: selectedDate,
@@ -134,6 +136,7 @@ export default function CalendarPage({ onNavigateToCreate, onEditJournal, onEdit
             onCreateJournal={(date) => onNavigateToCreate(null, date)}
             onOpenJournalDetail={setDetailJournal}
             onEditTask={onEditTask}
+            onRedDateChanged={handleRedDateChanged}
           />
         </section>
       </div>

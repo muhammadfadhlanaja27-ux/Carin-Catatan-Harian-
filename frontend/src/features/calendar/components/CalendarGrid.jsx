@@ -35,8 +35,10 @@ export default function CalendarGrid({
           const dayInfo = daysData[dateStr] || {};
           const hasJournal = Boolean(dayInfo.has_journal);
           const hasDeadline = Boolean(dayInfo.deadlines && dayInfo.deadlines.length > 0);
-          const isRed = isRedDate(dateStr, isWeekend);
-          const holidayName = getHolidayName(dateStr);
+          const isCustomHoliday = Boolean(dayInfo.is_custom_holiday);
+          const isRed = isRedDate(dateStr, isWeekend) || isCustomHoliday;
+          const holidayName =
+            getHolidayName(dateStr) || (isCustomHoliday ? 'Tanggal merah (ditandai sendiri)' : undefined);
 
           // Empty workday check (is weekday, in current month, on or before today, no journal)
           const isEmptyWorkday =

@@ -422,6 +422,17 @@ export async function fetchCalendarData(month = null) {
   return json.data;
 }
 
+export async function toggleRedDate(date) {
+  const res = await apiFetch('/calendar/red-dates/toggle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ date }),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal mengubah penanda tanggal merah');
+  const json = await res.json();
+  return json.data;
+}
+
 export async function disconnectGoogleCalendar() {
   const res = await apiFetch('/google/disconnect', { method: 'POST' });
   if (!res.ok) throw await readError(res, 'Gagal memutus koneksi Google Calendar');
