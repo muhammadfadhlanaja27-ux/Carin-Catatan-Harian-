@@ -84,6 +84,17 @@ class PasswordAuthTest extends TestCase
         $this->assertSame('g-123', $user->fresh()->google_id);
     }
 
+    public function test_login_normalizes_email_case(): void
+    {
+        $user = User::factory()->create(['email' => 'budi@x.id', 'password' => Hash::make('rahasia123')]);
+
+        $this->postJson('/api/v1/auth/login', ['email' => '  BUDI@X.ID  ', 'password' => 'rahasia123'])
+            ->assertOk()
+            ->assertJsonPath('data.user.id', $user->id);
+
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
     public function test_login_wrong_password_and_google_only_return_identical_generic_error(): void
     {
         $withPw = User::factory()->create(['password' => Hash::make('rahasia123')]);

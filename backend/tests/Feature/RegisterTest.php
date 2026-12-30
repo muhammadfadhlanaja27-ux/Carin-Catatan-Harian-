@@ -90,4 +90,31 @@ class RegisterTest extends TestCase
 
         $this->assertSame(0, User::count());
     }
+
+    public function test_register_normalizes_email_case(): void
+    {
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Budi',
+            'email' => '  BUDI@X.ID  ',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.user.email', 'budi@x.id');
+
+        $this->assertDatabaseHas('users', ['email' => 'budi@x.id']);
+
+        User::factory()->create(['email' => 'sari@x.id']);
+
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Palsu',
+            'email' => 'SARI@X.ID',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.email.0', 'Email sudah terdaftar.');
+
+        $this->assertSame(2, User::count());
+    }
 }
