@@ -168,7 +168,12 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
   };
 
   return (
-    <ModalShell isOpen={isOpen} onClose={onClose} className="max-w-md" labelledBy="task-form-title">
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      className="max-w-md max-h-[calc(100vh-2rem)] supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]"
+      labelledBy="task-form-title"
+    >
         <header className="flex items-center justify-between pb-1 border-b border-light-outline-variant/60">
           <div>
             <h2 id="task-form-title" className="font-headline text-headline-md text-light-on-surface">
@@ -193,7 +198,7 @@ export default function TaskFormModal({ task, isOpen, onClose, onSave }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-gutter-sm">
+        <form onSubmit={handleSubmit} className="min-h-0 flex flex-col gap-gutter-sm overflow-y-auto">
           <label className="flex flex-col gap-1">
             <span className="font-label text-label-sm text-light-on-surface">
               Judul Tugas <span className="text-urgent">*</span>

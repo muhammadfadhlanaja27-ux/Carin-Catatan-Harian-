@@ -102,7 +102,7 @@ export default function TaskDetailModal({ task, isOpen, onClose, onEdit, onChang
     <ModalShell
       isOpen={isOpen}
       onClose={onClose}
-      className="max-w-md"
+      className="max-w-md max-h-[calc(100vh-2rem)] supports-[height:100dvh]:max-h-[calc(100dvh-2rem)]"
       labelledBy="task-detail-title"
       closeOnEscape={!selectedPhoto}
     >
@@ -124,7 +124,7 @@ export default function TaskDetailModal({ task, isOpen, onClose, onEdit, onChang
         </button>
       </header>
 
-      <div className="flex flex-col gap-gutter-sm overflow-y-auto">
+      <div className="min-h-0 flex flex-col gap-gutter-sm overflow-y-auto">
         <h3
           className={`font-headline text-title-md text-light-on-surface ${
             isDone ? 'line-through text-light-on-surface-variant' : ''
