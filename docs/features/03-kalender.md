@@ -30,6 +30,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
       - Daftar tugas dengan `deadline_date` pada tanggal tersebut (judul, status, prioritas, **jam deadline bila tersedia**).
       - **Klik pada item tugas membuka form edit tugas** dengan data terisi otomatis (judul, catatan, tanggal deadline, jam deadline, prioritas, status).
       - Tombol pintas **"Buat Jurnal Tanggal Ini"** yang mengarahkan ke form jurnal dengan `activity_date` terisi otomatis sesuai tanggal yang dipilih.
+      - Tombol **"Tandai Tanggal Merah"** / **"Batalkan Tanggal Merah"** untuk tanggal merah custom (mis. libur kantor). Hanya tampil pada hari biasa yang bukan libur nasional (Sabtu, Minggu, dan libur nasional sudah merah). Setelah ditandai: sel tanggal jadi merah, indikator "hari kerja kosong" hilang, dan pengingat jurnal harian tidak dikirim pada tanggal tersebut. Data disimpan di tabel `custom_holidays` per `user_id` dan tercermin ulang saat data kalender dimuat ulang.
 
 ---
 
@@ -49,6 +50,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 > Seluruh endpoint memerlukan session login Google (`auth:sanctum`) dan hanya memuat jurnal/tugas milik `user_id` yang sedang login.
 
 - `GET /api/v1/calendar?month=YYYY-MM`
+- `POST /api/v1/calendar/red-dates/toggle` (tandai/batalkan tanggal merah custom)
 - `GET /api/v1/journal-attachments/{id}/file?download=0|1` (foto pada Pop-up Detail Jurnal)
 - `GET /api/v1/auth/me` (status akun + koneksi Google Calendar)
 
@@ -61,6 +63,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - Klik item jurnal pada panel tanggal membuka Pop-up Detail Jurnal dengan data lengkap dan foto yang dapat diperbesar/diunduh; item tugas tetap membuka form edit tugas.
 - Event Google Calendar dari tugas memiliki popup reminder H-1 dan2 jam sebelum tenggat.
 - Tampilan kalender dan panel detail tetap rapi dan mudah diakses di layar HP maupun laptop.
+- Tanggal merah custom yang ditandai dari panel detail tampil merah di grid, tidak lagi dihitung "hari kerja kosong", dan pengingat jurnal harian tidak dikirim pada tanggal tersebut.
 
 ---
 
@@ -76,3 +79,4 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF` dan `#EEF2EB` c
 - **v1.8:** Klik item jurnal pada panel tanggal kini membuka Pop-up Detail Jurnal (data lengkap, foto lightbox/unduh, tombol Edit). Payload `GET /api/v1/calendar` menyertakan `attachments` jurnal agar detail dari Kalender lengkap. Item tugas tetap membuka form edit; WIB dan pagination default `10` tidak berubah.
 - **v1.9:** Event Google Calendar yang disinkronkan dari tugas kini memiliki `reminders.overrides` popup 1440 menit (H-1) dan120 menit (2 jam) sebelum tenggat; event lama ikut diperbarui saat **Sinkronkan Semua Tugas**. Tampilan kalender dan aturan WIB tidak berubah.
 - **v1.10:** Penanda tanggal merah pada grid Kalender: Sabtu, Minggu, libur nasional, dan cuti bersama Indonesia 2026–2027 (data hardcoded di `frontend/src/utils/holidays.js`, sumber SKB 3 Menteri) tampil sel merah `#FFDAD6` dengan angka `#93000A`, tooltip nama libur, dan legenda "Tanggal merah". Murni frontend; API, backend, WIB, dan pagination tidak berubah.
+- **v1.11:** Tanggal merah custom via tombol di panel detail (`POST /api/v1/calendar/red-dates/toggle`, tabel `custom_holidays` per user, field `is_custom_holiday` pada payload kalender). Tanggal yang ditandai jadi merah di grid, indikator "hari kerja kosong" hilang, dan pengingat jurnal harian (`notifications:journal`) dilewati pada tanggal tersebut. Pagination default `10` dan WIB tidak berubah.

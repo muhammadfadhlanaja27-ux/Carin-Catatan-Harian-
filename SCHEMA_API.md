@@ -140,6 +140,18 @@ Menyimpan preferensi pengingat per user (satu baris per `user_id`).
 | `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
 | `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
 
+### 1.8. Tabel `custom_holidays` (Tanggal Merah Custom)
+
+Menyimpan tanggal merah tambahan milik user (mis. libur kantor) yang ditandai dari panel detail Kalender. Satu baris per kombinasi `user_id` + `date`.
+
+| Kolom | Tipe Data | Wajib / Opsional | Keterangan |
+|---|---|---|---|
+| `id` | `BIGINT UNSIGNED` (PK) | Wajib | Primary key auto-increment |
+| `user_id` | `BIGINT UNSIGNED` (FK) | Wajib | Relasi ke `users.id`. `ON DELETE CASCADE`. |
+| `date` | `DATE` | Wajib | Tanggal merah (`YYYY-MM-DD`). Unique per `user_id`. |
+| `created_at` | `TIMESTAMP` | Wajib | Waktu data dibuat |
+| `updated_at` | `TIMESTAMP` | Wajib | Waktu data diperbarui |
+
 ### 1.2. Tabel `journals` (Jurnal Harian / Logbook)
 
 Menyimpan catatan aktivitas harian PKL. Kolom kendala dan solusi bersifat opsional.
@@ -564,10 +576,23 @@ Parameter query:
 | `month` | `string` | Wajib | Bulan yang ingin ditampilkan dengan format `YYYY-MM` |
 
 Data yang dikembalikan untuk setiap tanggal:
+- `is_custom_holiday`: Menandakan apakah tanggal ditandai merah oleh user (`custom_holidays`).
 - `has_journal`: Menandakan apakah terdapat jurnal pada tanggal tersebut.
 - `journal_count`: Jumlah jurnal pada tanggal tersebut.
 - `journals`: Daftar jurnal pada tanggal tersebut, termasuk `task`, `tags`, dan `attachments` (`id`, `journal_id`, `file_path`, `caption`, `file_url`) untuk kebutuhan Pop-up Detail Jurnal.
 - `deadlines`: Daftar tugas yang memiliki deadline pada tanggal tersebut.
+
+**POST `/api/v1/calendar/red-dates/toggle`**
+
+Menandai/membatalkan tanggal merah custom (libur kantor dkk) milik user yang login. Tanggal merah custom menghilangkan indikator "hari kerja kosong" di grid Kalender dan menonaktifkan pengingat jurnal harian (`notifications:journal`) pada tanggal tersebut.
+
+Body (JSON):
+
+| Field | Tipe | Wajib | Keterangan |
+|---|---|---|---|
+| `date` | `string` | Wajib | Tanggal dengan format `YYYY-MM-DD` |
+
+Respons `200`: `data.date`, `data.is_custom_holiday` (`true` saat ditandai, `false` saat dibatalkan). Format tanggal salah → `422`.
 
 ### 3.5. Manajemen Tugas (`tasks`)
 
@@ -799,3 +824,4 @@ Keterangan relasi:
 | `v1.14` | Catatan konfigurasi VAPID: `VAPID_SUBJECT` default `mailto:admin@carin.local`, wajib `config:clear` setelah mengisi kunci; endpoint publik-kunci/uji mengembalikan `503` bila kunci belum lengkap. Tidak ada perubahan struktur tabel maupun kontrak endpoint. |
 | `v1.15` | Transisi deployment ke `https://carin.hleven.my.id`: base API produksi, callback OAuth, Sanctum stateful domain, cookie HTTPS, dan CORS credentials. Tidak ada perubahan struktur tabel, kontrak endpoint, pagination `10`, maupun WIB. |
 | `v1.16` | Validasi `state` OAuth memakai cache single-use 10 menit (`google_oauth_state:{state}`), bukan session, agar callback cross-site tidak gagal saat cookie session hilang; session login tetap dibuat lewat middleware `web`. |
+| `v1.17` | Penambahan tabel `custom_holidays` (tanggal merah custom per user), endpoint `POST /api/v1/calendar/red-dates/toggle`, field `is_custom_holiday` pada payload `GET /api/v1/calendar`, dan pengecualian pengingat jurnal harian pada tanggal merah custom. Pagination default `10` dan WIB tidak berubah. |
