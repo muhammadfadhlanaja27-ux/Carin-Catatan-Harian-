@@ -22,6 +22,14 @@ class AuthTest extends TestCase
         $this->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
 
+    public function test_browser_request_without_json_header_gets_401_not_500(): void
+    {
+        // Tanpa header Accept/X-Requested-With: Authenticate melempar AuthenticationException
+        // tanpa JSON, lalu mencari route('login') yang tidak ada -> dulu 500.
+        $this->get('/api/v1/dashboard')->assertStatus(401);
+        $this->get('/api/v1/auth/me')->assertStatus(401);
+    }
+
     public function test_google_redirect_returns_auth_url_and_stores_state(): void
     {
         config(['sanctum.stateful' => ['localhost:5173']]);

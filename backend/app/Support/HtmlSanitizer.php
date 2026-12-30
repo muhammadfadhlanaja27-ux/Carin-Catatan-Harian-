@@ -130,6 +130,9 @@ class HtmlSanitizer
         $text = preg_replace('/<li[^>]*>/i', "• ", $value);
         $text = preg_replace('/<br\s*\/?>/i', "\n", $text);
         $text = preg_replace('/<\/(p|h2|h3|li|ul|ol)>/i', "\n", $text);
+        // Fallback fail-safe: buang tag berbahaya BESERTA isinya (script/style/dll).
+        // ponytail: regex tidak menangani tag berpasangan bersarang; cukup karena output = teks polos.
+        $text = preg_replace('#<(' . implode('|', self::DROP_TAGS) . ')\b[^>]*>.*?</\1\s*>#is', '', $text) ?? $text;
         $text = strip_tags($text);
         $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = preg_replace("/[ \t]+\n/", "\n", $text);

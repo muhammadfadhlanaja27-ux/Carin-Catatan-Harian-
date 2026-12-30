@@ -96,8 +96,12 @@ class AuthController extends Controller
     {
         Auth::guard('web')->logout();
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        // Request non-stateful (tanpa Referer/Origin) tak punya session store —
+        // tanpa guard ini logout melempar 500, bukan sukses.
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return response()->json([
             'success' => true,

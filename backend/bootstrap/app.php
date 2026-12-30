@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
 
+        // Backend API-only: tidak ada route('login'). Tanpa ini, request tanpa header
+        // JSON kena RouteNotFoundException -> 500 (kini 401 lewat Handler::unauthenticated).
+        $middleware->redirectGuestsTo(null);
+
         $trustedProxies = env('TRUSTED_PROXIES');
         if (is_string($trustedProxies) && $trustedProxies !== '') {
             $middleware->trustProxies(
