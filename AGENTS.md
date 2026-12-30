@@ -157,5 +157,6 @@ Mengadaptasi gaya antarmuka bersih, hangat, dan terstruktur dari referensi desai
 - **2026-12-07:** Perbaikan redirect OAuth: route `/auth/google/redirect` memakai middleware `web` (session `state` tetap dibuat tanpa `Origin`/`Referer`), dan frontend memvalidasi URL otorisasi hanya ke `accounts.google.com` sebelum navigasi.
 - **2026-12-07:** Perbaikan konsistensi session OAuth produksi: `TRUSTED_PROXIES` + `URL::forceScheme('https')` saat production, cookie `Secure`/`SameSite=lax` pada domain `carin.hleven.my.id`, dan test round-trip cookie `state` OAuth.
 - **2026-12-07:** Perbaikan `State OAuth tidak valid`: parameter `state` dipindah dari session ke cache single-use 10 menit (`Cache::put/pull`), tetap tervalidasi terhadap CSRF, dan session login tetap dibuat lewat middleware `web` saat callback.
+- **2026-12-30:** Penanda tanggal merah di grid Kalender: Sabtu, Minggu, libur nasional, dan cuti bersama Indonesia 2026–2027 (SKB 3 Menteri, hardcoded di `frontend/src/utils/holidays.js`) tampil sel merah dengan nama libur di tooltip, plus legenda baru. Tanpa perubahan backend, API, skema, pagination `10`, maupun WIB.
 
 ---
