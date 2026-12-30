@@ -26,6 +26,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/recaps/export', [RecapExportController::class, 'export']);
         Route::get('/calendar', [CalendarController::class, 'index']);
+        Route::post('/calendar/red-dates/toggle', [CalendarController::class, 'toggleRedDate']);
 
         Route::apiResource('tasks', TaskController::class);
         Route::get('/tasks/{task}/instances', [TaskController::class, 'instances']);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomHoliday;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,14 @@ class CalendarController extends Controller
             return Carbon::parse($t->deadline_date)->toDateString();
         });
 
-        // 3. Susun data kalender untuk setiap hari dalam bulan tersebut
+        // 3. Tanggal merah custom (libur kantor dkk) milik user ini
+        $customDates = CustomHoliday::where('user_id', $user->id)
+            ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->pluck('date')
+            ->flip()
+            ->all();
+
+        // 4. Susun data kalender untuk setiap hari dalam bulan tersebut
         $daysData = [];
         $current = $startDate->copy();
 
@@ -60,6 +68,7 @@ class CalendarController extends Controller
                 'day_of_month' => (int) $current->format('j'),
                 'day_of_week' => (int) $current->isoFormat('E'), // 1 = Senin, 7 = Minggu
                 'is_weekend' => $current->isWeekend(),
+                'is_custom_holiday' => isset($customDates[$dateStr]),
                 'has_journal' => $dayJournals->isNotEmpty(),
                 'journal_count' => $dayJournals->count(),
                 'journals' => $dayJournals->values(),
@@ -78,6 +87,35 @@ class CalendarController extends Controller
                 'today' => $todayWib->toDateString(),
                 'days' => $daysData,
             ],
+        ]);
+    }
+
+    /**
+     * Tandai/batalkan tanggal merah custom (libur kantor dkk) milik user.
+     */
+    public function toggleRedDate(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $user = $request->user();
+        $existing = CustomHoliday::where('user_id', $user->id)
+            ->where('date', $validated['date'])
+            ->first();
+
+        if ($existing) {
+            $existing->delete();
+            $marked = false;
+        } else {
+            CustomHoliday::create(['user_id' => $user->id, 'date' => $validated['date']]);
+            $marked = true;
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $marked ? 'Tanggal ditandai merah' : 'Penanda tanggal merah dihapus',
+            'data' => ['date' => $validated['date'], 'is_custom_holiday' => $marked],
         ]);
     }
 }
