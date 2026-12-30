@@ -17,6 +17,9 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    /** Hash bcrypt cost-12 acak; hanya penyetara waktu verifikasi, bukan kredensial nyata. */
+    private const TIMING_DUMMY_HASH = '$2y$12$88IWlRjSzgEFozpkdA5kS.CKP27YsZXb/lnOF.GbXh5J2aQIHbfn2';
+
     public function __construct(
         protected GoogleOAuthService $googleOAuthService,
         protected GoogleCalendarService $googleCalendarService,
@@ -99,7 +102,11 @@ class AuthController extends Controller
 
         $user = User::where('email', $validated['email'])->first();
 
-        if (! $user || $user->password === null || ! Hash::check($validated['password'], $user->password)) {
+        // Hash::check selalu dijalankan (dummy hash saat akun tak ada/Google-only)
+        // agar waktu respons identik — keberadaan akun tidak bocor lewat timing.
+        $passwordOk = Hash::check($validated['password'], $user?->password ?? self::TIMING_DUMMY_HASH);
+
+        if (! $user || $user->password === null || ! $passwordOk) {
             RateLimiter::hit($key, 60);
 
             return response()->json([

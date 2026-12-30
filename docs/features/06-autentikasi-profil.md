@@ -60,7 +60,7 @@ Mengikuti *design system* **Carin** (`#F7F6F2` canvas, `#FFFFFF`/`#EEF2EB` card,
 - `GET /api/v1/auth/google/redirect` *(publik)*
 - `GET /api/v1/auth/google/callback` *(publik)*
 - `POST /api/v1/auth/login` *(publik, rate-limit 5 gagal/menit per email+IP)*
-- `POST /api/v1/auth/password` *(buat/ubah password, `current_password` bila sudah ada)*
+- `POST /api/v1/auth/password` *(buat/ubah password, `current_password` bila sudah ada, throttle 6/menit)*
 - `GET /api/v1/auth/me`
 - `POST /api/v1/auth/logout`
 - `GET /api/v1/google/status`

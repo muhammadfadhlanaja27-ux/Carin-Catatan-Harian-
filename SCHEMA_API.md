@@ -374,9 +374,9 @@ Body: `email` (wajib, format email), `password` (wajib, string).
 
 Respons sukses (`200`): `success`, `message`, `data.user` (`id`, `name`, `email`, `avatar_url`, `password_set`).
 
-**POST `/api/v1/auth/password`** *(login session)*
+**POST `/api/v1/auth/password`** *(login session, throttle 6/menit)*
 
-Membuat atau mengubah password login user aktif; hash bcrypt.
+Membuat atau mengubah password login user aktif; hash bcrypt. Percobaan dibatasi 6 request per menit per user (`429`).
 
 Body: `password` (wajib, min. 8, `password_confirmation` wajib cocok), `current_password` (wajib hanya bila user sudah punya password — rule `current_password`).
 

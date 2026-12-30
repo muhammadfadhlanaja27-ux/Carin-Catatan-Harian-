@@ -109,6 +109,34 @@ class PasswordAuthTest extends TestCase
         $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'rahasia123'])->assertStatus(429);
     }
 
+    public function test_login_runs_hash_check_even_when_account_does_not_exist(): void
+    {
+        // Timing oracle: Hash::check wajib berjalan di semua jalur kegagalan
+        // (email tak terdaftar), bukan hanya saat user valid.
+        Hash::shouldReceive('check')->once()->andReturn(false);
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'tidakada@x.id', 'password' => 'apapun'])
+            ->assertStatus(401)
+            ->assertJsonPath('message', 'Email atau password salah.');
+    }
+
+    public function test_set_password_rate_limits_after_six_attempts(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('rahasia123')]);
+
+        $attempt = fn () => $this->actingAs($user, 'sanctum')->postJson('/api/v1/auth/password', [
+            'current_password' => 'salah',
+            'password' => 'barubaru123',
+            'password_confirmation' => 'barubaru123',
+        ]);
+
+        foreach (range(1, 6) as $i) {
+            $attempt()->assertStatus(422);
+        }
+
+        $attempt()->assertStatus(429);
+    }
+
     public function test_me_never_exposes_password_field(): void
     {
         $user = User::factory()->create(['password' => Hash::make('rahasia123')]);
