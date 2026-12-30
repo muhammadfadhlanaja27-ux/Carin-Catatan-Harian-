@@ -374,6 +374,14 @@ Body: `email` (wajib, format email), `password` (wajib, string).
 
 Respons sukses (`200`): `success`, `message`, `data.user` (`id`, `name`, `email`, `avatar_url`, `password_set`).
 
+**POST `/api/v1/auth/register`** *(publik, rate-limit 5/menit per IP)*
+
+Membuat akun baru (email+password) lalu auto-login session. Tanpa verifikasi email: `email_verified_at` tetap null, `google_id` null. Login Google dengan email sama menyatu ke akun yang sama (match `google_id` → `email`).
+
+Body: `name` (wajib, string, max 100), `email` (wajib, email, unik — duplikat balas `422` pesan `Email sudah terdaftar.`), `password` (wajib, min. 8, `password_confirmation` wajib cocok).
+
+Respons sukses (`200`): `success`, `message`, `data.user` (`id`, `name`, `email`, `avatar_url`, `password_set: true`). Percobaan ke-6 per menit per IP → `429`.
+
 **POST `/api/v1/auth/password`** *(login session, throttle 6/menit)*
 
 Membuat atau mengubah password login user aktif; hash bcrypt. Percobaan dibatasi 6 request per menit per user (`429`).
@@ -842,3 +850,4 @@ Keterangan relasi:
 | `v1.16` | Validasi `state` OAuth memakai cache single-use 10 menit (`google_oauth_state:{state}`), bukan session, agar callback cross-site tidak gagal saat cookie session hilang; session login tetap dibuat lewat middleware `web`. |
 | `v1.17` | Penambahan tabel `custom_holidays` (tanggal merah custom per user), endpoint `POST /api/v1/calendar/red-dates/toggle`, field `is_custom_holiday` pada payload `GET /api/v1/calendar`, dan pengecualian pengingat jurnal harian pada tanggal merah custom. Pagination default `10` dan WIB tidak berubah. |
 | `v1.18` | Login email+password pelengkap Google: endpoint publik `POST /api/v1/auth/login` (rate-limit 5 gagal/menit per email+IP, pesan kegagalan generik), endpoint `POST /api/v1/auth/password` (hash bcrypt, `current_password` wajib saat user sudah punya password), dan field `password_set` pada `GET /api/v1/auth/me`. Identitas menyatu di tabel `users` (login password = akun Google sama); tanpa registrasi publik, skema tabel, pagination `10`, dan WIB tidak berubah. |
+| `v1.19` | Register publik: endpoint `POST /api/v1/auth/register` (buat akun + auto-login, rate-limit 5 request/menit per IP, email duplikat `422`) dan form Daftar di LoginPage (toggle Masuk ↔ Daftar). `email_verified_at` tetap null (tanpa verifikasi email), merge Google via match `email` tidak berubah; skema tabel, pagination `10`, dan WIB tidak berubah. |
