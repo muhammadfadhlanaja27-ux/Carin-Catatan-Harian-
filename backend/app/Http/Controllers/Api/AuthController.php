@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\GoogleCalendarService;
 use App\Services\GoogleOAuthService;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
@@ -75,6 +77,58 @@ class AuthController extends Controller
     }
 
     /**
+     * Login email+password: session guard sama dengan alur Google.
+     * Pesan gagal selalu generik agar keberadaan akun tidak bocor;
+     * maksimal 5 percobaan gagal per email+ip per menit.
+     */
+    public function login(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
+
+        $key = 'login:'.Str::lower($validated['email']).':'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Terlalu banyak percobaan. Coba lagi dalam satu menit.',
+            ], 429);
+        }
+
+        $user = User::where('email', $validated['email'])->first();
+
+        if (! $user || $user->password === null || ! Hash::check($validated['password'], $user->password)) {
+            RateLimiter::hit($key, 60);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Email atau password salah.',
+            ], 401);
+        }
+
+        RateLimiter::clear($key);
+
+        Auth::guard('web')->login($user, true);
+        $request->session()->regenerate();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Berhasil masuk.',
+            'data' => [
+                'user' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'avatar_url' => $user->avatar_url,
+                    'password_set' => true,
+                ],
+            ],
+        ]);
+    }
+
+    /**
      * Membuat/mengubah password login (pelengkap Google). Saat user sudah
      * punya password, perubahan wajib menyertakan current_password dulu.
      */
@@ -112,6 +166,7 @@ class AuthController extends Controller
                     'name' => $user->name,
                     'email' => $user->email,
                     'avatar_url' => $user->avatar_url,
+                    'password_set' => $user->password !== null,
                 ],
                 'google' => $this->googleCalendarService->getConnectionInfo($user),
             ],

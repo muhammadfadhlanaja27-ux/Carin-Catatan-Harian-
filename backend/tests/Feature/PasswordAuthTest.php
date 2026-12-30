@@ -69,4 +69,57 @@ class PasswordAuthTest extends TestCase
             ])
             ->assertStatus(422);
     }
+
+    // ===== Task 2: login password =====
+
+    public function test_password_login_authenticates_same_google_account(): void
+    {
+        $user = User::factory()->create(['google_id' => 'g-123', 'password' => Hash::make('rahasia123')]);
+
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'rahasia123'])
+            ->assertOk()
+            ->assertJsonPath('data.user.id', $user->id);
+
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->assertSame('g-123', $user->fresh()->google_id);
+    }
+
+    public function test_login_wrong_password_and_google_only_return_identical_generic_error(): void
+    {
+        $withPw = User::factory()->create(['password' => Hash::make('rahasia123')]);
+        $googleOnly = User::factory()->create(['password' => null]);
+
+        $a = $this->postJson('/api/v1/auth/login', ['email' => $withPw->email, 'password' => 'salah123'])->assertStatus(401);
+        $b = $this->postJson('/api/v1/auth/login', ['email' => $googleOnly->email, 'password' => 'apapun'])->assertStatus(401);
+        $c = $this->postJson('/api/v1/auth/login', ['email' => 'tidakada@x.id', 'password' => 'apapun'])->assertStatus(401);
+
+        $this->assertSame('Email atau password salah.', $a->json('message'));
+        $this->assertSame($a->json('message'), $b->json('message'));
+        $this->assertSame($a->json('message'), $c->json('message'));
+    }
+
+    public function test_login_rate_limits_after_five_attempts(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('rahasia123')]);
+
+        foreach (range(1, 5) as $i) {
+            $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'salah123'])->assertStatus(401);
+        }
+
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'rahasia123'])->assertStatus(429);
+    }
+
+    public function test_me_never_exposes_password_field(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('rahasia123')]);
+
+        $resp = $this->actingAs($user, 'sanctum')->getJson('/api/v1/auth/me')->assertOk();
+        $this->assertArrayNotHasKey('password', $resp->json('data.user'));
+        $this->assertTrue($resp->json('data.user.password_set'));
+
+        $googleOnly = User::factory()->create(['password' => null]);
+        $this->assertFalse(
+            $this->actingAs($googleOnly, 'sanctum')->getJson('/api/v1/auth/me')->json('data.user.password_set')
+        );
+    }
 }
