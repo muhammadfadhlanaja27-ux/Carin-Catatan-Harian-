@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { m, useReducedMotion } from 'motion/react';
 import GoogleIcon from '../../components/ui/GoogleIcon';
-import { fetchGoogleLoginUrl } from '../../services/api';
+import { fetchGoogleLoginUrl, loginPassword } from '../../services/api';
 
 export default function LoginPage({ errorMessage = '' }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const reduceMotion = useReducedMotion();
 
   const handleLogin = async () => {
@@ -17,6 +20,19 @@ export default function LoginPage({ errorMessage = '' }) {
     } catch (err) {
       setError(err.message || 'Gagal memulai login Google.');
       setLoading(false);
+    }
+  };
+
+  const handlePasswordLogin = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
+    try {
+      await loginPassword({ email, password });
+      window.location.reload();
+    } catch (err) {
+      setError(err.message || 'Gagal masuk.');
+      setSubmitting(false);
     }
   };
 
@@ -57,6 +73,46 @@ export default function LoginPage({ errorMessage = '' }) {
           <GoogleIcon />
           <span>{loading ? 'Membuka Google...' : 'Masuk dengan Google'}</span>
         </button>
+
+        <div className="flex items-center gap-3" aria-hidden="true">
+          <span className="flex-1 h-px bg-light-outline-variant" />
+          <span className="font-label text-label-sm text-light-on-surface-variant">atau</span>
+          <span className="flex-1 h-px bg-light-outline-variant" />
+        </div>
+
+        <form onSubmit={handlePasswordLogin} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-label-sm text-light-on-surface-variant">Email</span>
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="nama@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-0"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-label text-label-sm text-light-on-surface-variant">Password</span>
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-0"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full bg-light-primary text-light-on-primary px-5 py-3 rounded-full font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change disabled:opacity-60"
+          >
+            {submitting ? 'Masuk...' : 'Masuk'}
+          </button>
+        </form>
 
         <p className="font-body text-body-sm text-light-on-surface-variant text-center">
           Login sekaligus mengaktifkan sinkronisasi Google Calendar. Data jurnal dan tugas terikat pada akun Google Anda.

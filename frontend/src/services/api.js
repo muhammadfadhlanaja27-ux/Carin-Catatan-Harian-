@@ -100,6 +100,17 @@ export async function fetchGoogleLoginUrl() {
   return authUrl;
 }
 
+export async function loginPassword({ email, password }) {
+  const res = await apiFetch('/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal masuk.');
+  const json = await res.json();
+  return json.data.user;
+}
+
 export async function logout() {
   const res = await apiFetch('/auth/logout', { method: 'POST' });
   if (!res.ok) throw await readError(res, 'Gagal keluar');
