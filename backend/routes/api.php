@@ -22,6 +22,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
+        Route::post('/auth/password', [AuthController::class, 'setPassword']);
 
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/recaps/export', [RecapExportController::class, 'export']);

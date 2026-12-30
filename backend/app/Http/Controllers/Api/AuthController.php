@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class AuthController extends Controller
@@ -71,6 +72,31 @@ class AuthController extends Controller
 
             return redirect()->away($errorUrl.urlencode('Login Google gagal. Silakan coba lagi.'));
         }
+    }
+
+    /**
+     * Membuat/mengubah password login (pelengkap Google). Saat user sudah
+     * punya password, perubahan wajib menyertakan current_password dulu.
+     */
+    public function setPassword(Request $request): JsonResponse
+    {
+        $rules = [
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ];
+
+        if ($request->user()->password !== null) {
+            $rules['current_password'] = ['required', 'current_password'];
+        }
+
+        $validated = $request->validate($rules);
+
+        $request->user()->update(['password' => Hash::make($validated['password'])]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Password berhasil disimpan.',
+            'data' => ['password_set' => true],
+        ]);
     }
 
     public function me(Request $request): JsonResponse
