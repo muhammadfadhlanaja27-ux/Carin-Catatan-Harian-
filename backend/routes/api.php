@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CalendarController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ExportController;
 use App\Http\Controllers\Api\GoogleCalendarController;
 use App\Http\Controllers\Api\JournalAttachmentController;
 use App\Http\Controllers\Api\JournalController;
@@ -28,6 +29,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::get('/recaps/export', [RecapExportController::class, 'export']);
+        Route::get('/auth/export', [ExportController::class, 'export'])->middleware('throttle:5,1');
         Route::get('/calendar', [CalendarController::class, 'index']);
         Route::post('/calendar/red-dates/toggle', [CalendarController::class, 'toggleRedDate']);
 

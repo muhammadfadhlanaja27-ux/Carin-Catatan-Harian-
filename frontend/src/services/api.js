@@ -396,6 +396,23 @@ export function downloadJournalAttachment(attachmentId, fileName) {
   return downloadAttachmentFile(`/journal-attachments/${attachmentId}/file?download=1`, fileName);
 }
 
+export async function exportData() {
+  const res = await apiFetch('/auth/export');
+
+  if (!res.ok) throw new Error('Gagal menyiapkan ekspor data');
+
+  const match = /filename="?([^";]+)"?/i.exec(res.headers.get('content-disposition') || '');
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = match ? match[1] : 'carin-export.zip';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+}
+
 export async function fetchTags({ page = 1, per_page = 10, all = false } = {}) {
   const params = new URLSearchParams();
   if (all) {

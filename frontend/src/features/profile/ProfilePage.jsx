@@ -3,6 +3,7 @@ import ModalShell from '../../components/motion/ModalShell';
 import GoogleCalendarSection from './components/GoogleCalendarSection';
 import NotificationSection from './components/NotificationSection';
 import PasswordSection from './components/PasswordSection';
+import ExportSection from './components/ExportSection';
 
 function getInitials(name = '') {
   return name
@@ -65,6 +66,8 @@ export default function ProfilePage({ user, google, onGoogleChange, onLogout, sh
       <NotificationSection showToast={showToast} />
 
       <PasswordSection user={user} showToast={showToast} />
+
+      <ExportSection showToast={showToast} />
 
       <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
         <div>
