@@ -4,11 +4,91 @@
 
 :root {
   color-scheme: light;
+  --urgent: 186 26 26;
+  --on-urgent: 255 255 255;
+  --urgent-container: 254 234 230;
+  --on-urgent-container: 140 29 24;
+  --soon: 138 90 0;
+  --on-soon: 255 255 255;
+  --soon-container: 254 244 214;
+  --on-soon-container: 92 60 0;
+  --scheduled-container: 238 242 235;
+  --on-scheduled-container: 55 75 65;
+  --success: 43 106 74;
+  --on-success: 255 255 255;
+  --success-container: 223 246 232;
+  --on-success-container: 27 71 48;
+  --light-primary: 26 36 33;
+  --light-on-primary: 255 255 255;
+  --light-primary-container: 34 38 36;
+  --light-on-primary-container: 232 243 238;
+  --light-secondary: 78 99 88;
+  --light-on-secondary: 255 255 255;
+  --light-secondary-container: 238 242 235;
+  --light-on-secondary-container: 33 52 43;
+  --light-error: 186 26 26;
+  --light-on-error: 255 255 255;
+  --light-error-container: 255 218 214;
+  --light-on-error-container: 147 0 10;
+  --light-background: 247 246 242;
+  --light-on-background: 26 36 33;
+  --light-surface: 247 246 242;
+  --light-on-surface: 26 36 33;
+  --light-surface-container-lowest: 255 255 255;
+  --light-surface-container-low: 238 242 235;
+  --light-surface-container: 239 238 234;
+  --light-surface-container-high: 230 228 221;
+  --light-surface-variant: 230 228 221;
+  --light-on-surface-variant: 67 72 70;
+  --light-outline: 115 120 118;
+  --light-outline-variant: 230 228 221;
+}
+
+.dark {
+  color-scheme: dark;
+  --urgent: 255 107 107;
+  --on-urgent: 255 255 255;
+  --urgent-container: 70 17 14;
+  --on-urgent-container: 255 201 196;
+  --soon: 255 183 77;
+  --on-soon: 66 43 0;
+  --soon-container: 69 50 0;
+  --on-soon-container: 255 224 163;
+  --scheduled-container: 41 50 45;
+  --on-scheduled-container: 207 224 214;
+  --success: 133 214 172;
+  --on-success: 12 43 29;
+  --success-container: 14 58 38;
+  --on-success-container: 168 239 200;
+  --light-primary: 194 224 209;
+  --light-on-primary: 18 37 29;
+  --light-primary-container: 44 58 52;
+  --light-on-primary-container: 223 242 232;
+  --light-secondary: 169 194 181;
+  --light-on-secondary: 21 34 28;
+  --light-secondary-container: 49 64 58;
+  --light-on-secondary-container: 215 233 223;
+  --light-error: 255 180 171;
+  --light-on-error: 105 0 5;
+  --light-error-container: 147 0 10;
+  --light-on-error-container: 255 218 214;
+  --light-background: 16 20 19;
+  --light-on-background: 225 227 224;
+  --light-surface: 16 20 19;
+  --light-on-surface: 225 227 224;
+  --light-surface-container-lowest: 10 13 12;
+  --light-surface-container-low: 23 27 26;
+  --light-surface-container: 28 32 30;
+  --light-surface-container-high: 38 42 40;
+  --light-surface-variant: 38 42 40;
+  --light-on-surface-variant: 194 199 196;
+  --light-outline: 141 148 145;
+  --light-outline-variant: 59 64 62;
 }
 
 body {
-  background-color: #F7F6F2;
-  color: #1A2421;
+  background-color: rgb(var(--light-surface));
+  color: rgb(var(--light-on-surface));
   font-family: 'PT Sans', sans-serif;
   margin: 0;
   padding: 0;

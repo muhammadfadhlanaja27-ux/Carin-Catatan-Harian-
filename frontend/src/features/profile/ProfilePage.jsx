@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ModalShell from '../../components/motion/ModalShell';
 import GoogleCalendarSection from './components/GoogleCalendarSection';
 import NotificationSection from './components/NotificationSection';
@@ -18,6 +18,26 @@ function getInitials(name = '') {
 export default function ProfilePage({ user, google, onGoogleChange, onLogout, showToast }) {
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
+
+  const applyTheme = (value) => {
+    localStorage.setItem('theme', value);
+    setTheme(value);
+    const dark =
+      value === 'dark' || (value === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
+  };
+
+  // 'Ikut sistem': dengarkan perubahan preferensi OS selama halaman terbuka.
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => {
+      if ((localStorage.getItem('theme') || 'system') === 'system') applyTheme('system');
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleteEmail, setDeleteEmail] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -106,6 +126,27 @@ export default function ProfilePage({ user, google, onGoogleChange, onLogout, sh
           <span className="material-symbols-outlined text-title-md">logout</span>
           <span>Logout</span>
         </button>
+      </section>
+
+      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <div>
+          <h2 className="font-headline text-title-md text-light-on-surface">Tampilan</h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Tema aplikasi tersimpan di perangkat ini.
+          </p>
+        </div>
+        <label className="shrink-0 flex flex-col gap-1">
+          <span className="font-label text-label-sm text-light-on-surface-variant">Tema</span>
+          <select
+            value={theme}
+            onChange={(event) => applyTheme(event.target.value)}
+            className="rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-0"
+          >
+            <option value="light">Terang</option>
+            <option value="dark">Gelap</option>
+            <option value="system">Ikut sistem</option>
+          </select>
+        </label>
       </section>
 
       <section className="bg-light-surface-container-lowest border border-light-error-container rounded-xl p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
