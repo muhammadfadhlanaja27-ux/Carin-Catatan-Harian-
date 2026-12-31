@@ -182,6 +182,29 @@ class TaskManagerTest extends TestCase
             ->assertJsonValidationErrors(['month']);
     }
 
+    public function test_month_range_stays_correct_when_today_is_day_31(): void
+    {
+        // createFromFormat('Y-m') mengisi hari kosong dari tanggal hari ini;
+        // tanggal 31 membuat November + 31 hari meluber ke Desember.
+        \Carbon\Carbon::setTestNow('2031-05-31 10:00:00');
+
+        try {
+            $inApril = $this->user->tasks()->create([
+                'title' => 'Tugas Tengah April',
+                'deadline_date' => '2031-04-15',
+            ]);
+
+            $response = $this->getJson('/api/v1/tasks?month=2031-04');
+
+            $response->assertStatus(200);
+            $ids = collect($response->json('data'))->pluck('id')->all();
+            $this->assertContains($inApril->id, $ids);
+            $this->assertSame(1, $response->json('meta.total'));
+        } finally {
+            \Carbon\Carbon::setTestNow();
+        }
+    }
+
     public function test_tasks_pagination_and_validation(): void
     {
         for ($i = 1; $i <= 12; $i++) {

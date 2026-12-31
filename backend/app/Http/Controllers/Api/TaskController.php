@@ -63,10 +63,12 @@ class TaskController extends Controller
         }
 
         if ($month) {
-            $monthStart = Carbon::createFromFormat('Y-m', $month, 'Asia/Jakarta')
+            // parse dengan hari eksplisit: createFromFormat('Y-m') mengambil hari
+            // dari tanggal hari ini dan meluber ke bulan berikutnya saat tanggal 31.
+            $monthStart = Carbon::parse($month.'-01', 'Asia/Jakarta')
                 ->startOfMonth()
                 ->toDateString();
-            $monthEnd = Carbon::createFromFormat('Y-m', $month, 'Asia/Jakarta')
+            $monthEnd = Carbon::parse($month.'-01', 'Asia/Jakarta')
                 ->endOfMonth()
                 ->toDateString();
 
