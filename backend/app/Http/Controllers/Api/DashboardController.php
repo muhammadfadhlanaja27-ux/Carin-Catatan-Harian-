@@ -27,6 +27,9 @@ class DashboardController extends Controller
 
         $user = $request->user();
 
+        // 0. Streak + heatmap 365 hari (selalu ikut, tak tergantung period)
+        $streakAndHeatmap = $this->getStreakAndHeatmap($user);
+
         // 1. Data rekap periode terpilih
         $recap = match ($period) {
             'weekly' => $this->getWeeklyRecap($user, $baseDate),
@@ -57,6 +60,7 @@ class DashboardController extends Controller
             'data' => [
                 'period' => $period,
                 'reference_date' => $baseDate->toDateString(),
+                ...$streakAndHeatmap,
                 'recap' => $recap,
                 'priority_tasks' => $priorityTasks,
                 'tasks_overview' => [
@@ -66,6 +70,73 @@ class DashboardController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Streak (hari beruntun) + heatmap 365 hari terakhir menurut WIB.
+     * current: berakhir hari ini atau kemarin (jurnal hari ini belum ada
+     * tapi kemarin ada → streak masih hidup); kosong dua-duanya → 0.
+     */
+    private function getStreakAndHeatmap(User $user): array
+    {
+        $today = Carbon::now('Asia/Jakarta')->startOfDay();
+        $start = $today->copy()->subDays(364);
+
+        // Satu query agregat untuk isi heatmap.
+        $counts = $user->journals()
+            ->whereBetween('activity_date', [$start->toDateString(), $today->toDateString()])
+            ->selectRaw('activity_date, COUNT(*) as total')
+            ->groupBy('activity_date')
+            ->pluck('total', 'activity_date');
+
+        $heatmap = [];
+        for ($i = 364; $i >= 0; $i--) {
+            $date = $today->copy()->subDays($i)->toDateString();
+            $heatmap[] = ['date' => $date, 'count' => (int) ($counts[$date] ?? 0)];
+        }
+
+        $hasJournal = fn (Carbon $d): bool => isset($counts[$d->toDateString()]);
+
+        if ($hasJournal($today)) {
+            $cursor = $today->copy();
+        } elseif ($hasJournal($today->copy()->subDay())) {
+            $cursor = $today->copy()->subDay();
+        } else {
+            $cursor = null;
+        }
+
+        $current = 0;
+        if ($cursor !== null) {
+            $current = 1;
+            while ($hasJournal($cursor->copy()->subDay())) {
+                $cursor->subDay();
+                $current++;
+            }
+        }
+
+        // Rekor sepanjang waktu: scan seluruh tanggal jurnal (data per user kecil).
+        $best = 0;
+        $run = 0;
+        $prev = null;
+        $allDates = $user->journals()
+            ->pluck('activity_date')
+            ->map(fn ($d) => Carbon::parse($d)->toDateString())
+            ->unique()
+            ->sort()
+            ->values();
+        foreach ($allDates as $date) {
+            // diffInDays Carbon 3 mengembalikan float — cast dulu sebelum dibandingkan.
+            $run = ($prev !== null && (int) Carbon::parse($prev)->diffInDays(Carbon::parse($date)) === 1)
+                ? $run + 1
+                : 1;
+            $best = max($best, $run);
+            $prev = $date;
+        }
+
+        return [
+            'streak' => ['current' => $current, 'best' => $best],
+            'heatmap' => $heatmap,
+        ];
     }
 
     private function getDailyRecap(User $user, Carbon $date): array

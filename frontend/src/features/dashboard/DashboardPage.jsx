@@ -5,6 +5,7 @@ import DailyCard from './components/DailyCard';
 import WeeklyCard from './components/WeeklyCard';
 import MonthlyCard from './components/MonthlyCard';
 import DashboardListSection from './components/DashboardListSection';
+import StreakHeatmap from './components/StreakHeatmap';
 
 export default function DashboardPage({ onNavigateToCreate, onEditJournal, onEditTask, showToast }) {
   const [period, setPeriod] = useState('daily');
@@ -89,6 +90,11 @@ export default function DashboardPage({ onNavigateToCreate, onEditJournal, onEdi
           </>
         )}
       </section>
+
+      {/* Streak + heatmap 365 hari (data dari respons dashboard yang sama) */}
+      {!loading && !error && dashboardData?.streak && (
+        <StreakHeatmap streak={dashboardData.streak} heatmap={dashboardData.heatmap} />
+      )}
 
       {/* Daftar Tugas & Jurnal per Bulan */}
       <DashboardListSection
