@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\JournalAttachment;
+use App\Models\Subtask;
+use App\Models\TaskActivity;
 use App\Models\User;
 use App\Services\GoogleCalendarService;
 use App\Services\GoogleOAuthService;
@@ -11,9 +14,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
@@ -213,6 +219,55 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Password berhasil disimpan.',
             'data' => ['password_set' => true],
+        ]);
+    }
+
+    /**
+     * Menghapus akun beserta seluruh data terkait secara permanen.
+     * Konfirmasi wajib berupa email milik user sendiri.
+     */
+    public function deleteAccount(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $request->validate([
+            'email' => ['required', 'email', Rule::in([$user->email])],
+        ], [
+            'email.in' => 'Email tidak cocok.',
+        ]);
+
+        // Logout dulu selagi user masih ada. SessionGuard::logout() memicu cycleRememberToken
+        // yang menyimpan user — dijalankan SETELAH delete, akun justru ter-INSERT ulang (hidup lagi).
+        Auth::guard('web')->logout();
+
+        // Path lampiran dikumpulkan dulu; file dihapus dari disk setelah transaksi sukses.
+        $filePaths = JournalAttachment::whereIn('journal_id', $user->journals()->select('id'))
+            ->pluck('file_path')
+            ->all();
+
+        DB::transaction(function () use ($user) {
+            JournalAttachment::whereIn('journal_id', $user->journals()->select('id'))->delete();
+            $user->journals()->delete();
+            Subtask::where('user_id', $user->id)->delete();
+            TaskActivity::where('user_id', $user->id)->delete();
+            $user->tasks()->delete();
+            $user->tags()->delete();
+            $user->notificationPreference()->delete();
+            $user->pushSubscriptions()->delete();
+            $user->googleToken()->delete();
+            $user->tokens()->delete();
+            $user->delete();
+        });
+
+        foreach ($filePaths as $path) {
+            if ($path) {
+                Storage::disk('public')->delete($path);
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Akun dan seluruh data berhasil dihapus.',
         ]);
     }
 

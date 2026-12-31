@@ -141,6 +141,16 @@ export async function logout() {
   return true;
 }
 
+export async function deleteAccount(email) {
+  const res = await apiFetch('/auth/account', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  if (!res.ok) throw await readError(res, 'Gagal menghapus akun');
+  return true;
+}
+
 export async function fetchDashboard(period = 'daily', date = null) {
   const params = new URLSearchParams();
   if (period) params.append('period', period);

@@ -4,6 +4,7 @@ import GoogleCalendarSection from './components/GoogleCalendarSection';
 import NotificationSection from './components/NotificationSection';
 import PasswordSection from './components/PasswordSection';
 import ExportSection from './components/ExportSection';
+import { deleteAccount } from '../../services/api';
 
 function getInitials(name = '') {
   return name
@@ -17,6 +18,9 @@ function getInitials(name = '') {
 export default function ProfilePage({ user, google, onGoogleChange, onLogout, showToast }) {
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleteEmail, setDeleteEmail] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -27,6 +31,24 @@ export default function ProfilePage({ user, google, onGoogleChange, onLogout, sh
     } finally {
       setLoggingOut(false);
       setConfirmLogoutOpen(false);
+    }
+  };
+
+  const emailMatch = deleteEmail === (user?.email || '');
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await deleteAccount(user.email);
+      showToast('Akun dan seluruh data berhasil dihapus.');
+      // Sesudah dihapus, sesi mati di server — App kembali ke halaman login.
+      window.dispatchEvent(new CustomEvent('carin:unauthorized'));
+    } catch (err) {
+      showToast(err.message || 'Gagal menghapus akun. Silakan coba lagi.');
+    } finally {
+      setDeleting(false);
+      setConfirmDeleteOpen(false);
+      setDeleteEmail('');
     }
   };
 
@@ -86,6 +108,23 @@ export default function ProfilePage({ user, google, onGoogleChange, onLogout, sh
         </button>
       </section>
 
+      <section className="bg-light-surface-container-lowest border border-light-error-container rounded-xl p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <div>
+          <h2 className="font-headline text-title-md text-light-on-error-container">Hapus akun</h2>
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Menghapus akun beserta seluruh jurnal, tugas, dan lampiran secara permanen.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setConfirmDeleteOpen(true)}
+          className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-light-error text-light-on-error font-label text-label-md hover:opacity-90 transition-opacity"
+        >
+          <span className="material-symbols-outlined text-title-md">delete_forever</span>
+          <span>Hapus akun permanen</span>
+        </button>
+      </section>
+
       <ModalShell
         isOpen={confirmLogoutOpen}
         onClose={() => setConfirmLogoutOpen(false)}
@@ -111,6 +150,51 @@ export default function ProfilePage({ user, google, onGoogleChange, onLogout, sh
             className="px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors disabled:opacity-50"
           >
             {loggingOut ? 'Keluar...' : 'Ya, Keluar'}
+          </button>
+        </div>
+      </ModalShell>
+
+      <ModalShell
+        isOpen={confirmDeleteOpen}
+        onClose={() => setConfirmDeleteOpen(false)}
+        className="max-w-md"
+        labelledBy="delete-account-title"
+      >
+        <h2 id="delete-account-title" className="font-headline text-headline-md text-light-on-surface">
+          Hapus akun permanen?
+        </h2>
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          Tindakan ini <strong className="text-light-on-error-container">permanen dan tidak bisa dibatalkan</strong>.
+          Seluruh jurnal, tugas, dan lampiran Anda akan ikut terhapus.
+        </p>
+        <label className="flex flex-col gap-1 pt-gutter-sm">
+          <span className="font-label text-label-sm text-light-on-surface-variant">
+            Ketik email Anda untuk mengonfirmasi
+          </span>
+          <input
+            type="email"
+            value={deleteEmail}
+            onChange={(event) => setDeleteEmail(event.target.value)}
+            placeholder={user?.email || ''}
+            autoComplete="off"
+            className="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2.5 font-body text-body-sm text-light-on-surface focus:border-light-error focus:ring-0"
+          />
+        </label>
+        <div className="flex justify-end gap-gutter-sm pt-gutter-sm">
+          <button
+            type="button"
+            onClick={() => setConfirmDeleteOpen(false)}
+            className="px-4 py-2 rounded-full border border-light-outline-variant font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low transition-colors"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={handleDeleteAccount}
+            disabled={!emailMatch || deleting}
+            className="px-4 py-2 rounded-full bg-light-error text-light-on-error font-label text-label-md hover:opacity-90 transition-opacity disabled:opacity-50"
+          >
+            {deleting ? 'Menghapus...' : 'Hapus Permanen'}
           </button>
         </div>
       </ModalShell>
