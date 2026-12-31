@@ -36,6 +36,7 @@ class DeleteAccountTest extends TestCase
             'description' => 'Isi jurnal',
         ]);
         Storage::disk('public')->put('attachments/hapus.jpg', 'file-lama');
+        Storage::disk('public')->put('attachments/hapus-thumb.jpg', 'thumb-lama'); // dibuat ImageOptimizer::store
         $journal->attachments()->create(['file_path' => 'attachments/hapus.jpg']);
 
         $task = $this->user->tasks()->create(['title' => 'Tugas Hapus']);
@@ -61,6 +62,7 @@ class DeleteAccountTest extends TestCase
         $this->assertDatabaseCount('task_activities', 0);
         $this->assertDatabaseCount('journal_attachments', 0);
         Storage::disk('public')->assertMissing('attachments/hapus.jpg');
+        Storage::disk('public')->assertMissing('attachments/hapus-thumb.jpg');
 
         // Guard 'sanctum' pada harness test masih menyimpan user hasil request sebelumnya
         // (app hidup sama antar-request; production = bootstrap segar tiap request).

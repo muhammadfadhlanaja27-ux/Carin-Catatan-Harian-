@@ -8,6 +8,7 @@ use App\Models\Subtask;
 use App\Models\TaskActivity;
 use App\Models\User;
 use App\Services\GoogleCalendarService;
+use App\Services\ImageOptimizer;
 use App\Services\GoogleOAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,7 +18,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -260,9 +260,8 @@ class AuthController extends Controller
         });
 
         foreach ($filePaths as $path) {
-            if ($path) {
-                Storage::disk('public')->delete($path);
-            }
+            // ImageOptimizer::delete ikut menghapus file thumbnail sibling (-thumb.*).
+            ImageOptimizer::delete((string) $path);
         }
 
         return response()->json([
