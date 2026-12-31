@@ -5,6 +5,7 @@ export default function Pagination({
   onPageChange,
   onPerPageChange,
   perPageOptions = [5, 10, 25, 50],
+  hideNav = false,
 }) {
   if (!meta || meta.total === 0) return null;
 
@@ -52,6 +53,7 @@ export default function Pagination({
       </div>
 
       {/* Navigation Controls */}
+      {!hideNav && (
       <div className="flex items-center gap-1.5">
         <button
           type="button"
@@ -79,6 +81,7 @@ export default function Pagination({
           <span className="material-symbols-outlined text-base">chevron_right</span>
         </button>
       </div>
+      )}
     </div>
   );
 }

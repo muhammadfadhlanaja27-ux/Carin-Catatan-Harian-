@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { fetchJournals, deleteJournal, fetchTags } from '../../services/api';
 import JournalFilterBar from './components/JournalFilterBar';
 import JournalCard from './components/JournalCard';
@@ -7,6 +7,7 @@ import TaskListView from '../tasks/TaskListView';
 import TagManagerModal from '../tags/TagManagerModal';
 import Pagination from '../../components/Pagination';
 import { useStaggerReveal } from '../../hooks/useStaggerReveal';
+import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 
 export default function JournalHistoryPage({
   initialSubtab = 'jurnal',
@@ -33,26 +34,39 @@ export default function JournalHistoryPage({
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [paginationMeta, setPaginationMeta] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const appendRef = useRef(false);
   const staggerRef = useStaggerReveal(
-    `${subtab}-${search}-${activeTag}-${from}-${to}-${page}-${perPage}-${loading ? 'loading' : 'ready'}-${journals.length}`
+    `${subtab}-${search}-${activeTag}-${from}-${to}-${perPage}-${loading ? 'loading' : 'ready'}`
   );
 
   const loadData = async () => {
-    setLoading(true);
+    const append = appendRef.current && page > 1;
+    appendRef.current = false;
+    if (append) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const [journalRes, tagRes] = await Promise.all([
         fetchJournals({ search, tag: activeTag, from, to, page, per_page: perPage }),
         fetchTags({ all: true }),
       ]);
-      setJournals(journalRes.data);
-      setPaginationMeta(journalRes.meta);
+      if (append && journalRes.data.length === 0) {
+        setPaginationMeta({ ...journalRes.meta, current_page: journalRes.meta.last_page });
+      } else {
+        setJournals((prev) => (append ? [...prev, ...journalRes.data] : journalRes.data));
+        setPaginationMeta(journalRes.meta);
+      }
       setTags(tagRes.data);
     } catch (err) {
       console.error(err);
       setError(err.message || 'Gagal memuat riwayat jurnal');
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   };
 
@@ -65,17 +79,32 @@ export default function JournalHistoryPage({
     }
   }, [subtab, search, activeTag, from, to, page, perPage]);
 
+  const handleLoadMore = useCallback(() => {
+    if (appendRef.current) return;
+    appendRef.current = true;
+    setPage((prev) => prev + 1);
+  }, []);
+
+  const hasMore = Boolean(paginationMeta) && paginationMeta.current_page < paginationMeta.last_page;
+  const sentinelRef = useInfiniteScroll({
+    hasMore,
+    loading: loading || loadingMore,
+    onLoadMore: handleLoadMore,
+  });
+
+  // Muat ulang dari halaman 1 (untuk mutasi/redo); menahan akumulasi scroll.
+  const reload = () => {
+    if (page > 1) setPage(1);
+    else loadData();
+  };
+
   const handleDeleteJournal = async (journal) => {
     if (!window.confirm(`Hapus jurnal "${journal.title}"?`)) return;
 
     try {
       await deleteJournal(journal.id);
       showToast('Jurnal harian berhasil dihapus');
-      if (journals.length === 1 && page > 1) {
-        setPage((prev) => Math.max(1, prev - 1));
-      } else {
-        loadData();
-      }
+      reload();
     } catch (err) {
       alert(err.message || 'Gagal menghapus jurnal');
     }
@@ -191,7 +220,7 @@ export default function JournalHistoryPage({
             <div className="rounded-xl bg-light-error-container text-light-on-error-container p-gutter-lg flex items-center justify-between">
               <p className="font-body text-body-sm">{error}</p>
               <button
-                onClick={loadData}
+                onClick={reload}
                 className="px-3 py-1 bg-light-surface-container-lowest rounded-full text-light-on-surface font-label text-label-sm"
               >
                 Coba Lagi
@@ -234,10 +263,22 @@ export default function JournalHistoryPage({
               </div>
 
               <Pagination
-                meta={paginationMeta}
+                meta={paginationMeta && { ...paginationMeta, from: 1, to: journals.length }}
                 onPageChange={setPage}
                 onPerPageChange={handlePerPageChange}
+                hideNav
               />
+              <div ref={sentinelRef} className="h-px" aria-hidden="true" />
+              {loadingMore && (
+                <p className="text-center font-label text-label-sm text-light-on-surface-variant animate-pulse">
+                  Memuat lebih banyak...
+                </p>
+              )}
+              {!hasMore && (
+                <p className="text-center font-label text-label-sm text-light-on-surface-variant">
+                  Semua data sudah tampil
+                </p>
+              )}
             </>
           )}
         </section>
@@ -255,7 +296,7 @@ export default function JournalHistoryPage({
       <TagManagerModal 
         isOpen={isTagModalOpen} 
         onClose={() => setTagModalOpen(false)} 
-        onTagsChanged={loadData}
+        onTagsChanged={reload}
       />
       <JournalDetailModal
         isOpen={Boolean(detailJournal)}

@@ -18,6 +18,7 @@ import JournalCard from '../../journals/components/JournalCard';
 import JournalDetailModal from '../../journals/JournalDetailModal';
 import Pagination from '../../../components/Pagination';
 import { useStaggerReveal } from '../../../hooks/useStaggerReveal';
+import { useInfiniteScroll } from '../../../hooks/useInfiniteScroll';
 
 export default function DashboardListSection({
   onRecordProgress,
@@ -37,29 +38,39 @@ export default function DashboardListSection({
   const [items, setItems] = useState([]);
   const [paginationMeta, setPaginationMeta] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const requestIdRef = useRef(0);
+  const appendRef = useRef(false);
   const staggerRef = useStaggerReveal(
-    `${activeTab}-${month}-${page}-${perPage}-${loading ? 'loading' : 'ready'}-${items.length}`
+    `${activeTab}-${month}-${perPage}-${loading ? 'loading' : 'ready'}`
   );
 
   const loadList = useCallback(async () => {
+    const append = appendRef.current && page > 1;
+    appendRef.current = false;
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
 
-    setLoading(true);
+    if (append) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
+      let res;
       if (activeTab === 'tugas') {
-        const res = await fetchTasks({ month, page, per_page: perPage });
-        if (requestId !== requestIdRef.current) return;
-        setItems(res.data);
-        setPaginationMeta(res.meta);
+        res = await fetchTasks({ month, page, per_page: perPage });
       } else {
         const { from, to } = getMonthDateRange(month);
-        const res = await fetchJournals({ from, to, page, per_page: perPage });
-        if (requestId !== requestIdRef.current) return;
-        setItems(res.data);
+        res = await fetchJournals({ from, to, page, per_page: perPage });
+      }
+      if (requestId !== requestIdRef.current) return;
+      if (append && res.data.length === 0) {
+        setPaginationMeta({ ...res.meta, current_page: res.meta.last_page });
+      } else {
+        setItems((prev) => (append ? [...prev, ...res.data] : res.data));
         setPaginationMeta(res.meta);
       }
     } catch (err) {
@@ -67,13 +78,35 @@ export default function DashboardListSection({
       console.error(err);
       setError(err.message || 'Gagal memuat daftar');
     } finally {
-      if (requestId === requestIdRef.current) setLoading(false);
+      if (requestId === requestIdRef.current) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
     }
   }, [activeTab, month, page, perPage]);
 
   useEffect(() => {
     loadList();
   }, [loadList]);
+
+  const handleLoadMore = useCallback(() => {
+    if (appendRef.current) return;
+    appendRef.current = true;
+    setPage((prev) => prev + 1);
+  }, []);
+
+  const hasMore = Boolean(paginationMeta) && paginationMeta.current_page < paginationMeta.last_page;
+  const sentinelRef = useInfiniteScroll({
+    hasMore,
+    loading: loading || loadingMore,
+    onLoadMore: handleLoadMore,
+  });
+
+  // Muat ulang dari halaman 1 (untuk mutasi/redo); menahan akumulasi scroll.
+  const reload = () => {
+    if (page > 1) setPage(1);
+    else loadList();
+  };
 
   const handleTabChange = (tab) => {
     if (tab === activeTab) return;
@@ -108,7 +141,7 @@ export default function DashboardListSection({
           ? `Tugas "${task.title}" ditandai selesai`
           : `Status tugas "${task.title}" dikembalikan`
       );
-      loadList();
+      reload();
       if (onRefreshDashboard) onRefreshDashboard();
     } catch (err) {
       console.error(err);
@@ -123,11 +156,7 @@ export default function DashboardListSection({
       await deleteJournal(journal.id);
       showToast('Jurnal harian berhasil dihapus');
       if (onRefreshDashboard) onRefreshDashboard();
-      if (items.length === 1 && page > 1) {
-        setPage((prev) => Math.max(1, prev - 1));
-      } else {
-        loadList();
-      }
+      reload();
     } catch (err) {
       alert(err.message || 'Gagal menghapus jurnal');
     }
@@ -237,7 +266,7 @@ export default function DashboardListSection({
           <p className="font-body text-body-sm">{error}</p>
           <button
             type="button"
-            onClick={loadList}
+            onClick={reload}
             className="px-3 py-1 bg-light-surface-container-lowest rounded-full text-light-on-surface font-label text-label-sm"
           >
             Coba Lagi
@@ -276,10 +305,22 @@ export default function DashboardListSection({
           </div>
 
           <Pagination
-            meta={paginationMeta}
+            meta={paginationMeta && { ...paginationMeta, from: 1, to: items.length }}
             onPageChange={setPage}
             onPerPageChange={handlePerPageChange}
+            hideNav
           />
+          <div ref={sentinelRef} className="h-px" aria-hidden="true" />
+          {loadingMore && (
+            <p className="text-center font-label text-label-sm text-light-on-surface-variant animate-pulse">
+              Memuat lebih banyak...
+            </p>
+          )}
+          {!hasMore && (
+            <p className="text-center font-label text-label-sm text-light-on-surface-variant">
+              Semua data sudah tampil
+            </p>
+          )}
         </>
       )}
 
@@ -292,7 +333,7 @@ export default function DashboardListSection({
           onEditTask?.(task);
         }}
         onChanged={() => {
-          loadList();
+          reload();
           if (onRefreshDashboard) onRefreshDashboard();
         }}
       />

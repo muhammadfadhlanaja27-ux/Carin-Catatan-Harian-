@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   fetchTasks,
   createTask,
@@ -12,11 +12,14 @@ import TaskFormModal from './TaskFormModal';
 import TaskDetailModal from './TaskDetailModal';
 import Pagination from '../../components/Pagination';
 import { useStaggerReveal } from '../../hooks/useStaggerReveal';
+import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 
 export default function TaskListView({ onRecordProgress, showToast }) {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
+  const appendRef = useRef(false);
 
   // Filters
   const [status, setStatus] = useState('all');
@@ -28,7 +31,7 @@ export default function TaskListView({ onRecordProgress, showToast }) {
   const [perPage, setPerPage] = useState(10);
   const [paginationMeta, setPaginationMeta] = useState(null);
   const staggerRef = useStaggerReveal(
-    `${status}-${urgency}-${search}-${page}-${perPage}-${loading ? 'loading' : 'ready'}-${tasks.length}`
+    `${status}-${urgency}-${search}-${perPage}-${loading ? 'loading' : 'ready'}`
   );
 
   // Modal
@@ -37,17 +40,28 @@ export default function TaskListView({ onRecordProgress, showToast }) {
   const [detailTask, setDetailTask] = useState(null);
 
   const loadTasks = async () => {
-    setLoading(true);
+    const append = appendRef.current && page > 1;
+    appendRef.current = false;
+    if (append) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const res = await fetchTasks({ status, urgency, search, page, per_page: perPage });
-      setTasks(res.data);
-      setPaginationMeta(res.meta);
+      if (append && res.data.length === 0) {
+        setPaginationMeta({ ...res.meta, current_page: res.meta.last_page });
+      } else {
+        setTasks((prev) => (append ? [...prev, ...res.data] : res.data));
+        setPaginationMeta(res.meta);
+      }
     } catch (err) {
       console.error(err);
       setError(err.message || 'Gagal memuat tugas');
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   };
 
@@ -57,6 +71,25 @@ export default function TaskListView({ onRecordProgress, showToast }) {
     }, 250);
     return () => clearTimeout(timer);
   }, [status, urgency, search, page, perPage]);
+
+  const handleLoadMore = useCallback(() => {
+    if (appendRef.current) return;
+    appendRef.current = true;
+    setPage((prev) => prev + 1);
+  }, []);
+
+  const hasMore = Boolean(paginationMeta) && paginationMeta.current_page < paginationMeta.last_page;
+  const sentinelRef = useInfiniteScroll({
+    hasMore,
+    loading: loading || loadingMore,
+    onLoadMore: handleLoadMore,
+  });
+
+  // Muat ulang dari halaman 1 (untuk mutasi/redo); menahan akumulasi scroll.
+  const reload = () => {
+    if (page > 1) setPage(1);
+    else loadTasks();
+  };
 
   const handleStatusChange = (val) => {
     setStatus(val);
@@ -93,11 +126,11 @@ export default function TaskListView({ onRecordProgress, showToast }) {
           ? `Tugas "${task.title}" ditandai selesai`
           : `Status tugas "${task.title}" dikembalikan ke Todo`
       );
-      loadTasks();
+      reload();
     } catch (err) {
       console.error(err);
       showToast('Gagal mengubah status tugas');
-      loadTasks();
+      reload();
     }
   };
 
@@ -119,7 +152,7 @@ export default function TaskListView({ onRecordProgress, showToast }) {
       await createTask(payload);
       showToast('Tugas baru berhasil dibuat');
     }
-    loadTasks();
+    reload();
   };
 
   const handleDeleteTask = async (task) => {
@@ -130,11 +163,7 @@ export default function TaskListView({ onRecordProgress, showToast }) {
     try {
       await deleteTask(task.id);
       showToast('Tugas berhasil dihapus');
-      if (tasks.length === 1 && page > 1) {
-        setPage((prev) => Math.max(1, prev - 1));
-      } else {
-        loadTasks();
-      }
+      reload();
     } catch (err) {
       alert(err.message || 'Gagal menghapus tugas');
     }
@@ -161,7 +190,7 @@ export default function TaskListView({ onRecordProgress, showToast }) {
         <div className="rounded-xl bg-light-error-container text-light-on-error-container p-gutter-lg flex items-center justify-between">
           <p className="font-body text-body-sm">{error}</p>
           <button
-            onClick={loadTasks}
+            onClick={reload}
             className="px-3 py-1 bg-light-surface-container-lowest rounded-full text-light-on-surface font-label text-label-sm"
           >
             Coba Lagi
@@ -195,10 +224,22 @@ export default function TaskListView({ onRecordProgress, showToast }) {
           </div>
 
           <Pagination
-            meta={paginationMeta}
+            meta={paginationMeta && { ...paginationMeta, from: 1, to: tasks.length }}
             onPageChange={setPage}
             onPerPageChange={handlePerPageChange}
+            hideNav
           />
+          <div ref={sentinelRef} className="h-px" aria-hidden="true" />
+          {loadingMore && (
+            <p className="text-center font-label text-label-sm text-light-on-surface-variant animate-pulse">
+              Memuat lebih banyak...
+            </p>
+          )}
+          {!hasMore && (
+            <p className="text-center font-label text-label-sm text-light-on-surface-variant">
+              Semua data sudah tampil
+            </p>
+          )}
         </>
       )}
 
@@ -214,7 +255,7 @@ export default function TaskListView({ onRecordProgress, showToast }) {
         task={detailTask}
         onClose={() => setDetailTask(null)}
         onEdit={handleOpenEdit}
-        onChanged={loadTasks}
+        onChanged={reload}
       />
     </div>
   );
